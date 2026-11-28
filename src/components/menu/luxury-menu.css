@@ -225,51 +225,51 @@ body.luxury-menu-active {
   --lx-badge-text: #F3E2BE;
 }
 
-/* ─── 🍨 TEMA VELVET & CREMA (Gelateria & Pâtisserie Boutique) ─── */
+/* ─── 🍨 TEMA VELVET & CREMA (Heladería & Cafetería Boutique) ─── */
 .theme-velvet_crema {
-  --lx-bg: #FDF8F6;
-  --lx-text: #4A1525;
-  --lx-text-muted: #7A545E;
-  --lx-text-soft: #5C3A42;
-  --lx-heading: #4A1525;
-  --lx-dish-title: #4A1525;
-  --lx-accent: #6B1D35;
-  --lx-accent-muted: #B76E79;
-  --lx-border: rgba(232, 180, 188, 0.6);
-  --lx-border-strong: #9D445B;
+  --lx-bg: #FFF6F8;
+  --lx-text: #2F1B1E;
+  --lx-text-muted: #7D5A60;
+  --lx-text-soft: #5E3F45;
+  --lx-heading: #2F1B1E;
+  --lx-dish-title: #2F1B1E;
+  --lx-accent: #C81E3D;
+  --lx-accent-muted: #0E8FA0;
+  --lx-border: rgba(200, 30, 61, 0.16);
+  --lx-border-strong: #C81E3D;
   --lx-font-title: var(--font-playfair), Georgia, serif;
   --lx-card-from: #FFFFFF;
-  --lx-card-to: #FFFFFF;
-  --lx-card-shadow: 0 6px 22px rgba(74, 21, 37, 0.06);
-  --lx-card-hover-shadow: 0 12px 30px rgba(157, 68, 91, 0.14);
-  --lx-image-bg: #F7E6EA;
+  --lx-card-to: #FFFDFD;
+  --lx-card-shadow: 0 6px 22px rgba(200, 30, 61, 0.06);
+  --lx-card-hover-shadow: 0 14px 32px rgba(200, 30, 61, 0.12);
+  --lx-image-bg: #FDECEF;
   --lx-surface: #FFFFFF;
   --lx-input-bg: #FFFFFF;
-  --lx-input-text: #4A1525;
-  --lx-nav-bg: rgba(253, 248, 246, 0.94);
-  --lx-title-gradient: linear-gradient(180deg, #FDF8F6 0%, #FDF8F6 75%, #E8B4BC 100%);
-  --lx-price-gradient: linear-gradient(180deg, #4A1525 0%, #6B1D35 100%);
-  --lx-btn-gradient: linear-gradient(135deg, #6B1D35 0%, #4A1525 100%);
-  --lx-btn-text: #FDF8F6;
-  --lx-btn-shadow: 0 4px 18px rgba(74, 21, 37, 0.25);
-  --lx-secondary-bg: #F7E6EA;
-  --lx-secondary-border: rgba(183, 110, 121, 0.45);
-  --lx-secondary-text: #4A1525;
-  --lx-pill-bg: #F7E6EA;
-  --lx-pill-text: #4A1525;
-  --lx-pill-active-gradient: linear-gradient(135deg, #6B1D35 0%, #4A1525 100%);
-  --lx-pill-active-text: #FDF8F6;
-  --lx-chip-bg: #F7E6EA;
-  --lx-chip-text: #4A1525;
-  --lx-chip-active-bg: #6B1D35;
-  --lx-chip-active-text: #FDF8F6;
-  --lx-badge-bg: rgba(183, 110, 121, 0.16);
-  --lx-badge-border: rgba(183, 110, 121, 0.55);
-  --lx-badge-text: #6B1D35;
+  --lx-input-text: #2F1B1E;
+  --lx-nav-bg: rgba(255, 246, 248, 0.94);
+  --lx-title-gradient: linear-gradient(180deg, #2F1B1E 0%, #4A1E28 70%, #C81E3D 100%);
+  --lx-price-gradient: linear-gradient(180deg, #D62849 0%, #A91532 100%);
+  --lx-btn-gradient: linear-gradient(135deg, #D62849 0%, #B01735 100%);
+  --lx-btn-text: #FFFFFF;
+  --lx-btn-shadow: 0 6px 20px rgba(200, 30, 61, 0.28);
+  --lx-secondary-bg: #E6F7F9;
+  --lx-secondary-border: rgba(14, 143, 160, 0.38);
+  --lx-secondary-text: #0B6E7B;
+  --lx-pill-bg: #FFFFFF;
+  --lx-pill-text: #2F1B1E;
+  --lx-pill-active-gradient: linear-gradient(135deg, #D62849 0%, #B01735 100%);
+  --lx-pill-active-text: #FFFFFF;
+  --lx-chip-bg: #FDECEF;
+  --lx-chip-text: #2F1B1E;
+  --lx-chip-active-bg: #C81E3D;
+  --lx-chip-active-text: #FFFFFF;
+  --lx-badge-bg: #E6F7F9;
+  --lx-badge-border: rgba(14, 143, 160, 0.45);
+  --lx-badge-text: #0B6E7B;
 }
 
 .theme-velvet_crema .luxury-dish-card:hover {
-  border-color: #9D445B;
+  border-color: #C81E3D;
 }
 
 /* ─── CONTENEDOR PRINCIPAL ─── */

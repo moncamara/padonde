@@ -797,7 +797,7 @@ export function LuxuryRestaurantMenu({
             temaId === "oceano_plata"
               ? "1.75rem 1.25rem 2.35rem"
               : temaId === "velvet_crema"
-              ? "1.6rem 1.25rem 1.85rem"
+              ? "1.9rem 1.25rem 1.75rem"
               : "1.15rem 1rem 0.65rem",
           textAlign: "center",
           maxWidth: temaId === "oceano_plata" || temaId === "velvet_crema" ? "54rem" : "48rem",
@@ -809,23 +809,70 @@ export function LuxuryRestaurantMenu({
             temaId === "oceano_plata"
               ? "linear-gradient(165deg, rgba(0, 53, 106, 0.85) 0%, rgba(5, 24, 46, 0.94) 65%, rgba(8, 38, 72, 0.9) 100%)"
               : temaId === "velvet_crema"
-              ? "#4A1525"
+              ? "linear-gradient(165deg, #FFFFFF 0%, #FFF4F7 58%, #FFE8EE 100%)"
               : "transparent",
           borderRadius: temaId === "oceano_plata" || temaId === "velvet_crema" ? "1.5rem" : undefined,
           border:
             temaId === "oceano_plata"
               ? "1px solid rgba(232, 208, 156, 0.42)"
               : temaId === "velvet_crema"
-              ? "1px solid rgba(232, 180, 188, 0.45)"
+              ? "1px solid rgba(200, 30, 61, 0.22)"
               : undefined,
           boxShadow:
             temaId === "oceano_plata"
               ? "0 16px 40px rgba(1, 8, 18, 0.65), inset 0 1px 0 rgba(250, 251, 253, 0.25)"
               : temaId === "velvet_crema"
-              ? "0 14px 36px rgba(74, 21, 37, 0.22)"
+              ? "0 14px 34px rgba(200, 30, 61, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.9)"
               : undefined,
         }}
       >
+        {/* Cenefa boutique estilo toldo de heladería artesanal para Velvet & Crema */}
+        {temaId === "velvet_crema" && (
+          <>
+            <div
+              aria-hidden="true"
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                right: 0,
+                height: "6px",
+                background:
+                  "repeating-linear-gradient(90deg, #C81E3D 0px, #C81E3D 18px, #FFE4EA 18px, #FFE4EA 36px)",
+              }}
+            />
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "0.5rem",
+                marginBottom: "0.45rem",
+              }}
+            >
+              <span style={{ height: "1px", width: "1.75rem", background: "rgba(200, 30, 61, 0.35)" }} />
+              <span
+                style={{
+                  fontSize: "0.64rem",
+                  fontWeight: 700,
+                  letterSpacing: "0.22em",
+                  textTransform: "uppercase",
+                  color: "#C81E3D",
+                }}
+              >
+                🍨{" "}
+                {idioma === "en"
+                  ? "Artisanal Gelateria & Café"
+                  : idioma === "fr"
+                  ? "Glacier & Café Artisanal"
+                  : idioma === "de"
+                  ? "Eismanufaktur & Café"
+                  : "Heladería & Cafetería Artesanal"}
+              </span>
+              <span style={{ height: "1px", width: "1.75rem", background: "rgba(200, 30, 61, 0.35)" }} />
+            </div>
+          </>
+        )}
         {/* Sello de distinción costera y olas en filigrana para Océano & Espuma */}
         {temaId === "oceano_plata" && (
           <div
@@ -899,7 +946,7 @@ export function LuxuryRestaurantMenu({
               temaId === "oceano_plata"
                 ? "#DCE9EF"
                 : temaId === "velvet_crema"
-                ? "#E8B4BC"
+                ? "#7D5A60"
                 : undefined,
           }}
         >

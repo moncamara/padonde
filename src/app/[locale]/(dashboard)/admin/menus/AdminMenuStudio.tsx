@@ -129,7 +129,7 @@ export function AdminMenuStudio({ locale }: AdminMenuStudioProps) {
                       {t.id === "oceano_plata"
                         ? "Alta Mar · Nácar & Arena"
                         : t.id === "velvet_crema"
-                        ? "Gelateria & Pâtisserie Boutique"
+                        ? "Heladería & Cafetería Boutique"
                         : "Fondo Oscuro Luxury"}
                     </span>
                   </div>
@@ -157,7 +157,7 @@ export function AdminMenuStudio({ locale }: AdminMenuStudioProps) {
                         : t.id === "oceano_plata"
                         ? "#3286AA"
                         : t.id === "velvet_crema"
-                        ? "#6B1D35"
+                        ? "#C81E3D"
                         : t.id === "caribe"
                         ? "#38BDF8"
                         : "#34D399",
