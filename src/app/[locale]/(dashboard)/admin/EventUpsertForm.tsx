@@ -289,6 +289,22 @@ export function EventUpsertForm({
   });
   const category = selectedCategories[0] || "comida";
 
+  useEffect(() => {
+    if (mode === "editar" && initialEvento) {
+      const cats =
+        Array.isArray((initialEvento as any).categorias) &&
+        (initialEvento as any).categorias.length > 0
+          ? ((initialEvento as any).categorias as CategoriaEvento[])
+          : initialEvento.tipo
+          ? [initialEvento.tipo as CategoriaEvento]
+          : (["comida"] as CategoriaEvento[]);
+      setSelectedCategories(cats);
+      setIsActive(
+        initialEvento.activo !== undefined ? Boolean(initialEvento.activo) : true
+      );
+    }
+  }, [mode, initialEvento]);
+
   function toggleCategory(catId: CategoriaEvento) {
     setSelectedCategories((prev) => {
       if (prev.includes(catId)) {

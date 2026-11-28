@@ -2,7 +2,14 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
-import { parseLocalColombiaAISO, extraerGoogleReviewUrl } from "@/lib/utils";
+import {
+  parseLocalColombiaAISO,
+  extraerGoogleReviewUrl,
+  extraerRecurrencia,
+  getFechaYMDColombia,
+  getFechaYMDDesdeISO,
+  isoADatetimeLocalColombia,
+} from "@/lib/utils";
 import { traducirEventoCompleto } from "@/lib/translations/translator";
 import type { CategoriaEvento, PlanNegocio, CategoriaServicioEsencial, ServicioEsencial } from "@/lib/types";
 import sharp from "sharp";
@@ -372,9 +379,39 @@ export async function toggleEventoActivoAction(eventoId: string, nuevoEstado: bo
       return { success: false, error: "No autenticado" };
     }
 
+    const updateData: Record<string, any> = { activo: nuevoEstado };
+
+    if (nuevoEstado) {
+      const { data: evActual } = await supabase
+        .from("eventos")
+        .select("fecha_inicio, fecha_fin, tipo, descripcion, metadata_hospedaje")
+        .eq("id", eventoId)
+        .maybeSingle();
+
+      if (evActual) {
+        const ahoraMs = Date.now();
+        if (evActual.fecha_fin) {
+          const finMs = new Date(evActual.fecha_fin).getTime();
+          if (!isNaN(finMs) && finMs < ahoraMs) {
+            updateData.fecha_fin = null;
+          }
+        }
+        const rec = extraerRecurrencia(evActual.descripcion, evActual.metadata_hospedaje);
+        if (evActual.tipo !== "hospedaje" && !rec.esRecurrente && evActual.fecha_inicio) {
+          const hoyYMD = getFechaYMDColombia(new Date());
+          const ymdIni = getFechaYMDDesdeISO(evActual.fecha_inicio);
+          if (ymdIni < hoyYMD) {
+            const localStr = isoADatetimeLocalColombia(evActual.fecha_inicio);
+            const horaParte = localStr.split("T")[1] || "19:00";
+            updateData.fecha_inicio = parseLocalColombiaAISO(`${hoyYMD}T${horaParte}`);
+          }
+        }
+      }
+    }
+
     const { error } = await supabase
       .from("eventos")
-      .update({ activo: nuevoEstado })
+      .update(updateData)
       .eq("id", eventoId);
 
     if (error) {
@@ -383,9 +420,16 @@ export async function toggleEventoActivoAction(eventoId: string, nuevoEstado: bo
     }
 
     revalidatePath(`/[locale]/admin`, "page");
+    revalidatePath(`/[locale]/admin/aliados`, "page");
     revalidatePath(`/[locale]/admin/hospedajes`, "page");
-    revalidatePath(`/[locale]/minca`, "page");
-    revalidatePath(`/[locale]/mendihuaca`, "page");
+    revalidatePath(`/[locale]/[zona]`, "page");
+    revalidatePath(`/[locale]/[zona]/[id]`, "page");
+    for (const loc of ["es", "en", "fr", "de"]) {
+      for (const z of ["minca", "mendihuaca", "tayrona", "taganga"]) {
+        revalidatePath(`/${loc}/${z}`, "page");
+        revalidatePath(`/${loc}/${z}/${eventoId}`, "page");
+      }
+    }
     return { success: true };
   } catch (err) {
     console.error("Excepción en toggleEventoActivoAction:", err);

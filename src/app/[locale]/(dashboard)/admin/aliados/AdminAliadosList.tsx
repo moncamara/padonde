@@ -33,6 +33,7 @@ export interface EventoAliadoItem {
   id: string;
   titulo: string;
   tipo: string;
+  categorias?: string[] | null;
   precio: number | null;
   precio_moneda: string;
   fecha_inicio: string;

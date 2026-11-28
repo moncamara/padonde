@@ -42,9 +42,9 @@ export function ModalEventosAliado({
     (ev) => Boolean(ev.activo) && esEventoVigente(ev)
   ).length;
 
-  const handleToggleEvento = (eventoId: string, estadoActual: boolean) => {
+  const handleToggleEvento = (eventoId: string, nuevoEstado: boolean) => {
     startTransition(async () => {
-      const res = await toggleEventoActivoAction(eventoId, !estadoActual);
+      const res = await toggleEventoActivoAction(eventoId, nuevoEstado);
       if (!res.success) {
         alert(res.error || "No se pudo cambiar el estado de la publicación.");
       } else {
@@ -161,7 +161,13 @@ export function ModalEventosAliado({
                           <span>·</span>
                           <span className="font-medium text-terra">{precioTexto}</span>
                           <span>·</span>
-                          <span className="capitalize text-stone/80">🏷️ {ev.tipo}</span>
+                          <span className="capitalize text-stone/80">
+                            🏷️{" "}
+                            {(ev.categorias && ev.categorias.length > 0
+                              ? ev.categorias
+                              : [ev.tipo]
+                            ).join(" · ")}
+                          </span>
                           <span>·</span>
                           <span
                             className={[
@@ -185,12 +191,19 @@ export function ModalEventosAliado({
                       {/* Switch Activo / Pausado / Concluido */}
                       {(() => {
                         const estaVigente = Boolean(ev.activo) && esEventoVigente(ev);
+                        const siguienteEstado = !ev.activo || !estaVigente;
                         return (
                           <button
                             type="button"
-                            onClick={() => handleToggleEvento(ev.id, ev.activo)}
+                            onClick={() => handleToggleEvento(ev.id, siguienteEstado)}
                             disabled={isPending}
-                            title={ev.activo ? "Clic para pausar esta publicación" : "Clic para activar"}
+                            title={
+                              !ev.activo
+                                ? "Clic para activar esta publicación"
+                                : estaVigente
+                                ? "Clic para pausar esta publicación"
+                                : "Clic para reactivar como vigente"
+                            }
                             className={[
                               "text-[10px] px-2.5 py-1 rounded-xl font-semibold border flex items-center gap-1 transition-all cursor-pointer shadow-2xs active:scale-95",
                               !ev.activo
@@ -261,6 +274,7 @@ export function ModalEventosAliado({
                               id: ev.id,
                               titulo: ev.titulo,
                               tipo: ev.tipo,
+                              categorias: (ev.categorias as any) || (ev.tipo ? [ev.tipo] : []),
                               precio: ev.precio,
                               precio_moneda: ev.precio_moneda,
                               fecha_inicio: ev.fecha_inicio,
