@@ -330,8 +330,8 @@ export async function adminPublishEventAction(
 
     // Revalidar la cartelera de la zona y la nueva ficha en los 4 idiomas + panel admin
     for (const loc of ["es", "en", "fr", "de"]) {
-      revalidatePath(`/${loc}/${input.zonaSlug}`, "page");
-      revalidatePath(`/${loc}/${input.zonaSlug}/${nuevoEvento.id}`, "page");
+      revalidatePath(`/${loc}/${input.zonaSlug}`);
+      revalidatePath(`/${loc}/${input.zonaSlug}/${nuevoEvento.id}`);
     }
     revalidatePath(`/[locale]/${input.zonaSlug}`, "page");
     revalidatePath(`/[locale]/admin`, "page");
@@ -426,8 +426,8 @@ export async function toggleEventoActivoAction(eventoId: string, nuevoEstado: bo
     revalidatePath(`/[locale]/[zona]/[id]`, "page");
     for (const loc of ["es", "en", "fr", "de"]) {
       for (const z of ["minca", "mendihuaca", "tayrona", "taganga"]) {
-        revalidatePath(`/${loc}/${z}`, "page");
-        revalidatePath(`/${loc}/${z}/${eventoId}`, "page");
+        revalidatePath(`/${loc}/${z}`);
+        revalidatePath(`/${loc}/${z}/${eventoId}`);
       }
     }
     return { success: true };
@@ -490,8 +490,8 @@ export async function actualizarPlanNegocioAction(
 
 function revalidarRutasCarteleraPublica() {
   for (const loc of ["es", "en", "fr", "de"]) {
-    for (const zonaSlug of ["minca", "mendihuaca", "tayrona"]) {
-      revalidatePath(`/${loc}/${zonaSlug}`, "page");
+    for (const zonaSlug of ["minca", "mendihuaca", "tayrona", "taganga"]) {
+      revalidatePath(`/${loc}/${zonaSlug}`);
     }
   }
   revalidatePath(`/[locale]/[zona]`, "page");
@@ -1440,9 +1440,9 @@ export async function editarEventoAdminAction(input: EditarEventoAdminInput) {
     // Revalidar inmediatamente todo el sitio y todas las rutas públicas y de administración
     const zSlug = input.zonaSlug || "minca";
     for (const loc of ["es", "en", "fr", "de"]) {
-      revalidatePath(`/${loc}/${zSlug}`, "page");
-      revalidatePath(`/${loc}/${zSlug}/${input.eventoId}`, "page");
-      revalidatePath(`/${loc}/${zSlug}/menu-demo`, "page");
+      revalidatePath(`/${loc}/${zSlug}`);
+      revalidatePath(`/${loc}/${zSlug}/${input.eventoId}`);
+      revalidatePath(`/${loc}/${zSlug}/menu-demo`);
     }
     revalidatePath("/[locale]/admin", "page");
     revalidatePath("/[locale]/admin/aliados", "page");
@@ -1609,20 +1609,20 @@ async function revalidarRutasPublicasAliado(
 
     for (const loc of ["es", "en", "fr", "de"]) {
       for (const z of zonasSet) {
-        revalidatePath(`/${loc}/${z}`, "page");
-        revalidatePath(`/${loc}/${z}/menu-demo`, "page");
+        revalidatePath(`/${loc}/${z}`);
+        revalidatePath(`/${loc}/${z}/menu-demo`);
       }
       for (const ev of evsAliado || []) {
         const zRel = Array.isArray((ev as any).zonas) ? (ev as any).zonas[0] : (ev as any).zonas;
         const evZona = zRel?.slug || zonaSlug || "minca";
-        revalidatePath(`/${loc}/${evZona}/${ev.id}`, "page");
+        revalidatePath(`/${loc}/${evZona}/${ev.id}`);
       }
     }
   } catch {}
 
-  revalidatePath("/es/admin", "page");
-  revalidatePath("/es/admin/aliados", "page");
-  revalidatePath("/es/admin/hospedajes", "page");
+  revalidatePath("/es/admin");
+  revalidatePath("/es/admin/aliados");
+  revalidatePath("/es/admin/hospedajes");
 }
 
 /**
@@ -1867,7 +1867,7 @@ export async function guardarEstrategiaOrdenPublicoAliadosAction(
 
     for (const loc of ["es", "en", "fr", "de"]) {
       for (const z of ["minca", "mendihuaca", "tayrona", "taganga"]) {
-        revalidatePath(`/${loc}/${z}`, "page");
+        revalidatePath(`/${loc}/${z}`);
       }
     }
     revalidatePath("/[locale]/(public)/[zona]", "page");
@@ -1950,7 +1950,7 @@ export async function actualizarPosicionManualAliadoAction(
 
     for (const loc of ["es", "en", "fr", "de"]) {
       for (const z of ["minca", "mendihuaca", "tayrona", "taganga"]) {
-        revalidatePath(`/${loc}/${z}`, "page");
+        revalidatePath(`/${loc}/${z}`);
       }
     }
     revalidatePath("/[locale]/(public)/[zona]", "page");
@@ -2347,9 +2347,9 @@ export async function guardarHospedajeAction(input: GuardarHospedajeInput) {
 
     // Revalidar rutas administrativas y públicas ISR para reflejar cambios de inmediato en todos los idiomas
     for (const loc of ["es", "en", "fr", "de"]) {
-      revalidatePath(`/${loc}/${input.zonaSlug}`, "page");
+      revalidatePath(`/${loc}/${input.zonaSlug}`);
       if (esEdicionReal && input.id) {
-        revalidatePath(`/${loc}/${input.zonaSlug}/${input.id}`, "page");
+        revalidatePath(`/${loc}/${input.zonaSlug}/${input.id}`);
       }
     }
     revalidatePath(`/[locale]/admin`, "page");
@@ -3983,7 +3983,7 @@ export async function guardarStoriesBrujulaSolAction(
 
     for (const loc of ["es", "en", "fr", "de"]) {
       for (const z of ["minca", "mendihuaca", "tayrona"]) {
-        revalidatePath(`/${loc}/${z}`, "page");
+        revalidatePath(`/${loc}/${z}`);
       }
     }
     revalidatePath("/[locale]/[zona]", "page");
