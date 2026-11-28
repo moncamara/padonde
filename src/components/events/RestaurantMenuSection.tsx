@@ -16,7 +16,7 @@ interface RestaurantMenuSectionProps {
   locale?: string;
   whatsappNumber?: string;
   luxuryMenuUrl?: string | null;
-  menuTema?: "fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | null;
+  menuTema?: "fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | null;
 }
 
 const THEME_STYLES = {
@@ -84,6 +84,19 @@ const THEME_STYLES = {
     subtitleColor: "text-[#DCE9EF]",
     btnBg: "from-[#FAFBFD] via-[#F3E2BE] to-[#D4AF6A] text-[#031120]",
     btnIcon: "🌊",
+  },
+  velvet_crema: {
+    emoji: "🍨",
+    badge: "🍨 Velvet & Crema",
+    titleEs: "Carta Digital Gelateria & Pâtisserie",
+    titleEn: "Artisanal Gelateria & Pâtisserie Menu",
+    cardBg: "from-[#4A1525] via-[#6B1D35] to-[#4A1525] border-[#E8B4BC]/60 hover:border-[#E8B4BC] hover:shadow-lg hover:shadow-[#4A1525]/25",
+    iconBg: "from-[#FDF8F6] via-[#F7E6EA] to-[#E8B4BC] text-[#4A1525]",
+    titleColor: "text-[#FDF8F6] group-hover:text-[#F7E6EA]",
+    badgeClass: "bg-[#B76E79]/25 text-[#FDF8F6] border-[#E8B4BC]/50",
+    subtitleColor: "text-[#E8B4BC]",
+    btnBg: "from-[#FDF8F6] to-[#F7E6EA] text-[#4A1525]",
+    btnIcon: "🍨",
   },
 };
 

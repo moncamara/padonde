@@ -796,25 +796,33 @@ export function LuxuryRestaurantMenu({
           padding:
             temaId === "oceano_plata"
               ? "1.75rem 1.25rem 2.35rem"
+              : temaId === "velvet_crema"
+              ? "1.6rem 1.25rem 1.85rem"
               : "1.15rem 1rem 0.65rem",
           textAlign: "center",
-          maxWidth: temaId === "oceano_plata" ? "54rem" : "48rem",
+          maxWidth: temaId === "oceano_plata" || temaId === "velvet_crema" ? "54rem" : "48rem",
           margin:
-            temaId === "oceano_plata"
+            temaId === "oceano_plata" || temaId === "velvet_crema"
               ? "0.85rem auto 1.15rem"
               : "0 auto",
           background:
             temaId === "oceano_plata"
               ? "linear-gradient(165deg, rgba(0, 53, 106, 0.85) 0%, rgba(5, 24, 46, 0.94) 65%, rgba(8, 38, 72, 0.9) 100%)"
+              : temaId === "velvet_crema"
+              ? "#4A1525"
               : "transparent",
-          borderRadius: temaId === "oceano_plata" ? "1.5rem" : undefined,
+          borderRadius: temaId === "oceano_plata" || temaId === "velvet_crema" ? "1.5rem" : undefined,
           border:
             temaId === "oceano_plata"
               ? "1px solid rgba(232, 208, 156, 0.42)"
+              : temaId === "velvet_crema"
+              ? "1px solid rgba(232, 180, 188, 0.45)"
               : undefined,
           boxShadow:
             temaId === "oceano_plata"
               ? "0 16px 40px rgba(1, 8, 18, 0.65), inset 0 1px 0 rgba(250, 251, 253, 0.25)"
+              : temaId === "velvet_crema"
+              ? "0 14px 36px rgba(74, 21, 37, 0.22)"
               : undefined,
         }}
       >
@@ -887,7 +895,12 @@ export function LuxuryRestaurantMenu({
             maxWidth: "32rem",
             fontStyle: "italic",
             lineHeight: 1.4,
-            color: temaId === "oceano_plata" ? "#DCE9EF" : undefined,
+            color:
+              temaId === "oceano_plata"
+                ? "#DCE9EF"
+                : temaId === "velvet_crema"
+                ? "#E8B4BC"
+                : undefined,
           }}
         >
           {menu.subtitulo[idioma]}

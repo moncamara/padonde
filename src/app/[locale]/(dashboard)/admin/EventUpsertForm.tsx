@@ -585,7 +585,7 @@ export function EventUpsertForm({
     return isLazyCat || isSilocibe || isMamo;
   });
 
-  const [menuTema, setMenuTema] = useState<"fogon" | "sierra" | "caribe" | "oro" | "oceano_plata">(() => {
+  const [menuTema, setMenuTema] = useState<"fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema">(() => {
     return (
       (initialEvento?.metadata_hospedaje?.menu_tema as any) ||
       (initialEvento?.metadata_hospedaje?.menu_data as any)?.tema ||
@@ -2522,6 +2522,7 @@ export function EventUpsertForm({
                     <option value="caribe">🌊 Caribe Boho</option>
                     <option value="oceano_plata">🌊 Océano & Espuma</option>
                     <option value="oro">✨ Oro Colonial</option>
+                    <option value="velvet_crema">🍨 Velvet & Crema</option>
                   </select>
                 </div>
               )}

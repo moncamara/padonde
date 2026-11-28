@@ -126,7 +126,11 @@ export function AdminMenuStudio({ locale }: AdminMenuStudioProps) {
                       {t.nombre}
                     </h3>
                     <span className="text-[10px] text-stone">
-                      {t.id === "oceano_plata" ? "Alta Mar · Nácar & Arena" : "Fondo Oscuro Luxury"}
+                      {t.id === "oceano_plata"
+                        ? "Alta Mar · Nácar & Arena"
+                        : t.id === "velvet_crema"
+                        ? "Gelateria & Pâtisserie Boutique"
+                        : "Fondo Oscuro Luxury"}
                     </span>
                   </div>
                 </div>
@@ -152,6 +156,8 @@ export function AdminMenuStudio({ locale }: AdminMenuStudioProps) {
                         ? "#FFC93C"
                         : t.id === "oceano_plata"
                         ? "#3286AA"
+                        : t.id === "velvet_crema"
+                        ? "#6B1D35"
                         : t.id === "caribe"
                         ? "#38BDF8"
                         : "#34D399",

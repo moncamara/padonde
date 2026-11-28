@@ -615,8 +615,8 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
               isSilocibe || isLazyCat || Boolean(meta?.menu_interactivo);
 
             const menuTema =
-              (meta?.menu_tema as "fogon" | "sierra" | "caribe" | "oro" | "oceano_plata") ||
-              ((meta?.menu_data as any)?.tema as "fogon" | "sierra" | "caribe" | "oro" | "oceano_plata") ||
+              (meta?.menu_tema as "fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema") ||
+              ((meta?.menu_data as any)?.tema as "fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema") ||
               (isSilocibe ? "oro" : isLazyCat ? "fogon" : "fogon");
 
             const luxuryMenuUrl = tieneMenuInteractivo

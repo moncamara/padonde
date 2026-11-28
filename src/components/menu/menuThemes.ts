@@ -7,7 +7,7 @@
  * identidad real del lugar, no según cuánto paga.
  */
 
-export type TemaMenuId = "sierra" | "fogon" | "caribe" | "oro" | "oceano_plata";
+export type TemaMenuId = "sierra" | "fogon" | "caribe" | "oro" | "oceano_plata" | "velvet_crema";
 
 export interface TemaMenu {
   id: TemaMenuId;
@@ -330,6 +330,56 @@ export const TEMAS_MENU: Record<TemaMenuId, TemaMenu> = {
     halo1: "rgba(50, 134, 170, 0.28)",
     halo2: "rgba(232, 208, 156, 0.14)",
   },
+
+  velvet_crema: {
+    id: "velvet_crema",
+    nombre: "Velvet & Crema",
+    emoji: "🍨",
+    paraQuien: "Gelaterias artesanales, pâtisseries boutique, heladerías de autor, cafés dulces",
+    descripcion: "Crema vainilla editorial con encabezado vino cacao profundo, blanco puro, rosa empolvado y acentos oro rosa.",
+    isDark: false,
+    bg: "#FDF8F6",
+    text: "#4A1525",
+    textMuted: "#7A545E",
+    textSoft: "#5C3A42",
+    heading: "#4A1525",
+    dishTitle: "#4A1525",
+    accent: "#6B1D35",
+    accentMuted: "#B76E79",
+    border: "rgba(232, 180, 188, 0.6)",
+    borderStrong: "#9D445B",
+    fontTitle: SERIF,
+    cardFrom: "#FFFFFF",
+    cardTo: "#FFFFFF",
+    cardShadow: "0 6px 22px rgba(74, 21, 37, 0.06)",
+    cardHoverShadow: "0 12px 30px rgba(157, 68, 91, 0.14)",
+    imageBg: "#F7E6EA",
+    surface: "#FFFFFF",
+    inputBg: "#FFFFFF",
+    inputText: "#4A1525",
+    navBg: "rgba(253, 248, 246, 0.94)",
+    titleGradient: "linear-gradient(180deg, #FDF8F6 0%, #FDF8F6 75%, #E8B4BC 100%)",
+    priceGradient: "linear-gradient(180deg, #4A1525 0%, #6B1D35 100%)",
+    btnGradient: "linear-gradient(135deg, #6B1D35 0%, #4A1525 100%)",
+    btnText: "#FDF8F6",
+    btnShadow: "0 4px 18px rgba(74, 21, 37, 0.25)",
+    secondaryBg: "#F7E6EA",
+    secondaryBorder: "rgba(183, 110, 121, 0.45)",
+    secondaryText: "#4A1525",
+    pillBg: "#F7E6EA",
+    pillText: "#4A1525",
+    pillActiveGradient: "linear-gradient(135deg, #6B1D35 0%, #4A1525 100%)",
+    pillActiveText: "#FDF8F6",
+    chipBg: "#F7E6EA",
+    chipText: "#4A1525",
+    chipActiveBg: "#6B1D35",
+    chipActiveText: "#FDF8F6",
+    badgeBg: "rgba(183, 110, 121, 0.16)",
+    badgeBorder: "rgba(183, 110, 121, 0.55)",
+    badgeText: "#6B1D35",
+    halo1: "rgba(232, 180, 188, 0.22)",
+    halo2: "rgba(183, 110, 121, 0.12)",
+  },
 };
 
 export const LISTA_TEMAS: TemaMenu[] = [
@@ -338,6 +388,7 @@ export const LISTA_TEMAS: TemaMenu[] = [
   TEMAS_MENU.caribe,
   TEMAS_MENU.oro,
   TEMAS_MENU.oceano_plata,
+  TEMAS_MENU.velvet_crema,
 ];
 
 export function esTemaValido(valor: unknown): valor is TemaMenuId {
