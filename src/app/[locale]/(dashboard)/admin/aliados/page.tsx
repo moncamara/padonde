@@ -202,12 +202,35 @@ export default async function AdminAliadosPage({
 
   // 2.2b Cargar estado real de pagos desde /admin/cobros (acuerdos_comerciales / vista_cobros_aliados)
   const mapaEstadoPagoReal = new Map<string, string>();
+  const mapaCobroAliado = new Map<string, any>();
+  const mapaFechaUltimoPago = new Map<string, string>();
+
+  const extraerUltimaFechaPago = (c: any): string | null => {
+    const notas = typeof c?.notas_acuerdo === "string" ? c.notas_acuerdo : "";
+    const matches = Array.from(notas.matchAll(/\[Renovación\s+(\d{4}-\d{2}-\d{2})/g)) as RegExpMatchArray[];
+    if (matches.length > 0) {
+      const fechas = matches.map((m) => m[1]).sort();
+      return fechas[fechas.length - 1] || null;
+    }
+    if (c?.estado_pago === "al_dia" || c?.estado_calculado === "al_dia") {
+      if (typeof c?.updated_at === "string" && c.updated_at.length >= 10) {
+        return c.updated_at.slice(0, 10);
+      }
+    }
+    return null;
+  };
+
   try {
     const cobrosRes = await obtenerCobrosAliadosAction();
     if (cobrosRes.success && Array.isArray(cobrosRes.aliados)) {
       for (const c of cobrosRes.aliados) {
         if (c.negocio_id) {
           mapaEstadoPagoReal.set(c.negocio_id, c.estado_calculado);
+          mapaCobroAliado.set(c.negocio_id, c);
+          const ultFecha = extraerUltimaFechaPago(c);
+          if (ultFecha) {
+            mapaFechaUltimoPago.set(c.negocio_id, ultFecha);
+          }
         }
       }
     }
@@ -259,6 +282,8 @@ export default async function AdminAliadosPage({
       activo: n.activo,
       qr_disenado: Boolean(n.qr_disenado),
       estadoPagoReal: mapaEstadoPagoReal.get(n.id) ?? null,
+      fechaUltimoPago: mapaFechaUltimoPago.get(n.id) ?? null,
+      cobroInfo: mapaCobroAliado.get(n.id) ?? null,
       google_rating: n.google_rating ?? null,
       google_total_reviews: n.google_total_reviews ?? null,
       google_maps_url: n.google_maps_url ?? null,

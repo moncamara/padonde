@@ -14,6 +14,8 @@ import { ModalEditarAliado } from "./ModalEditarAliado";
 import { ModalEventosAliado } from "./ModalEventosAliado";
 import { ModalDifusionWhatsApp } from "./ModalDifusionWhatsApp";
 import { ModalFichaJsonAliado } from "./ModalFichaJsonAliado";
+import { ModalRegistrarPago } from "../cobros/ModalRegistrarPago";
+import { getHoyColombia } from "../cobros/cobrosUtils";
 import { ModalAficheImprimible } from "@/components/admin/ModalAficheImprimible";
 import { toggleQrDisenadoAliadoAction } from "./actions";
 import {
@@ -27,7 +29,7 @@ import {
   generarMensajeReporteRendimiento,
   generarMensajeReporteDetallado,
 } from "@/lib/whatsapp/templates";
-import type { PlanNegocio } from "@/lib/types";
+import type { PlanNegocio, FilaCobroCalculada } from "@/lib/types";
 
 export interface EventoAliadoItem {
   id: string;
@@ -60,6 +62,8 @@ export interface AliadoItem {
   activo: boolean;
   qr_disenado?: boolean;
   estadoPagoReal?: string | null;
+  fechaUltimoPago?: string | null;
+  cobroInfo?: FilaCobroCalculada | null;
   created_at: string;
   totalEventos: number;
   eventosActivos: number;
@@ -150,6 +154,21 @@ export function AdminAliadosList({
 
   // Estado para modal de ficha JSON estandarizada
   const [aliadoParaJson, setAliadoParaJson] = useState<AliadoItem | null>(null);
+
+  // Estado para registro rápido de pago desde la tarjeta
+  const [aliadoParaPago, setAliadoParaPago] = useState<FilaCobroCalculada | null>(null);
+  const [fechasPagoLocal, setFechasPagoLocal] = useState<Record<string, string>>({});
+  const [avisoPagoToast, setAvisoPagoToast] = useState<string | null>(null);
+
+  const formatearFechaPagoCorta = (ymd: string) => {
+    const meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+    const partes = ymd.split("-");
+    if (partes.length !== 3) return ymd;
+    const [anio, mesStr, diaStr] = partes;
+    const mesIdx = parseInt(mesStr, 10) - 1;
+    const dia = parseInt(diaStr, 10);
+    return `${dia} ${meses[mesIdx] || mesStr} ${anio}`;
+  };
 
   // Estado para confirmación de eliminación de aliado
   const [aliadoAEliminar, setAliadoAEliminar] = useState<AliadoItem | null>(null);
@@ -1103,6 +1122,23 @@ export function AdminAliadosList({
                     {est.texto}
                   </span>
 
+                  {/* Badge de Último Pago Registrado */}
+                  {(() => {
+                    const fechaUlt = fechasPagoLocal[aliado.id] ?? aliado.fechaUltimoPago;
+                    if (fechaUlt) {
+                      return (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold border bg-emerald-50 text-emerald-800 border-emerald-200 shrink-0">
+                          💵 Últ. pago: {formatearFechaPagoCorta(fechaUlt)}
+                        </span>
+                      );
+                    }
+                    return (
+                      <span className="text-[10px] px-2 py-0.5 rounded-full font-medium border bg-amber-50 text-amber-800 border-amber-200 shrink-0">
+                        ⚠️ Sin pagos
+                      </span>
+                    );
+                  })()}
+
                   {/* Input rápido de Posición Manual (visible cuando está activa la Curaduría Manual) */}
                   {estrategiaPublica === "curaduria_manual" && (
                     <div
@@ -1361,6 +1397,41 @@ export function AdminAliadosList({
                         : "WhatsApp"}
                     </span>
                   </a>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const fallbackCobro: FilaCobroCalculada = aliado.cobroInfo || {
+                        negocio_id: aliado.id,
+                        negocio_nombre: aliado.nombre,
+                        whatsapp: aliado.whatsapp || "",
+                        instagram: aliado.instagram || null,
+                        plan: aliado.plan,
+                        negocio_activo: aliado.activo,
+                        zona_nombre: aliado.zonaNombre || "Minca",
+                        zona_slug: aliado.zonaSlug || "minca",
+                        acuerdo_id: null,
+                        fecha_registro_app: aliado.created_at || getHoyColombia(),
+                        fecha_primer_mensaje: getHoyColombia(),
+                        dias_cortesia: 15,
+                        tarifa_pactada_cop: 125000,
+                        modalidad: "trimestral",
+                        estado_pago: "en_cortesia",
+                        proximo_cobro: getHoyColombia(),
+                        notas_acuerdo: null,
+                        updated_at: null,
+                        estado_calculado: "en_cortesia",
+                        dias_restantes: 0,
+                        dias_transcurridos: 0,
+                      };
+                      setAliadoParaPago(fallbackCobro);
+                    }}
+                    className="px-3 py-1.5 rounded-xl text-xs font-sans font-semibold text-emerald-800 bg-emerald-50 border border-emerald-300 hover:bg-emerald-100 transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
+                    title="Registrar renovación de pago directamente"
+                  >
+                    <span>💵</span>
+                    <span>Pago</span>
+                  </button>
 
                   <button
                     onClick={() => {
@@ -1779,6 +1850,30 @@ export function AdminAliadosList({
           isOpen={true}
           onClose={() => setAliadoParaEditar(null)}
         />
+      )}
+
+      {/* Modal Reutilizado de Registro de Pago (/admin/cobros) */}
+      <ModalRegistrarPago
+        aliado={aliadoParaPago}
+        isOpen={Boolean(aliadoParaPago)}
+        onClose={() => setAliadoParaPago(null)}
+        onSuccess={(mensaje) => {
+          if (aliadoParaPago?.negocio_id) {
+            setFechasPagoLocal((prev) => ({
+              ...prev,
+              [aliadoParaPago.negocio_id]: getHoyColombia(),
+            }));
+          }
+          setAvisoPagoToast(mensaje);
+          setTimeout(() => setAvisoPagoToast(null), 5000);
+          router.refresh();
+        }}
+      />
+
+      {avisoPagoToast && (
+        <div className="fixed bottom-5 right-5 z-50 max-w-sm bg-emerald-900 text-white text-xs font-sans px-4 py-3 rounded-2xl shadow-xl border border-emerald-700 animate-in fade-in slide-in-from-bottom-2">
+          {avisoPagoToast}
+        </div>
       )}
 
       {/* Modal de Eventos y Publicaciones del Aliado */}
