@@ -94,7 +94,13 @@ interface AdminAliadosListProps {
 }
 
 type FiltroPlan = "todos" | "al_dia" | "vencidos" | "pro_premium" | "por_vencer" | "gratis";
-type CriterioOrden = "recientes" | "nombre" | "vistas" | "antiguos";
+type CriterioOrden =
+  | "recientes"
+  | "nombre"
+  | "vistas"
+  | "antiguos"
+  | "al_dia_primero"
+  | "pagos_registrados";
 
 export function AdminAliadosList({
   aliados,
@@ -286,7 +292,44 @@ export function AdminAliadosList({
     });
 
     // Ordenación: Más reciente al más antiguo (última fecha de creación o edición)
+    const ahoraMs = Date.now();
+    const getAlDiaRank = (item: AliadoItem) => {
+      if (item.estadoPagoReal === "al_dia") return 0;
+      const expiraMs = item.plan_expira_en ? new Date(item.plan_expira_en).getTime() : 0;
+      if (!item.estadoPagoReal && item.plan !== "gratis" && expiraMs >= ahoraMs) return 0;
+      if (item.estadoPagoReal === "por_vencer") return 1;
+      if (item.estadoPagoReal === "en_cortesia") return 2;
+      return 3;
+    };
+
+    const getPagosRank = (item: AliadoItem) => {
+      const expiraMs = item.plan_expira_en ? new Date(item.plan_expira_en).getTime() : 0;
+      const tieneVigenciaActiva = item.plan !== "gratis" && expiraMs >= ahoraMs;
+      if (item.estadoPagoReal === "al_dia" || tieneVigenciaActiva) return 0;
+      if (item.estadoPagoReal === "por_vencer" || item.estadoPagoReal === "en_cortesia") return 1;
+      return 2;
+    };
+
     return [...res].sort((a, b) => {
+      if (criterioOrden === "al_dia_primero") {
+        const rA = getAlDiaRank(a);
+        const rB = getAlDiaRank(b);
+        if (rA !== rB) return rA - rB;
+        const tA = a.ultimaActividad ?? (a.created_at ? new Date(a.created_at).getTime() : 0);
+        const tB = b.ultimaActividad ?? (b.created_at ? new Date(b.created_at).getTime() : 0);
+        return tB - tA;
+      }
+      if (criterioOrden === "pagos_registrados") {
+        const rA = getPagosRank(a);
+        const rB = getPagosRank(b);
+        if (rA !== rB) return rA - rB;
+        const expA = a.plan_expira_en ? new Date(a.plan_expira_en).getTime() : 0;
+        const expB = b.plan_expira_en ? new Date(b.plan_expira_en).getTime() : 0;
+        if (expA !== expB) return expB - expA;
+        const tA = a.ultimaActividad ?? (a.created_at ? new Date(a.created_at).getTime() : 0);
+        const tB = b.ultimaActividad ?? (b.created_at ? new Date(b.created_at).getTime() : 0);
+        return tB - tA;
+      }
       if (criterioOrden === "nombre") {
         return a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" });
       }
@@ -854,6 +897,8 @@ export function AdminAliadosList({
               title="Criterio de orden de comercios"
             >
               <option value="recientes">⚡ Más recientes primero</option>
+              <option value="al_dia_primero">✅ Al día primero</option>
+              <option value="pagos_registrados">💵 Con pagos registrados primero</option>
               <option value="nombre">🔤 Nombre (A-Z)</option>
               <option value="vistas">👁️ Más vistos</option>
               <option value="antiguos">🗓️ Más antiguos primero</option>
