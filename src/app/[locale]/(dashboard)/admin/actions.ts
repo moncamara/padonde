@@ -192,7 +192,7 @@ export async function adminPublishEventAction(
           categoria: input.category,
           whatsapp: input.whatsapp.replace(/\D/g, ""),
           instagram: input.instagram?.trim() || null,
-          plan: input.isFeatured ? "pro" : "gratis",
+          plan: "pro",
           activo: true,
         };
         if (input.googleReputacion) {
@@ -1173,7 +1173,7 @@ export async function editarEventoAdminAction(input: EditarEventoAdminInput) {
           categoria: categoriaPrincipal,
           whatsapp: cleanWa,
           instagram: cleanIg ?? null,
-          plan: input.destacado ? "pro" : "gratis",
+          plan: "pro",
           activo: true,
         };
         const { data: nuevoNegocio } = await supabase
@@ -2166,7 +2166,7 @@ export async function guardarHospedajeAction(input: GuardarHospedajeInput) {
         whatsapp: cleanPhone,
         instagram: instagramLimpio,
         categoria: "hospedaje",
-        plan: "gratis",
+        plan: "pro",
         activo: true,
         ...(googleRatingNum && !Number.isNaN(googleRatingNum) ? { google_rating: googleRatingNum } : {}),
         ...(googleReviewsNum && !Number.isNaN(googleReviewsNum) ? { google_total_reviews: googleReviewsNum } : {}),
