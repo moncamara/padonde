@@ -28,6 +28,7 @@ import { GoogleRatingBadge } from "@/components/events/GoogleRatingBadge";
 import { DetailBackButton } from "@/components/events/DetailBackButton";
 import { DetailSlideWrapper } from "@/components/events/DetailSlideWrapper";
 import { EventVideoPlayer } from "@/components/events/EventVideoPlayer";
+import { ZonaPersistence } from "@/components/layout/ZonaPersistence";
 import { EventHeroGallery } from "@/components/events/EventHeroGallery";
 import { RestaurantMenuSection } from "@/components/events/RestaurantMenuSection";
 import { SeccionTarifarioEvento } from "@/components/events/SeccionTarifarioEvento";
@@ -755,6 +756,7 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
           />
         </div>
       </aside>
+      <ZonaPersistence zonaSlug={zonaSlug} />
     </DetailSlideWrapper>
   );
 }

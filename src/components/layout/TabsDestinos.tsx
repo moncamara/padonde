@@ -64,6 +64,7 @@ export function TabsDestinos({ zonaActiva, locale, className = "" }: TabsDestino
   const handleSelectZona = (targetSlug: string) => {
     if (targetSlug === zonaActiva) return;
     try {
+      localStorage.setItem("padonde_preferred_zone", targetSlug);
       localStorage.setItem("padonde_zona", targetSlug);
       document.cookie = `padonde_zona=${targetSlug}; path=/; max-age=31536000; SameSite=Lax`;
       sessionStorage.removeItem("padonde_filtro_categoria");

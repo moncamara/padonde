@@ -13,6 +13,7 @@ interface ZonaPersistenceProps {
 export function ZonaPersistence({ zonaSlug }: ZonaPersistenceProps) {
   useEffect(() => {
     try {
+      localStorage.setItem("padonde_preferred_zone", zonaSlug);
       localStorage.setItem("padonde_zona", zonaSlug);
       document.cookie = `padonde_zona=${zonaSlug}; path=/; max-age=31536000; SameSite=Lax`;
       if (typeof document !== "undefined") {

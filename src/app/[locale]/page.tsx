@@ -1,13 +1,14 @@
-import { redirect } from "next/navigation";
+import { setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
+import { RootZoneRedirect } from "@/components/layout/RootZoneRedirect";
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
 
 /**
- * Redirección estática ultra liviana a la zona principal (Minca).
- * La persistencia entre destinos se maneja en el cliente sin levantar funciones Serverless.
+ * Entrada raíz estática (SSG) con redirección inteligente 100% cliente
+ * hacia la última zona preferida (`padonde_preferred_zone`), o Minca por defecto.
  */
 export default async function LocalePage({
   params,
@@ -15,5 +16,6 @@ export default async function LocalePage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  redirect(`/${locale}/minca`);
+  setRequestLocale(locale);
+  return <RootZoneRedirect locale={locale} />;
 }

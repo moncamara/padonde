@@ -80,6 +80,7 @@ export function ProximoDestinoCard({ zonaActual }: ProximoDestinoCardProps) {
 
   const handleTransito = (targetZona: string) => {
     try {
+      localStorage.setItem("padonde_preferred_zone", targetZona);
       localStorage.setItem("padonde_zona", targetZona);
       document.cookie = `padonde_zona=${targetZona}; path=/; max-age=31536000; SameSite=Lax`;
       sessionStorage.removeItem("padonde_filtro_categoria");
