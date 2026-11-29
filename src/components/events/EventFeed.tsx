@@ -282,41 +282,69 @@ export function EventFeed({ eventos, zona, configTerritorial }: EventFeedProps) 
             | "curaduria_manual";
           posicionesManuales?: Record<string, number>;
           fechasEdicionAliados?: Record<string, string>;
+          alDiaIds?: string[];
+          interaccionIds?: string[];
         }
       | undefined;
     const estrategiaActiva = ordenPublicoConfig?.estrategia || "prioridad_aliados";
     const posicionesManuales = ordenPublicoConfig?.posicionesManuales || {};
     const fechasEdicionAliados = ordenPublicoConfig?.fechasEdicionAliados || {};
+    const alDiaSet = new Set<string>(ordenPublicoConfig?.alDiaIds || []);
+    const interaccionSet = new Set<string>(ordenPublicoConfig?.interaccionIds || []);
     const semillaFechaColombia = getFechaYMDColombia(now);
     const ahoraMs = now.getTime();
-    const TRES_DIAS_MS = 3 * 24 * 60 * 60 * 1000;
+    const SIETE_DIAS_MS = 7 * 24 * 60 * 60 * 1000;
+
+    // Conteo de publicaciones vigentes por aliado para Nivel 4 (Publicación Constante)
+    const conteoVigentesPorAliado = new Map<string, number>();
+    for (const ev of eventosBuscables) {
+      if (ev.negocio_id) {
+        conteoVigentesPorAliado.set(
+          ev.negocio_id,
+          (conteoVigentesPorAliado.get(ev.negocio_id) || 0) + 1
+        );
+      }
+    }
 
     const esHospedajeItem = (e: EventoConNegocio) =>
       e.categorias?.length ? e.categorias.includes("hospedaje") : e.tipo === "hospedaje";
 
-    const esAliadoAlDiaOEventoReciente = (e: EventoConNegocio) => {
+    const getNivelEscaleraComercial = (e: EventoConNegocio): number => {
+      // Nivel 2: Aliados Al Día (cobros al día o plan pago vigente)
       const plan = e.negocio?.plan;
       const expira = e.negocio?.plan_expira_en;
-      const alDia = Boolean(
-        plan &&
-          plan !== "gratis" &&
-          (!expira || new Date(expira).getTime() >= ahoraMs)
-      );
-      if (alDia) return true;
+      const esAlDia =
+        (e.negocio_id ? alDiaSet.has(e.negocio_id) : false) ||
+        Boolean(
+          plan &&
+            plan !== "gratis" &&
+            (!expira || new Date(expira).getTime() >= ahoraMs)
+        );
+      if (esAlDia) return 2;
 
-      const tsAct = getTimestampActividadPublica(e, fechasEdicionAliados);
-      if (tsAct > 0 && ahoraMs - tsAct <= TRES_DIAS_MS) return true;
-
-      const tsIni = new Date(e.fecha_inicio).getTime();
-      if (!Number.isNaN(tsIni) && Math.abs(tsIni - ahoraMs) <= TRES_DIAS_MS) {
-        return true;
+      // Nivel 3: Aliados que Interactúan (seguimiento diario activo)
+      if (e.negocio_id && interaccionSet.has(e.negocio_id)) {
+        return 3;
       }
-      return false;
+
+      // Nivel 4: Aliados con Publicación Constante (>= 2 publicaciones vigentes)
+      const pubCount = e.negocio_id ? conteoVigentesPorAliado.get(e.negocio_id) || 0 : 0;
+      if (pubCount >= 2) {
+        return 4;
+      }
+
+      // Nivel 5: Últimos Creados / Novedades (creados en los últimos 7 días)
+      const createdMs = e.created_at ? new Date(e.created_at).getTime() : 0;
+      if (createdMs > 0 && ahoraMs - createdMs <= SIETE_DIAS_MS) {
+        return 5;
+      }
+
+      // Nivel 6: Aliados Pendientes / No Han Pagado
+      return 6;
     };
 
     const ordenados = [...listaAFiltrar].sort((a, b) => {
-      // 1. Jerarquía de Destacados en Cartelera (SIEMPRE PROTEGIDOS EN PRIMERAS POSICIONES):
-      // Eventos con destacado === true (o es_destacado) encabecen estrictamente el listado antes de los eventos estándar
+      // 1. Jerarquía de Destacados en Cartelera (Nivel 1 — Inamovible):
       const esDestacadoA = Boolean(a.destacado || (a as any).es_destacado);
       const esDestacadoB = Boolean(b.destacado || (b as any).es_destacado);
       if (esDestacadoA !== esDestacadoB) {
@@ -332,38 +360,37 @@ export function EventFeed({ eventos, zona, configTerritorial }: EventFeedProps) 
         }
       }
 
-      // 2. Estrategia por defecto: "prioridad_aliados" (4 niveles estrictos)
+      // 2. Estrategia por defecto: "prioridad_aliados" (Escalera comercial de 6 niveles)
       if (!esDestacadoA && !esDestacadoB && estrategiaActiva === "prioridad_aliados") {
         const esHospA = esHospedajeItem(a);
         const esHospB = esHospedajeItem(b);
 
-        // Nivel 4: En la pestaña "Todos" (filtroCategoria === null), hospedajes no destacados siempre van al final
+        // Regla de Hospedajes en pestaña "Todos": hospedajes no destacados siempre al final
         if (filtroCategoria === null && esHospA !== esHospB) {
           return esHospA ? 1 : -1;
         }
 
-        // Nivel 2 vs Nivel 3: Aliados Al Día o con actividad/publicación reciente (últimos 3 días)
-        if (!(filtroCategoria === null && esHospA && esHospB)) {
-          const prioA = esAliadoAlDiaOEventoReciente(a);
-          const prioB = esAliadoAlDiaOEventoReciente(b);
-          if (prioA !== prioB) {
-            return prioA ? -1 : 1;
+        const nivelA = getNivelEscaleraComercial(a);
+        const nivelB = getNivelEscaleraComercial(b);
+        if (nivelA !== nivelB) {
+          return nivelA - nivelB;
+        }
+
+        // Dentro de Nivel 4 (Publicación Constante): mayor cantidad de publicaciones vigentes primero
+        if (nivelA === 4) {
+          const countA = a.negocio_id ? conteoVigentesPorAliado.get(a.negocio_id) || 0 : 0;
+          const countB = b.negocio_id ? conteoVigentesPorAliado.get(b.negocio_id) || 0 : 0;
+          if (countA !== countB) {
+            return countB - countA;
           }
-          if (prioA && prioB) {
-            // Dentro de Nivel 2: frescura por día (fecha_inicio / actividad reciente) + rotación diaria determinística
-            const frescuraA = Math.max(
-              getTimestampActividadPublica(a, fechasEdicionAliados),
-              new Date(a.fecha_inicio).getTime() || 0
-            );
-            const frescuraB = Math.max(
-              getTimestampActividadPublica(b, fechasEdicionAliados),
-              new Date(b.fecha_inicio).getTime() || 0
-            );
-            const diaA = Math.floor(frescuraA / (24 * 60 * 60 * 1000));
-            const diaB = Math.floor(frescuraB / (24 * 60 * 60 * 1000));
-            if (diaA !== diaB) {
-              return diaB - diaA;
-            }
+        }
+
+        // Dentro de Nivel 5 (Últimos Creados): estrictamente por created_at DESC
+        if (nivelA === 5) {
+          const cA = a.created_at ? new Date(a.created_at).getTime() : 0;
+          const cB = b.created_at ? new Date(b.created_at).getTime() : 0;
+          if (cA !== cB) {
+            return cB - cA;
           }
         }
       }

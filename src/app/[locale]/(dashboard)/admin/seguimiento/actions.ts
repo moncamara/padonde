@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { getFechaYMDColombia } from "@/lib/utils";
+import { sincronizarRankingPublicoAliados } from "../rankingSync";
 
 export interface UpsertSeguimientoInput {
   negocioId: string;
@@ -44,6 +45,8 @@ export async function guardarSeguimientoAliadoAction(
       console.error("[seguimiento] Error upsert:", error.message);
       return { success: false, error: error.message };
     }
+
+    await sincronizarRankingPublicoAliados(supabase, true);
 
     return { success: true };
   } catch (err: any) {

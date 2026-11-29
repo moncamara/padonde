@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "@/i18n/routing";
 import { AdminNav } from "../AdminNav";
 import { obtenerCobrosAliadosAction } from "../cobros/actions";
+import { sincronizarRankingPublicoAliados } from "../rankingSync";
 import { getFechaYMDColombia } from "@/lib/utils";
 import {
   SeguimientoRadarClient,
@@ -111,6 +112,7 @@ export default async function AdminSeguimientoPage({
   }
 
   // Agrupar logs por negocio_id
+  await sincronizarRankingPublicoAliados(supabase, false);
   const logsPorNegocio = new Map<string, any[]>();
   for (const log of logsSeguimiento) {
     const arr = logsPorNegocio.get(log.negocio_id) || [];

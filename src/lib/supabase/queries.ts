@@ -360,6 +360,7 @@ export async function getConfigTerritorialAsync(): Promise<Record<string, any>> 
         "config_territorial",
         "orden_publico_aliados",
         "fechas_edicion_aliados",
+        "ranking_publico_aliados",
       ]);
 
     if (Array.isArray(data)) {
@@ -370,6 +371,7 @@ export async function getConfigTerritorialAsync(): Promise<Record<string, any>> 
 
       const rowOrden = data.find((r) => r.clave === "orden_publico_aliados");
       const rowFechas = data.find((r) => r.clave === "fechas_edicion_aliados");
+      const rowRanking = data.find((r) => r.clave === "ranking_publico_aliados");
       const valOrden =
         rowOrden?.valor && typeof rowOrden.valor === "object"
           ? (rowOrden.valor as Record<string, any>)
@@ -377,6 +379,10 @@ export async function getConfigTerritorialAsync(): Promise<Record<string, any>> 
       const valFechas =
         rowFechas?.valor && typeof rowFechas.valor === "object"
           ? (rowFechas.valor as Record<string, string>)
+          : {};
+      const valRanking =
+        rowRanking?.valor && typeof rowRanking.valor === "object"
+          ? (rowRanking.valor as Record<string, any>)
           : {};
 
       const estrategiaRaw = valOrden.estrategia;
@@ -395,6 +401,10 @@ export async function getConfigTerritorialAsync(): Promise<Record<string, any>> 
             ? valOrden.posicionesManuales
             : {},
         fechasEdicionAliados: valFechas,
+        alDiaIds: Array.isArray(valRanking.alDiaIds) ? valRanking.alDiaIds : [],
+        interaccionIds: Array.isArray(valRanking.interaccionIds)
+          ? valRanking.interaccionIds
+          : [],
       };
     }
   } catch {

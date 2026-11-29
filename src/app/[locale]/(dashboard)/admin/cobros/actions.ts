@@ -20,6 +20,7 @@ import {
   esAliadoPausadoOInactivo,
   extraerTotalPagosDeNotas,
 } from "./cobrosUtils";
+import { sincronizarRankingPublicoAliados } from "../rankingSync";
 
 // ─── Server Action: Obtener Cobros y KPIs ────────────────────────────────────
 
@@ -322,6 +323,7 @@ export async function actualizarAcuerdoComercialAction(
     }
 
     // 5. Revalidar rutas administrativas
+    await sincronizarRankingPublicoAliados(supabase, true);
     revalidatePath("/admin/cobros");
     revalidatePath("/[locale]/(dashboard)/admin/cobros", "page");
     revalidatePath("/admin/aliados");
@@ -394,6 +396,7 @@ export async function alternarEstadoActivoAliadoAction(
     }
 
     // 4. Revalidar rutas
+    await sincronizarRankingPublicoAliados(supabase, true);
     revalidatePath("/admin/cobros");
     revalidatePath("/[locale]/(dashboard)/admin/cobros", "page");
     revalidatePath("/admin/aliados");
@@ -493,6 +496,7 @@ export async function registrarRenovacionPagoAction(
       .eq("id", acuerdoActual.negocio_id);
 
     // 6. Revalidar caché administrativa
+    await sincronizarRankingPublicoAliados(supabase, true);
     revalidatePath("/admin/cobros");
     revalidatePath("/[locale]/(dashboard)/admin/cobros", "page");
     revalidatePath("/admin/aliados");
