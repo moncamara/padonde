@@ -282,20 +282,25 @@ export function EventFeed({ eventos, zona, configTerritorial }: EventFeedProps) 
             | "curaduria_manual";
           posicionesManuales?: Record<string, number>;
           fechasEdicionAliados?: Record<string, string>;
+          alDiaPuntualIds?: string[];
           alDiaIds?: string[];
+          cortesiaIds?: string[];
           interaccionIds?: string[];
+          fechaUltimoPagoPorAliado?: Record<string, string>;
         }
       | undefined;
     const estrategiaActiva = ordenPublicoConfig?.estrategia || "prioridad_aliados";
     const posicionesManuales = ordenPublicoConfig?.posicionesManuales || {};
     const fechasEdicionAliados = ordenPublicoConfig?.fechasEdicionAliados || {};
+    const alDiaPuntualSet = new Set<string>(ordenPublicoConfig?.alDiaPuntualIds || []);
     const alDiaSet = new Set<string>(ordenPublicoConfig?.alDiaIds || []);
+    const cortesiaSet = new Set<string>(ordenPublicoConfig?.cortesiaIds || []);
     const interaccionSet = new Set<string>(ordenPublicoConfig?.interaccionIds || []);
+    const fechaUltimoPagoMap = ordenPublicoConfig?.fechaUltimoPagoPorAliado || {};
     const semillaFechaColombia = getFechaYMDColombia(now);
     const ahoraMs = now.getTime();
-    const SIETE_DIAS_MS = 7 * 24 * 60 * 60 * 1000;
 
-    // Conteo de publicaciones vigentes por aliado para Nivel 4 (Publicación Constante)
+    // Conteo de publicaciones vigentes por aliado para desempate en Nivel 3 (Publicación Constante)
     const conteoVigentesPorAliado = new Map<string, number>();
     for (const ev of eventosBuscables) {
       if (ev.negocio_id) {
@@ -309,42 +314,35 @@ export function EventFeed({ eventos, zona, configTerritorial }: EventFeedProps) 
     const esHospedajeItem = (e: EventoConNegocio) =>
       e.categorias?.length ? e.categorias.includes("hospedaje") : e.tipo === "hospedaje";
 
-    const getNivelEscaleraComercial = (e: EventoConNegocio): number => {
-      // Nivel 2: Aliados Al Día (cobros al día o plan pago vigente)
+    const getNivelJerarquia4 = (e: EventoConNegocio): number => {
+      const negId = e.negocio_id || "";
       const plan = e.negocio?.plan;
       const expira = e.negocio?.plan_expira_en;
-      const esAlDia =
-        (e.negocio_id ? alDiaSet.has(e.negocio_id) : false) ||
-        Boolean(
-          plan &&
-            plan !== "gratis" &&
-            (!expira || new Date(expira).getTime() >= ahoraMs)
-        );
-      if (esAlDia) return 2;
+      const planPagoVigente = Boolean(
+        plan &&
+          plan !== "gratis" &&
+          (!expira || new Date(expira).getTime() >= ahoraMs)
+      );
 
-      // Nivel 3: Aliados que Interactúan (seguimiento diario activo)
-      if (e.negocio_id && interaccionSet.has(e.negocio_id)) {
+      // Nivel 2: Aliados Al Día que pagaron puntual (con pago registrado en fecha)
+      if ((negId && alDiaPuntualSet.has(negId)) || (planPagoVigente && negId && Boolean(fechaUltimoPagoMap[negId]))) {
+        return 2;
+      }
+
+      // Nivel 3: Resto de Aliados Al Día / Vigentes (acuerdo vigente, cortesía activa o plan pago vigente)
+      if (
+        (negId && (alDiaSet.has(negId) || cortesiaSet.has(negId))) ||
+        planPagoVigente
+      ) {
         return 3;
       }
 
-      // Nivel 4: Aliados con Publicación Constante (>= 2 publicaciones vigentes)
-      const pubCount = e.negocio_id ? conteoVigentesPorAliado.get(e.negocio_id) || 0 : 0;
-      if (pubCount >= 2) {
-        return 4;
-      }
-
-      // Nivel 5: Últimos Creados / Novedades (creados en los últimos 7 días)
-      const createdMs = e.created_at ? new Date(e.created_at).getTime() : 0;
-      if (createdMs > 0 && ahoraMs - createdMs <= SIETE_DIAS_MS) {
-        return 5;
-      }
-
-      // Nivel 6: Aliados Pendientes / No Han Pagado
-      return 6;
+      // Nivel 4: Resto de publicaciones activas (pendientes/sin pago registrado) -> created_at DESC
+      return 4;
     };
 
     const ordenados = [...listaAFiltrar].sort((a, b) => {
-      // 1. Jerarquía de Destacados en Cartelera (Nivel 1 — Inamovible):
+      // 1. Nivel 1 — Destacados Pactados (Inamovible en "Todos" y en cada Categoría):
       const esDestacadoA = Boolean(a.destacado || (a as any).es_destacado);
       const esDestacadoB = Boolean(b.destacado || (b as any).es_destacado);
       if (esDestacadoA !== esDestacadoB) {
@@ -360,33 +358,52 @@ export function EventFeed({ eventos, zona, configTerritorial }: EventFeedProps) 
         }
       }
 
-      // 2. Estrategia por defecto: "prioridad_aliados" (Escalera comercial de 6 niveles)
+      // 2. Estrategia por defecto: "prioridad_aliados" (Escalera de 4 Niveles)
       if (!esDestacadoA && !esDestacadoB && estrategiaActiva === "prioridad_aliados") {
         const esHospA = esHospedajeItem(a);
         const esHospB = esHospedajeItem(b);
 
-        // Regla de Hospedajes en pestaña "Todos": hospedajes no destacados siempre al final
+        // Regla en pestaña "Todos": hospedajes no destacados siempre al final del listado
         if (filtroCategoria === null && esHospA !== esHospB) {
           return esHospA ? 1 : -1;
         }
 
-        const nivelA = getNivelEscaleraComercial(a);
-        const nivelB = getNivelEscaleraComercial(b);
+        const nivelA = getNivelJerarquia4(a);
+        const nivelB = getNivelJerarquia4(b);
         if (nivelA !== nivelB) {
           return nivelA - nivelB;
         }
 
-        // Dentro de Nivel 4 (Publicación Constante): mayor cantidad de publicaciones vigentes primero
-        if (nivelA === 4) {
-          const countA = a.negocio_id ? conteoVigentesPorAliado.get(a.negocio_id) || 0 : 0;
-          const countB = b.negocio_id ? conteoVigentesPorAliado.get(b.negocio_id) || 0 : 0;
-          if (countA !== countB) {
-            return countB - countA;
+        // Desempate Nivel 2: pago más reciente DESC -> fecha de evento más próxima ASC
+        if (nivelA === 2) {
+          const pagoA = (a.negocio_id && fechaUltimoPagoMap[a.negocio_id]) || "";
+          const pagoB = (b.negocio_id && fechaUltimoPagoMap[b.negocio_id]) || "";
+          if (pagoA !== pagoB) {
+            return pagoB.localeCompare(pagoA);
+          }
+          const iniA = new Date(a.fecha_inicio).getTime() || 0;
+          const iniB = new Date(b.fecha_inicio).getTime() || 0;
+          if (iniA !== iniB) {
+            return iniA - iniB;
           }
         }
 
-        // Dentro de Nivel 5 (Últimos Creados): estrictamente por created_at DESC
-        if (nivelA === 5) {
+        // Desempate Nivel 3: a) interacción reciente en seguimiento -> b) publicación constante (mayor cantidad vigentes)
+        if (nivelA === 3) {
+          const intA = a.negocio_id && interaccionSet.has(a.negocio_id) ? 1 : 0;
+          const intB = b.negocio_id && interaccionSet.has(b.negocio_id) ? 1 : 0;
+          if (intA !== intB) {
+            return intB - intA;
+          }
+          const pubA = a.negocio_id ? conteoVigentesPorAliado.get(a.negocio_id) || 0 : 0;
+          const pubB = b.negocio_id ? conteoVigentesPorAliado.get(b.negocio_id) || 0 : 0;
+          if (pubA !== pubB) {
+            return pubB - pubA;
+          }
+        }
+
+        // Desempate Nivel 4: estrictamente de más reciente a más antiguo (created_at DESC)
+        if (nivelA === 4) {
           const cA = a.created_at ? new Date(a.created_at).getTime() : 0;
           const cB = b.created_at ? new Date(b.created_at).getTime() : 0;
           if (cA !== cB) {

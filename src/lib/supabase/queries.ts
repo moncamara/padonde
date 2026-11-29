@@ -1,3 +1,4 @@
+import { createClient as createRawSupabaseClient } from "@supabase/supabase-js";
 import { getPublicSupabaseClient } from "@/lib/supabase/public";
 import { getMockEventos } from "@/lib/mock/eventos";
 import { MOCK_SERVICIOS_ESENCIALES } from "@/lib/mock/serviciosEsenciales";
@@ -394,6 +395,115 @@ export async function getConfigTerritorialAsync(): Promise<Record<string, any>> 
           ? estrategiaRaw
           : "prioridad_aliados";
 
+      let alDiaPuntualIds: string[] = Array.isArray(valRanking.alDiaPuntualIds)
+        ? valRanking.alDiaPuntualIds
+        : [];
+      let alDiaIds: string[] = Array.isArray(valRanking.alDiaIds)
+        ? valRanking.alDiaIds
+        : [];
+      let cortesiaIds: string[] = Array.isArray(valRanking.cortesiaIds)
+        ? valRanking.cortesiaIds
+        : [];
+      let interaccionIds: string[] = Array.isArray(valRanking.interaccionIds)
+        ? valRanking.interaccionIds
+        : [];
+      let fechaUltimoPagoPorAliado: Record<string, string> =
+        valRanking.fechaUltimoPagoPorAliado &&
+        typeof valRanking.fechaUltimoPagoPorAliado === "object"
+          ? valRanking.fechaUltimoPagoPorAliado
+          : {};
+
+      // Resolución directa en servidor SSG/ISR si SUPABASE_SERVICE_ROLE_KEY está disponible (cero cookies, cero dependencia de /admin)
+      const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      if (serviceKey && supabaseUrl) {
+        try {
+          const srv = createRawSupabaseClient(supabaseUrl, serviceKey, {
+            auth: { persistSession: false, autoRefreshToken: false },
+          });
+          const hoyCol = new Intl.DateTimeFormat("en-CA", {
+            timeZone: "America/Bogota",
+          }).format(new Date());
+          const hace14Dias = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000)
+            .toISOString()
+            .slice(0, 10);
+
+          const [{ data: cobrosRows }, { data: segRows }] = await Promise.all([
+            srv.from("vista_cobros_aliados").select("negocio_id, negocio_activo, estado_pago, proximo_cobro, fecha_primer_mensaje, dias_cortesia, notas_acuerdo, updated_at"),
+            srv
+              .from("seguimiento_aliados")
+              .select("negocio_id, interactuado_ig, revisado_redes, publicado_hoy")
+              .gte("fecha", hace14Dias),
+          ]);
+
+          if (Array.isArray(cobrosRows) && cobrosRows.length > 0) {
+            const pSet = new Set<string>();
+            const aSet = new Set<string>();
+            const cSet = new Set<string>();
+            const fMap: Record<string, string> = {};
+
+            for (const row of cobrosRows as any[]) {
+              if (!row?.negocio_id || row.negocio_activo === false) continue;
+              const prox = row.proximo_cobro ? String(row.proximo_cobro).slice(0, 10) : "";
+              let est = row.estado_pago;
+              if (est !== "pausado" && est !== "cancelado") {
+                if (est === "en_cortesia") {
+                  if (prox && prox < hoyCol) est = "vencido";
+                } else if (prox && prox < hoyCol) {
+                  est = "vencido";
+                }
+              }
+
+              const notas = typeof row.notas_acuerdo === "string" ? row.notas_acuerdo : "";
+              const matches = Array.from(
+                notas.matchAll(/\[Renovación\s+(\d{4}-\d{2}-\d{2})([^\]]*)\]/g)
+              ) as RegExpMatchArray[];
+              let ultFecha: string | null = null;
+              let puntual = false;
+              if (matches.length > 0) {
+                const ord = matches
+                  .map((m) => ({ f: m[1], d: (m[2] || "").toLowerCase() }))
+                  .sort((a, b) => a.f.localeCompare(b.f));
+                const ult = ord[ord.length - 1];
+                ultFecha = ult.f;
+                puntual = !ult.d.includes("mora") && !ult.d.includes("atras");
+              } else if (row.estado_pago === "al_dia") {
+                ultFecha =
+                  typeof row.updated_at === "string" && row.updated_at.length >= 10
+                    ? row.updated_at.slice(0, 10)
+                    : null;
+                puntual = true;
+              }
+
+              if (ultFecha) fMap[row.negocio_id] = ultFecha;
+              if (est === "al_dia") {
+                aSet.add(row.negocio_id);
+                if (puntual && ultFecha) pSet.add(row.negocio_id);
+              } else if (est === "en_cortesia" || est === "por_vencer") {
+                cSet.add(row.negocio_id);
+              }
+            }
+
+            alDiaPuntualIds = Array.from(pSet);
+            alDiaIds = Array.from(aSet);
+            cortesiaIds = Array.from(cSet);
+            fechaUltimoPagoPorAliado = fMap;
+          }
+
+          if (Array.isArray(segRows) && segRows.length > 0) {
+            const iSet = new Set<string>();
+            for (const log of segRows as any[]) {
+              if (log?.negocio_id && (log.interactuado_ig || log.revisado_redes || log.publicado_hoy)) {
+                iSet.add(log.negocio_id);
+              }
+            }
+            interaccionIds = Array.from(iSet);
+          }
+        } catch {
+          // Silencioso: mantiene fallback desde configuraciones.ranking_publico_aliados
+        }
+      }
+
       baseConfig._ordenPublicoAliados = {
         estrategia,
         posicionesManuales:
@@ -401,10 +511,11 @@ export async function getConfigTerritorialAsync(): Promise<Record<string, any>> 
             ? valOrden.posicionesManuales
             : {},
         fechasEdicionAliados: valFechas,
-        alDiaIds: Array.isArray(valRanking.alDiaIds) ? valRanking.alDiaIds : [],
-        interaccionIds: Array.isArray(valRanking.interaccionIds)
-          ? valRanking.interaccionIds
-          : [],
+        alDiaPuntualIds,
+        alDiaIds,
+        cortesiaIds,
+        interaccionIds,
+        fechaUltimoPagoPorAliado,
       };
     }
   } catch {
