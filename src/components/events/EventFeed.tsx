@@ -275,15 +275,44 @@ export function EventFeed({ eventos, zona, configTerritorial }: EventFeedProps) 
     const territorialConfig = getTerritorialConfig(zona, configTerritorial);
     const ordenPublicoConfig = (configTerritorial as any)?._ordenPublicoAliados as
       | {
-          estrategia?: "rotacion_diaria" | "actividad_reciente" | "curaduria_manual";
+          estrategia?:
+            | "prioridad_aliados"
+            | "rotacion_diaria"
+            | "actividad_reciente"
+            | "curaduria_manual";
           posicionesManuales?: Record<string, number>;
           fechasEdicionAliados?: Record<string, string>;
         }
       | undefined;
-    const estrategiaActiva = ordenPublicoConfig?.estrategia || "rotacion_diaria";
+    const estrategiaActiva = ordenPublicoConfig?.estrategia || "prioridad_aliados";
     const posicionesManuales = ordenPublicoConfig?.posicionesManuales || {};
     const fechasEdicionAliados = ordenPublicoConfig?.fechasEdicionAliados || {};
     const semillaFechaColombia = getFechaYMDColombia(now);
+    const ahoraMs = now.getTime();
+    const TRES_DIAS_MS = 3 * 24 * 60 * 60 * 1000;
+
+    const esHospedajeItem = (e: EventoConNegocio) =>
+      e.categorias?.length ? e.categorias.includes("hospedaje") : e.tipo === "hospedaje";
+
+    const esAliadoAlDiaOEventoReciente = (e: EventoConNegocio) => {
+      const plan = e.negocio?.plan;
+      const expira = e.negocio?.plan_expira_en;
+      const alDia = Boolean(
+        plan &&
+          plan !== "gratis" &&
+          (!expira || new Date(expira).getTime() >= ahoraMs)
+      );
+      if (alDia) return true;
+
+      const tsAct = getTimestampActividadPublica(e, fechasEdicionAliados);
+      if (tsAct > 0 && ahoraMs - tsAct <= TRES_DIAS_MS) return true;
+
+      const tsIni = new Date(e.fecha_inicio).getTime();
+      if (!Number.isNaN(tsIni) && Math.abs(tsIni - ahoraMs) <= TRES_DIAS_MS) {
+        return true;
+      }
+      return false;
+    };
 
     const ordenados = [...listaAFiltrar].sort((a, b) => {
       // 1. Jerarquía de Destacados en Cartelera (SIEMPRE PROTEGIDOS EN PRIMERAS POSICIONES):
@@ -303,8 +332,47 @@ export function EventFeed({ eventos, zona, configTerritorial }: EventFeedProps) 
         }
       }
 
-      // 2. Si estamos mostrando otras fechas o es filtro "proximos" o "todos", orden cronológico por día
-      if (fallbackOtrasFechas || filtroTiempo === "proximos" || filtroTiempo === "todos") {
+      // 2. Estrategia por defecto: "prioridad_aliados" (4 niveles estrictos)
+      if (!esDestacadoA && !esDestacadoB && estrategiaActiva === "prioridad_aliados") {
+        const esHospA = esHospedajeItem(a);
+        const esHospB = esHospedajeItem(b);
+
+        // Nivel 4: En la pestaña "Todos" (filtroCategoria === null), hospedajes no destacados siempre van al final
+        if (filtroCategoria === null && esHospA !== esHospB) {
+          return esHospA ? 1 : -1;
+        }
+
+        // Nivel 2 vs Nivel 3: Aliados Al Día o con actividad/publicación reciente (últimos 3 días)
+        if (!(filtroCategoria === null && esHospA && esHospB)) {
+          const prioA = esAliadoAlDiaOEventoReciente(a);
+          const prioB = esAliadoAlDiaOEventoReciente(b);
+          if (prioA !== prioB) {
+            return prioA ? -1 : 1;
+          }
+          if (prioA && prioB) {
+            // Dentro de Nivel 2: frescura por día (fecha_inicio / actividad reciente) + rotación diaria determinística
+            const frescuraA = Math.max(
+              getTimestampActividadPublica(a, fechasEdicionAliados),
+              new Date(a.fecha_inicio).getTime() || 0
+            );
+            const frescuraB = Math.max(
+              getTimestampActividadPublica(b, fechasEdicionAliados),
+              new Date(b.fecha_inicio).getTime() || 0
+            );
+            const diaA = Math.floor(frescuraA / (24 * 60 * 60 * 1000));
+            const diaB = Math.floor(frescuraB / (24 * 60 * 60 * 1000));
+            if (diaA !== diaB) {
+              return diaB - diaA;
+            }
+          }
+        }
+      }
+
+      // 3. Si estamos mostrando otras fechas o es filtro "proximos" o "todos", orden cronológico por día
+      if (
+        estrategiaActiva !== "prioridad_aliados" &&
+        (fallbackOtrasFechas || filtroTiempo === "proximos" || filtroTiempo === "todos")
+      ) {
         const ymdA = getFechaYMDDesdeISO(a.fecha_inicio);
         const ymdB = getFechaYMDDesdeISO(b.fecha_inicio);
         if (ymdA !== ymdB) {
@@ -312,10 +380,10 @@ export function EventFeed({ eventos, zona, configTerritorial }: EventFeedProps) 
         }
       }
 
-      // 3. Prioridad territorial de categoría
+      // 4. Prioridad territorial de categoría (para estrategias heredadas)
       const esHospedajeA = a.tipo === "hospedaje";
       const esHospedajeB = b.tipo === "hospedaje";
-      if (esHospedajeA !== esHospedajeB) {
+      if (estrategiaActiva !== "prioridad_aliados" && esHospedajeA !== esHospedajeB) {
         if (territorialConfig.criterioOrdenFeed === "hospedaje_primero") {
           return esHospedajeA ? -1 : 1;
         } else {
@@ -323,7 +391,7 @@ export function EventFeed({ eventos, zona, configTerritorial }: EventFeedProps) 
         }
       }
 
-      // 4. Estrategia configurable para Espacios No Destacados:
+      // 5. Estrategia configurable para Espacios No Destacados:
       if (!esDestacadoA && !esDestacadoB) {
         if (estrategiaActiva === "curaduria_manual") {
           const rawPosA = Number(

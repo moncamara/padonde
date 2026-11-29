@@ -97,6 +97,8 @@ export type Evento = {
     google_total_reviews?: number | null;
     google_maps_url?: string | null;
     google_review_url?: string | null;
+    plan?: string | null;
+    plan_expira_en?: string | null;
   };
 };
 

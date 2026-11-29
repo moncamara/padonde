@@ -78,6 +78,7 @@ export interface AliadoItem {
 }
 
 type EstrategiaOrdenPublico =
+  | "prioridad_aliados"
   | "rotacion_diaria"
   | "actividad_reciente"
   | "curaduria_manual";
@@ -101,7 +102,7 @@ export function AdminAliadosList({
   locale,
   metricasDinamicas = null,
   fechaCorteGA4 = "2026-10-27",
-  estrategiaOrdenPublicoInicial = "rotacion_diaria",
+  estrategiaOrdenPublicoInicial = "prioridad_aliados",
   posicionesManualesIniciales = {},
 }: AdminAliadosListProps) {
   const router = useRouter();
@@ -510,7 +511,9 @@ export function AdminAliadosList({
       const res = await guardarEstrategiaOrdenPublicoAliadosAction(nueva);
       if (res.success) {
         const label =
-          nueva === "rotacion_diaria"
+          nueva === "prioridad_aliados"
+            ? "⭐ Aliados Al Día & Activos Primero"
+            : nueva === "rotacion_diaria"
             ? "🔄 Rotación Equitativa (Diaria)"
             : nueva === "actividad_reciente"
             ? "⚡ Actividad Reciente"
@@ -652,6 +655,9 @@ export function AdminAliadosList({
                 className="py-1 pl-2.5 pr-7 text-xs bg-white rounded-lg border border-forest/30 text-forest font-bold focus:outline-none focus:ring-1 focus:ring-forest cursor-pointer appearance-none shadow-2xs disabled:opacity-60"
                 title="Define cómo se ordenan los aliados activos no destacados en la cartelera pública (los Destacados #1, #2, #3 siempre van primero)"
               >
+                <option value="prioridad_aliados">
+                  ⭐ Aliados Al Día & Activos Primero
+                </option>
                 <option value="rotacion_diaria">
                   🔄 Rotación Equitativa (Diaria)
                 </option>

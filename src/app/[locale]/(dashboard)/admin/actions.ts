@@ -1820,10 +1820,10 @@ export async function toggleActivoAliadoAction(
 
 /**
  * Server Action para cambiar la estrategia global de ordenamiento público de aliados no destacados
- * ("rotacion_diaria" | "actividad_reciente" | "curaduria_manual") y revalidar todas las zonas públicas.
+ * ("prioridad_aliados" | "rotacion_diaria" | "actividad_reciente" | "curaduria_manual") y revalidar todas las zonas públicas.
  */
 export async function guardarEstrategiaOrdenPublicoAliadosAction(
-  estrategia: "rotacion_diaria" | "actividad_reciente" | "curaduria_manual"
+  estrategia: "prioridad_aliados" | "rotacion_diaria" | "actividad_reciente" | "curaduria_manual"
 ) {
   try {
     const supabase = await createClient();

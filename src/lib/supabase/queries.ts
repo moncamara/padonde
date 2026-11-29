@@ -90,7 +90,9 @@ const COLUMNAS_CON_REPUTACION_Y_TRADUCCIONES = `
     google_rating,
     google_total_reviews,
     google_maps_url,
-    google_review_url
+    google_review_url,
+    plan,
+    plan_expira_en
   )
 `;
 
@@ -379,11 +381,12 @@ export async function getConfigTerritorialAsync(): Promise<Record<string, any>> 
 
       const estrategiaRaw = valOrden.estrategia;
       const estrategia =
+        estrategiaRaw === "prioridad_aliados" ||
         estrategiaRaw === "actividad_reciente" ||
         estrategiaRaw === "curaduria_manual" ||
         estrategiaRaw === "rotacion_diaria"
           ? estrategiaRaw
-          : "rotacion_diaria";
+          : "prioridad_aliados";
 
       baseConfig._ordenPublicoAliados = {
         estrategia,

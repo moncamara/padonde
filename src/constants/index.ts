@@ -97,6 +97,7 @@ import configTerritorialData from "./config_territorial.json";
 export type CriterioOrdenFeed = "agenda_primero" | "hospedaje_primero";
 
 export type EstrategiaOrdenPublicoAliados =
+  | "prioridad_aliados"
   | "rotacion_diaria"
   | "actividad_reciente"
   | "curaduria_manual";

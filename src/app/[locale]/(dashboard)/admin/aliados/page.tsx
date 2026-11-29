@@ -161,8 +161,11 @@ export default async function AdminAliadosPage({
 
   // 2.2 Cargar mapa de fechas de edición manual y configuración de orden público (guardadas en configuraciones)
   let mapaFechasEdicion: Record<string, string> = {};
-  let estrategiaOrdenPublico: "rotacion_diaria" | "actividad_reciente" | "curaduria_manual" =
-    "rotacion_diaria";
+  let estrategiaOrdenPublico:
+    | "prioridad_aliados"
+    | "rotacion_diaria"
+    | "actividad_reciente"
+    | "curaduria_manual" = "prioridad_aliados";
   let mapaPosicionesManuales: Record<string, number> = {};
 
   try {
@@ -181,6 +184,7 @@ export default async function AdminAliadosPage({
       if (cfgOrden?.valor && typeof cfgOrden.valor === "object") {
         const val = cfgOrden.valor as Record<string, any>;
         if (
+          val.estrategia === "prioridad_aliados" ||
           val.estrategia === "rotacion_diaria" ||
           val.estrategia === "actividad_reciente" ||
           val.estrategia === "curaduria_manual"
