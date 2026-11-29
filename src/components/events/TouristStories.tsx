@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { usePathname } from "next/navigation";
+import { trackEvent } from "@/lib/analytics";
 
 export interface StoriesConfig {
   activa: boolean;
@@ -42,6 +43,11 @@ function clampPositionToViewport(x: number, y: number): { x: number; y: number }
 export function TouristStories({ config }: TouristStoriesProps) {
   const pathname = usePathname();
   const isAdminRoute = Boolean(pathname?.includes("/admin"));
+  const regionActiva = useMemo(() => {
+    if (!pathname) return "minca";
+    const segments = pathname.split("/").filter(Boolean);
+    return segments[1] || "minca";
+  }, [pathname]);
   const activa = config ? Boolean(config.activa) : false;
   const versionId = config?.versionId || "v1";
   const rawSlides =
@@ -188,9 +194,15 @@ export function TouristStories({ config }: TouristStoriesProps) {
     if (currentIndex < slides.length - 1) {
       setCurrentIndex((idx) => Math.min(slides.length - 1, idx + 1));
     } else {
+      if (!isAdminRoute) {
+        trackEvent("story_compass_complete", {
+          version_id: versionId,
+          total_slides: slides.length,
+        });
+      }
       finalizarYCerrar();
     }
-  }, [currentIndex, slides.length, finalizarYCerrar]);
+  }, [currentIndex, slides.length, finalizarYCerrar, isAdminRoute, versionId]);
 
   const retrocederOReiniciar = useCallback(() => {
     const now = Date.now();
@@ -319,6 +331,12 @@ export function TouristStories({ config }: TouristStoriesProps) {
     setProgress(0);
     setIsPaused(false);
     setAbierto(true);
+    if (!isAdminRoute) {
+      trackEvent("story_compass_open", {
+        version_id: versionId,
+        region: regionActiva,
+      });
+    }
   }
 
   function handleMascotPointerDown(e: React.PointerEvent<HTMLButtonElement>) {
@@ -409,6 +427,11 @@ export function TouristStories({ config }: TouristStoriesProps) {
     }
 
     if (overTrash) {
+      if (!isAdminRoute) {
+        trackEvent("story_compass_dismiss", {
+          version_id: versionId,
+        });
+      }
       try {
         localStorage.setItem(dismissedKey, "true");
       } catch {
