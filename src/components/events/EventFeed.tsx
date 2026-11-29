@@ -318,10 +318,13 @@ export function EventFeed({ eventos, zona, configTerritorial }: EventFeedProps) 
       const negId = e.negocio_id || "";
       const plan = e.negocio?.plan;
       const expira = e.negocio?.plan_expira_en;
+      // Solo cuenta como plan pago vigente si tiene fecha de expiración explícita vigente (>= hoy),
+      // nunca si plan_expira_en es null (para no colar aliados que aún no han pagado).
       const planPagoVigente = Boolean(
         plan &&
           plan !== "gratis" &&
-          (!expira || new Date(expira).getTime() >= ahoraMs)
+          expira &&
+          new Date(expira).getTime() >= ahoraMs
       );
 
       // Nivel 2: Aliados Al Día que pagaron puntual (con pago registrado en fecha)
@@ -329,7 +332,7 @@ export function EventFeed({ eventos, zona, configTerritorial }: EventFeedProps) 
         return 2;
       }
 
-      // Nivel 3: Resto de Aliados Al Día / Vigentes (acuerdo vigente, cortesía activa o plan pago vigente)
+      // Nivel 3: Resto de Aliados Al Día / Vigentes (acuerdo vigente, cortesía activa o plan pago con vigencia)
       if (
         (negId && (alDiaSet.has(negId) || cortesiaSet.has(negId))) ||
         planPagoVigente
