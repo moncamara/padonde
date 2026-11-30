@@ -75,7 +75,7 @@ export function AdminNav({ userEmail }: AdminNavProps) {
 
         {/* Fila 2 en Mobile/Tablet / Centro en Desktop (>= xl): Pestañas de Navegación Segmentadas */}
         <div className="min-w-0 flex-1 flex xl:justify-center">
-          <nav className="flex items-center justify-start gap-0.5 sm:gap-1 bg-stone-light/40 p-1 rounded-2xl overflow-x-auto no-scrollbar max-w-full">
+          <nav className="flex items-center justify-start gap-0.5 sm:gap-1 bg-stone-light/40 p-1 rounded-2xl overflow-x-auto xl:overflow-visible xl:flex-wrap xl:justify-center no-scrollbar max-w-full">
             <Link
               href="/admin/aliados"
               className={[
