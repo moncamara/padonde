@@ -1367,7 +1367,10 @@ export function EventUpsertForm({
           horaFin: esRecurrente ? horaFin : undefined,
           esRecurrente,
           diasRecurrentes: esRecurrente ? diasFinales : undefined,
-          fechaLimiteVigencia: esRecurrente && tieneLimiteVigencia && fechaLimiteVigencia ? fechaLimiteVigencia : undefined,
+          fechaLimiteVigencia:
+            esRecurrente && tieneLimiteVigencia && fechaLimiteVigencia
+              ? fechaLimiteVigencia
+              : null,
           posicionPortada: posicionPortada || "50%",
           precioDesde,
         });
@@ -1429,7 +1432,10 @@ export function EventUpsertForm({
           horaFin: esRecurrente ? horaFin : undefined,
           esRecurrente,
           diasRecurrentes: esRecurrente ? diasFinales : undefined,
-          fechaLimiteVigencia: esRecurrente && tieneLimiteVigencia && fechaLimiteVigencia ? fechaLimiteVigencia : undefined,
+          fechaLimiteVigencia:
+            esRecurrente && tieneLimiteVigencia && fechaLimiteVigencia
+              ? fechaLimiteVigencia
+              : null,
           posicionPortada: posicionPortada || "50%",
           precioDesde,
         });
@@ -2138,7 +2144,13 @@ export function EventUpsertForm({
                   <input
                     type="checkbox"
                     checked={tieneLimiteVigencia}
-                    onChange={(e) => setTieneLimiteVigencia(e.target.checked)}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setTieneLimiteVigencia(checked);
+                      if (!checked) {
+                        setFechaLimiteVigencia("");
+                      }
+                    }}
                     className="rounded text-forest focus:ring-forest w-3.5 h-3.5 cursor-pointer"
                   />
                   <span className="text-xs font-medium text-forest">

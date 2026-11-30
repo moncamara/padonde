@@ -1358,6 +1358,9 @@ export async function editarEventoAdminAction(input: EditarEventoAdminInput) {
       input.fechaLimiteVigencia !== undefined
     ) {
       if (input.esRecurrente) {
+        if (input.fechaLimiteVigencia === null) {
+          updatePayload.fecha_fin = null;
+        }
         currentMeta.horario = {
           ...(currentMeta.horario || {}),
           hora_inicio: input.horaInicio !== undefined ? input.horaInicio : currentMeta.horario?.hora_inicio,
@@ -1368,7 +1371,9 @@ export async function editarEventoAdminAction(input: EditarEventoAdminInput) {
               ? input.diasRecurrentes
               : currentMeta.horario?.dias_recurrentes || [],
           fecha_limite_vigencia:
-            input.fechaLimiteVigencia !== undefined
+            input.fechaLimiteVigencia === null
+              ? null
+              : input.fechaLimiteVigencia !== undefined
               ? input.fechaLimiteVigencia
               : currentMeta.horario?.fecha_limite_vigencia || null,
         };
