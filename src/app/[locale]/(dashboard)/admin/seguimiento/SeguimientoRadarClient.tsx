@@ -125,15 +125,16 @@ export function SeguimientoRadarClient({
     negocioId: string,
     campo: "revisadoHoy" | "publicadoHoy" | "interactuadoIgHoy"
   ) {
-    let filaActualizada: AliadoSeguimientoRow | null = null;
+    const actual = filas.find((f) => f.negocioId === negocioId);
+    if (!actual) return;
+    const filaActualizada: AliadoSeguimientoRow = {
+      ...actual,
+      [campo]: !actual[campo],
+    };
     setFilas((prev) =>
-      prev.map((f) => {
-        if (f.negocioId !== negocioId) return f;
-        filaActualizada = { ...f, [campo]: !f[campo] };
-        return filaActualizada;
-      })
+      prev.map((f) => (f.negocioId === negocioId ? filaActualizada : f))
     );
-    if (filaActualizada) void persistir(filaActualizada);
+    void persistir(filaActualizada);
   }
 
   function actualizarComentarioLocal(negocioId: string, val: string) {

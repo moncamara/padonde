@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { revalidatePath } from "next/cache";
 import { getFechaYMDColombia } from "@/lib/utils";
 import { sincronizarRankingPublicoAliados } from "../rankingSync";
 
@@ -47,6 +48,10 @@ export async function guardarSeguimientoAliadoAction(
     }
 
     await sincronizarRankingPublicoAliados(supabase, true);
+    for (const loc of ["es", "en", "fr", "de"]) {
+      revalidatePath(`/${loc}/admin/seguimiento`);
+    }
+    revalidatePath("/[locale]/admin/seguimiento", "page");
 
     return { success: true };
   } catch (err: any) {
