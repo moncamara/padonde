@@ -140,12 +140,12 @@ export function AdminHistoriasView({
     setDraggedIdx(null);
   }
 
-  async function handleGuardar() {
+  async function persistirEstado(nuevoActiva: boolean) {
     setIsSaving(true);
     setMensaje(null);
     try {
       const res = await guardarStoriesBrujulaSolAction({
-        activa,
+        activa: nuevoActiva,
         slides,
       });
 
@@ -154,7 +154,7 @@ export function AdminHistoriasView({
           tipo: "err",
           texto: res.error || "No se pudo guardar la configuración.",
         });
-        return;
+        return false;
       }
 
       if (res.versionId) {
@@ -169,16 +169,34 @@ export function AdminHistoriasView({
       setPreviewNonce((n) => n + 1);
       setMensaje({
         tipo: "ok",
-        texto: `✅ Configuración guardada y publicada (version_id: ${res.versionId}). La Brújula-Sol volverá a activarse para los turistas.`,
+        texto: nuevoActiva
+          ? `✅ Brújula-Sol encendida y publicada (version_id: ${res.versionId}).`
+          : `✅ Brújula-Sol apagada y guardada en producción.`,
       });
+      return true;
     } catch (err: any) {
       setMensaje({
         tipo: "err",
         texto: err?.message || "Error inesperado al guardar.",
       });
+      return false;
     } finally {
       setIsSaving(false);
     }
+  }
+
+  async function handleToggleActiva() {
+    if (isSaving) return;
+    const nuevoEstado = !activa;
+    setActiva(nuevoEstado);
+    const ok = await persistirEstado(nuevoEstado);
+    if (!ok) {
+      setActiva(!nuevoEstado);
+    }
+  }
+
+  async function handleGuardar() {
+    await persistirEstado(activa);
   }
 
   function handleResetearVistoLocal() {
@@ -265,8 +283,9 @@ export function AdminHistoriasView({
             type="button"
             role="switch"
             aria-checked={activa}
-            onClick={() => setActiva((prev) => !prev)}
-            className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 shadow-2xs shrink-0 ${
+            disabled={isSaving}
+            onClick={handleToggleActiva}
+            className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 shadow-2xs shrink-0 disabled:opacity-60 ${
               activa
                 ? "bg-forest text-cream hover:bg-forest/90"
                 : "bg-stone-200 text-stone-700 hover:bg-stone-300"

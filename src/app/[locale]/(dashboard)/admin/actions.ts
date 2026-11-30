@@ -3973,7 +3973,8 @@ export async function guardarStoriesBrujulaSolAction(
       });
 
     if (dbError) {
-      console.warn("Aviso al guardar stories_brujula_sol en Supabase:", dbError.message);
+      console.error("Error al guardar stories_brujula_sol en Supabase:", dbError.message);
+      return { success: false, error: dbError.message };
     }
 
     // Respaldo en archivo local en entorno de desarrollo
@@ -3987,7 +3988,8 @@ export async function guardarStoriesBrujulaSolAction(
     }
 
     for (const loc of ["es", "en", "fr", "de"]) {
-      for (const z of ["minca", "mendihuaca", "tayrona"]) {
+      revalidatePath(`/${loc}/admin/historias`);
+      for (const z of ["minca", "mendihuaca", "tayrona", "taganga"]) {
         revalidatePath(`/${loc}/${z}`);
       }
     }
