@@ -345,7 +345,17 @@ export function EventFeed({ eventos, zona, configTerritorial }: EventFeedProps) 
     };
 
     const ordenados = [...listaAFiltrar].sort((a, b) => {
-      // 1. Nivel 1 — Destacados Pactados (Inamovible en "Todos" y en cada Categoría):
+      // 0. En pestaña "Todos" (estrategia prioridad_aliados): primero todo el bloque de Eventos y al final todo el bloque de Hospedajes
+      //    (así un hospedaje destacado sube al inicio del bloque de Hospedajes, sin mezclarse arriba con los Eventos).
+      if (estrategiaActiva === "prioridad_aliados" && filtroCategoria === null) {
+        const esHospA = esHospedajeItem(a);
+        const esHospB = esHospedajeItem(b);
+        if (esHospA !== esHospB) {
+          return esHospA ? 1 : -1;
+        }
+      }
+
+      // 1. Nivel 1 — Destacados Pactados (Inamovible dentro de su bloque en "Todos" y en cada Categoría):
       const esDestacadoA = Boolean(a.destacado || (a as any).es_destacado);
       const esDestacadoB = Boolean(b.destacado || (b as any).es_destacado);
       if (esDestacadoA !== esDestacadoB) {
@@ -363,14 +373,6 @@ export function EventFeed({ eventos, zona, configTerritorial }: EventFeedProps) 
 
       // 2. Estrategia por defecto: "prioridad_aliados" (Escalera de 4 Niveles)
       if (!esDestacadoA && !esDestacadoB && estrategiaActiva === "prioridad_aliados") {
-        const esHospA = esHospedajeItem(a);
-        const esHospB = esHospedajeItem(b);
-
-        // Regla en pestaña "Todos": hospedajes no destacados siempre al final del listado
-        if (filtroCategoria === null && esHospA !== esHospB) {
-          return esHospA ? 1 : -1;
-        }
-
         const nivelA = getNivelJerarquia4(a);
         const nivelB = getNivelJerarquia4(b);
         if (nivelA !== nivelB) {
