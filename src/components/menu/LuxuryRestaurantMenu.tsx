@@ -96,7 +96,14 @@ export function LuxuryRestaurantMenu({
   const habilitarPedidos = Boolean(configPedidos?.habilitarPedidos);
   const nequiLlave = configPedidos?.nequiLlave?.trim() || "";
   const qrPagoUrl = configPedidos?.qrPagoUrl?.trim() || "";
-  const linkPagoTarjeta = configPedidos?.linkPagoTarjeta?.trim() || "";
+  const linkPagoTarjeta = (() => {
+    let s = (configPedidos?.linkPagoTarjeta || "").trim();
+    if (!s) return "";
+    const mdMatch = s.match(/\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/i);
+    if (mdMatch?.[1]) return mdMatch[1].trim();
+    if (s.includes("](")) s = s.split("](")[0].replace(/^\[/, "").trim();
+    return s;
+  })();
   const permitirPagoAlFinal = configPedidos?.permitirPagoAlFinal !== false;
   const permitirPagoAnticipado = configPedidos?.permitirPagoAnticipado !== false;
   const permitirPagoEfectivo = configPedidos?.permitirPagoEfectivo !== false;
@@ -126,6 +133,7 @@ export function LuxuryRestaurantMenu({
     return "datafono";
   });
   const [copiadoNequi, setCopiadoNequi] = useState<boolean>(false);
+  const [copiadoValor, setCopiadoValor] = useState<boolean>(false);
 
   const itemsCarrito = useMemo(() => Object.values(carrito), [carrito]);
   const totalItems = useMemo(
@@ -175,6 +183,16 @@ export function LuxuryRestaurantMenu({
       await navigator.clipboard.writeText(nequiLlave);
       setCopiadoNequi(true);
       setTimeout(() => setCopiadoNequi(false), 2200);
+    } catch {
+      // Fallback silencioso
+    }
+  };
+
+  const copiarValorTotal = async () => {
+    try {
+      await navigator.clipboard.writeText(String(totalFinalCop));
+      setCopiadoValor(true);
+      setTimeout(() => setCopiadoValor(false), 2200);
     } catch {
       // Fallback silencioso
     }
@@ -340,9 +358,13 @@ export function LuxuryRestaurantMenu({
       pagoDatafono: "Datáfono en mesa / entrega",
       pagoDatafonoDesc: "Llevamos el datáfono físico a tu mesa o dirección.",
       pagoTarjetaOnline: "Pagar con Tarjeta Online",
-      pagoTarjetaOnlineDesc: "Al enviar tu pedido por WhatsApp se habilitará el botón directo de pago con tarjeta.",
+      pagoTarjetaOnlineDesc: "Primero abrimos el enlace de pago con el monto exacto y luego envías tu pedido por WhatsApp.",
+      continuarPagoTarjeta: "Continuar al Pago con Tarjeta",
       abrirLinkTarjeta: "Ir a Pagar con Tarjeta",
-      montoDigitarTarjeta: "Monto total a pagar (Subtotal + propina si aplica):",
+      copiarValor: "Copiar valor",
+      yaPagueEnviarWhatsapp: "Ya pagué / Enviar pedido por WhatsApp",
+      montoDigitarTarjeta: "Monto total exacto a pagar (Subtotal + propina si aplica):",
+      notaComprobanteTarjeta: "📎 *(Pago realizado con tarjeta online — adjunto pantallazo)*",
       copiarNumero: "Copiar número",
       copiado: "¡Copiado!",
       enviarWhatsapp: "Enviar Pedido por WhatsApp",
@@ -396,9 +418,13 @@ export function LuxuryRestaurantMenu({
       pagoDatafono: "Card Terminal / POS",
       pagoDatafonoDesc: "We bring the physical card terminal to your table or address.",
       pagoTarjetaOnline: "Pay by Card Online",
-      pagoTarjetaOnlineDesc: "After sending your order via WhatsApp, the direct card payment button will appear.",
+      pagoTarjetaOnlineDesc: "First we show the card payment button with the exact total, then you send your order via WhatsApp.",
+      continuarPagoTarjeta: "Continue to Card Payment",
       abrirLinkTarjeta: "Pay by Card Now",
-      montoDigitarTarjeta: "Total amount to enter (includes tip if applicable):",
+      copiarValor: "Copy amount",
+      yaPagueEnviarWhatsapp: "I already paid / Send order via WhatsApp",
+      montoDigitarTarjeta: "Exact total amount to pay (Subtotal + tip if applicable):",
+      notaComprobanteTarjeta: "📎 *(Paid by card online — screenshot attached)*",
       copiarNumero: "Copy number",
       copiado: "Copied!",
       enviarWhatsapp: "Send Order via WhatsApp",
@@ -452,9 +478,13 @@ export function LuxuryRestaurantMenu({
       pagoDatafono: "Terminal de paiement (TPE)",
       pagoDatafonoDesc: "Nous apportons le terminal de carte à votre table ou adresse.",
       pagoTarjetaOnline: "Payer par carte en ligne",
-      pagoTarjetaOnlineDesc: "Après l'envoi de votre commande par WhatsApp, le bouton de paiement par carte s'affichera.",
+      pagoTarjetaOnlineDesc: "Nous affichons d'abord le lien de paiement avec le montant exact, puis vous envoyez votre commande par WhatsApp.",
+      continuarPagoTarjeta: "Continuer vers le paiement par carte",
       abrirLinkTarjeta: "Payer par carte maintenant",
-      montoDigitarTarjeta: "Montant total à saisir (pourboire inclus si applicable) :",
+      copiarValor: "Copier le montant",
+      yaPagueEnviarWhatsapp: "J'ai payé / Envoyer par WhatsApp",
+      montoDigitarTarjeta: "Montant total exact à payer (Sous-total + pourboire si applicable) :",
+      notaComprobanteTarjeta: "📎 *(Payé par carte en ligne — capture d'écran jointe)*",
       copiarNumero: "Copier le numéro",
       copiado: "Copié !",
       enviarWhatsapp: "Envoyer la commande par WhatsApp",
@@ -508,9 +538,13 @@ export function LuxuryRestaurantMenu({
       pagoDatafono: "Kartenterminal / EC-Gerät",
       pagoDatafonoDesc: "Wir bringen das Kartenlesegerät an Ihren Tisch oder Ihre Adresse.",
       pagoTarjetaOnline: "Online mit Karte bezahlen",
-      pagoTarjetaOnlineDesc: "Nach dem Absenden per WhatsApp erscheint der direkte Kartenzahlungs-Button.",
+      pagoTarjetaOnlineDesc: "Zuerst zeigen wir den Zahlungslink mit dem genauen Betrag, danach senden Sie Ihre Bestellung per WhatsApp.",
+      continuarPagoTarjeta: "Weiter zur Kartenzahlung",
       abrirLinkTarjeta: "Jetzt mit Karte zahlen",
-      montoDigitarTarjeta: "Einzugebender Gesamtbetrag (inkl. Trinkgeld falls gewählt):",
+      copiarValor: "Betrag kopieren",
+      yaPagueEnviarWhatsapp: "Bereits bezahlt / Per WhatsApp senden",
+      montoDigitarTarjeta: "Genauer Gesamtbetrag (Zwischensumme + Trinkgeld falls gewählt):",
+      notaComprobanteTarjeta: "📎 *(Online mit Karte bezahlt — Zahlungsbeleg beigefügt)*",
       copiarNumero: "Nummer kopieren",
       copiado: "Kopiert!",
       enviarWhatsapp: "Bestellung per WhatsApp senden",
@@ -3359,10 +3393,9 @@ export function LuxuryRestaurantMenu({
                 )}
               </div>
 
-              {/* Botón Enviar por WhatsApp */}
-              <button
-                type="button"
-                onClick={() => {
+              {/* Acción de Confirmación: Flujo normal vs Flujo Guiado en 2 Pasos para Tarjeta Online */}
+              {(() => {
+                const enviarPedidoWhatsApp = () => {
                   const ubicacionLimpia = ubicacionPedido.trim();
                   if (!ubicacionLimpia) {
                     alert(t.faltaUbicacion);
@@ -3414,83 +3447,178 @@ export function LuxuryRestaurantMenu({
                   }
                   if (metodoPago === "nequi") {
                     partes.push("", "📎 *(Adjunto comprobante de transferencia)*");
+                  } else if (metodoPago === "tarjeta_online") {
+                    partes.push("", t.notaComprobanteTarjeta);
                   }
                   const urlWa = `https://wa.me/${telefono}?text=${encodeURIComponent(
                     partes.join("\n")
                   )}`;
-                  if (metodoPago === "tarjeta_online" && linkPagoTarjeta) {
-                    setPedidoConfirmadoTarjeta(true);
-                  }
                   window.open(urlWa, "_blank", "noopener,noreferrer");
-                }}
-                className="luxury-btn-gold"
-                style={{
-                  width: "100%",
-                  padding: "0.85rem 1rem",
-                  fontSize: "0.92rem",
-                  fontWeight: 800,
-                  borderRadius: "0.9rem",
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "0.5rem",
-                }}
-              >
-                <span>📲</span>
-                <span>{t.enviarWhatsapp}</span>
-              </button>
+                };
 
-              {/* Panel de confirmación con link directo de pago con tarjeta */}
-              {metodoPago === "tarjeta_online" && linkPagoTarjeta && pedidoConfirmadoTarjeta && (
-                <div
-                  style={{
-                    padding: "0.85rem",
-                    borderRadius: "0.9rem",
-                    border: `1.5px solid ${th.accent}`,
-                    backgroundColor: th.isDark ? "rgba(255,255,255,0.06)" : "#F0FDF4",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "0.55rem",
-                    textAlign: "center",
-                  }}
-                >
-                  <div style={{ fontSize: "0.78rem", opacity: 0.88 }}>
-                    {t.montoDigitarTarjeta}
-                  </div>
-                  <div
-                    style={{
-                      fontSize: "1.25rem",
-                      fontWeight: 900,
-                      fontFamily: "monospace",
-                      color: th.accent,
-                    }}
-                  >
-                    {formatearPrecio(totalFinalCop)} COP
-                  </div>
-                  <a
-                    href={linkPagoTarjeta}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                if (metodoPago === "tarjeta_online" && linkPagoTarjeta) {
+                  if (!pedidoConfirmadoTarjeta) {
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!ubicacionPedido.trim()) {
+                            alert(t.faltaUbicacion);
+                            return;
+                          }
+                          setPedidoConfirmadoTarjeta(true);
+                        }}
+                        className="luxury-btn-gold"
+                        style={{
+                          width: "100%",
+                          padding: "0.85rem 1rem",
+                          fontSize: "0.92rem",
+                          fontWeight: 800,
+                          borderRadius: "0.9rem",
+                          cursor: "pointer",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: "0.5rem",
+                        }}
+                      >
+                        <span>💳</span>
+                        <span>
+                          {t.continuarPagoTarjeta} ({formatearPrecio(totalFinalCop)})
+                        </span>
+                      </button>
+                    );
+                  }
+
+                  return (
+                    <div
+                      style={{
+                        padding: "0.9rem",
+                        borderRadius: "0.95rem",
+                        border: `1.5px solid ${th.accent}`,
+                        backgroundColor: th.isDark ? "rgba(255,255,255,0.06)" : "#F0FDF4",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "0.65rem",
+                        textAlign: "center",
+                      }}
+                    >
+                      <div style={{ fontSize: "0.78rem", opacity: 0.88 }}>
+                        {t.montoDigitarTarjeta}
+                      </div>
+
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: "0.6rem",
+                          flexWrap: "wrap",
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: "1.35rem",
+                            fontWeight: 900,
+                            fontFamily: "monospace",
+                            color: th.accent,
+                          }}
+                        >
+                          {formatearPrecio(totalFinalCop)} COP
+                        </span>
+                        <button
+                          type="button"
+                          onClick={copiarValorTotal}
+                          style={{
+                            padding: "0.35rem 0.65rem",
+                            fontSize: "0.74rem",
+                            fontWeight: 700,
+                            borderRadius: "0.6rem",
+                            border: `1px solid ${th.borderStrong}`,
+                            backgroundColor: th.isDark ? "rgba(255,255,255,0.1)" : "#FFFFFF",
+                            color: "inherit",
+                            cursor: "pointer",
+                          }}
+                        >
+                          {copiadoValor ? `✓ ${t.copiado}` : `📋 ${t.copiarValor}`}
+                        </button>
+                      </div>
+
+                      {/* Paso 1 (Botón Principal): Ir a pasarela de pago */}
+                      <a
+                        href={linkPagoTarjeta}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="luxury-btn-gold"
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: "0.45rem",
+                          width: "100%",
+                          padding: "0.85rem 1rem",
+                          borderRadius: "0.85rem",
+                          fontSize: "0.92rem",
+                          fontWeight: 800,
+                          textDecoration: "none",
+                        }}
+                      >
+                        <span>💳</span>
+                        <span>
+                          {t.abrirLinkTarjeta} ({formatearPrecio(totalFinalCop)}) ↗
+                        </span>
+                      </a>
+
+                      {/* Paso 2 (Botón Secundario): Enviar pedido por WhatsApp */}
+                      <button
+                        type="button"
+                        onClick={enviarPedidoWhatsApp}
+                        style={{
+                          width: "100%",
+                          padding: "0.78rem 1rem",
+                          fontSize: "0.86rem",
+                          fontWeight: 700,
+                          borderRadius: "0.85rem",
+                          border: `1.5px solid ${th.borderStrong}`,
+                          backgroundColor: th.isDark ? "rgba(255,255,255,0.08)" : "#FFFFFF",
+                          color: "inherit",
+                          cursor: "pointer",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: "0.45rem",
+                        }}
+                      >
+                        <span>📲</span>
+                        <span>{t.yaPagueEnviarWhatsapp}</span>
+                      </button>
+                    </div>
+                  );
+                }
+
+                return (
+                  <button
+                    type="button"
+                    onClick={enviarPedidoWhatsApp}
                     className="luxury-btn-gold"
                     style={{
-                      display: "inline-flex",
+                      width: "100%",
+                      padding: "0.85rem 1rem",
+                      fontSize: "0.92rem",
+                      fontWeight: 800,
+                      borderRadius: "0.9rem",
+                      cursor: "pointer",
+                      display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      gap: "0.45rem",
-                      width: "100%",
-                      padding: "0.8rem 1rem",
-                      borderRadius: "0.85rem",
-                      fontSize: "0.9rem",
-                      fontWeight: 800,
-                      textDecoration: "none",
+                      gap: "0.5rem",
                     }}
                   >
-                    <span>💳</span>
-                    <span>{t.abrirLinkTarjeta} ↗</span>
-                  </a>
-                </div>
-              )}
+                    <span>📲</span>
+                    <span>{t.enviarWhatsapp}</span>
+                  </button>
+                );
+              })()}
             </div>
           </div>,
           document.body

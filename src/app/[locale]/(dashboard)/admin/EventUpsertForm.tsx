@@ -1330,11 +1330,23 @@ export function EventUpsertForm({
         }
       }
 
+      const limpiarUrlPago = (raw: string): string => {
+        let s = raw.trim();
+        if (!s) return "";
+        const mdMatch = s.match(/\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/i);
+        if (mdMatch?.[1]) return mdMatch[1].trim();
+        if (s.includes("](")) {
+          s = s.split("](")[0].replace(/^\[/, "").trim();
+        }
+        return s;
+      };
+      const linkPagoTarjetaLimpio = limpiarUrlPago(linkPagoTarjeta);
+
       const pedidosConfigPayload = {
         habilitarPedidos: Boolean(menuInteractivo && habilitarPedidos),
         nequiLlave: nequiLlave.trim() || undefined,
         qrPagoUrl: qrPagoUrl.trim() || undefined,
-        linkPagoTarjeta: linkPagoTarjeta.trim() || undefined,
+        linkPagoTarjeta: linkPagoTarjetaLimpio || undefined,
         permitirPagoAlFinal,
         permitirPagoAnticipado,
         permitirPagoEfectivo,
@@ -2780,6 +2792,13 @@ export function EventUpsertForm({
                             type="url"
                             value={linkPagoTarjeta}
                             onChange={(e) => setLinkPagoTarjeta(e.target.value)}
+                            onBlur={(e) => {
+                              let s = e.target.value.trim();
+                              const mdMatch = s.match(/\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/i);
+                              if (mdMatch?.[1]) s = mdMatch[1].trim();
+                              else if (s.includes("](")) s = s.split("](")[0].replace(/^\[/, "").trim();
+                              if (s !== linkPagoTarjeta) setLinkPagoTarjeta(s);
+                            }}
                             placeholder="https://checkout.bold.co/... o link de Wompi del restaurante"
                             className="w-full p-2 text-xs bg-stone-50 rounded-xl border border-stone-light/80 text-forest outline-none focus:ring-1 focus:ring-forest"
                           />
@@ -3237,7 +3256,13 @@ export function EventUpsertForm({
                   habilitarPedidos: Boolean(menuInteractivo && habilitarPedidos),
                   nequiLlave: nequiLlave.trim() || undefined,
                   qrPagoUrl: qrPagoUrl.trim() || undefined,
-                  linkPagoTarjeta: linkPagoTarjeta.trim() || undefined,
+                  linkPagoTarjeta: (() => {
+                    let s = linkPagoTarjeta.trim();
+                    const m = s.match(/\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/i);
+                    if (m?.[1]) return m[1].trim();
+                    if (s.includes("](")) s = s.split("](")[0].replace(/^\[/, "").trim();
+                    return s || undefined;
+                  })(),
                   permitirPagoAlFinal,
                   permitirPagoAnticipado,
                   permitirPagoEfectivo,
