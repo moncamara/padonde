@@ -630,6 +630,11 @@ export function EventUpsertForm({
   const [qrPagoUrl, setQrPagoUrl] = useState<string>(
     initialPedidos?.qrPagoUrl || ""
   );
+  const [linkPagoTarjeta, setLinkPagoTarjeta] = useState<string>(
+    initialEvento?.metadata_hospedaje?.link_pago_tarjeta ||
+      initialPedidos?.linkPagoTarjeta ||
+      ""
+  );
   const [subiendoQrPago, setSubiendoQrPago] = useState<boolean>(false);
   const [permitirPagoAlFinal, setPermitirPagoAlFinal] = useState<boolean>(
     initialPedidos?.permitirPagoAlFinal !== undefined
@@ -1329,6 +1334,7 @@ export function EventUpsertForm({
         habilitarPedidos: Boolean(menuInteractivo && habilitarPedidos),
         nequiLlave: nequiLlave.trim() || undefined,
         qrPagoUrl: qrPagoUrl.trim() || undefined,
+        linkPagoTarjeta: linkPagoTarjeta.trim() || undefined,
         permitirPagoAlFinal,
         permitirPagoAnticipado,
         permitirPagoEfectivo,
@@ -2765,6 +2771,23 @@ export function EventUpsertForm({
                           </div>
                         </div>
 
+                        {/* Link de Pago con Tarjeta (Opcional — Bold / Wompi / Mercado Pago) */}
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-bold text-forest block">
+                            💳 Link de Pago con Tarjeta (Opcional — Bold / Wompi / Mercado Pago)
+                          </label>
+                          <input
+                            type="url"
+                            value={linkPagoTarjeta}
+                            onChange={(e) => setLinkPagoTarjeta(e.target.value)}
+                            placeholder="https://checkout.bold.co/... o link de Wompi del restaurante"
+                            className="w-full p-2 text-xs bg-stone-50 rounded-xl border border-stone-light/80 text-forest outline-none focus:ring-1 focus:ring-forest"
+                          />
+                          <p className="text-[10px] text-stone">
+                            Si el restaurante tiene enlace de pago propio, aparecerá como botón de pago con tarjeta al finalizar el pedido.
+                          </p>
+                        </div>
+
                         {/* Checkboxes de modalidades permitidas */}
                         <div className="pt-2 border-t border-stone-light/60 space-y-1.5">
                           <span className="text-[11px] font-bold text-forest block">
@@ -3214,6 +3237,7 @@ export function EventUpsertForm({
                   habilitarPedidos: Boolean(menuInteractivo && habilitarPedidos),
                   nequiLlave: nequiLlave.trim() || undefined,
                   qrPagoUrl: qrPagoUrl.trim() || undefined,
+                  linkPagoTarjeta: linkPagoTarjeta.trim() || undefined,
                   permitirPagoAlFinal,
                   permitirPagoAnticipado,
                   permitirPagoEfectivo,

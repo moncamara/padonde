@@ -95,7 +95,14 @@ export default async function MenuDemoPage({
     const isMamo =
       search.eventoId === "379566b8-036e-4b39-aaad-7a9fb8b7ae8e";
     const evento = await getEventoById(search.eventoId);
-    pedidosConfig = evento?.metadata_hospedaje?.pedidos_config;
+    const rawPedidos = evento?.metadata_hospedaje?.pedidos_config;
+    const linkTarjetaMeta = evento?.metadata_hospedaje?.link_pago_tarjeta;
+    pedidosConfig = rawPedidos
+      ? {
+          ...rawPedidos,
+          linkPagoTarjeta: rawPedidos.linkPagoTarjeta || linkTarjetaMeta || undefined,
+        }
+      : undefined;
     const dbMenu = evento?.metadata_hospedaje?.menu_data as any;
     const esMenuSilocibeIncompleto =
       isSilocibe && (!dbMenu?.categorias || dbMenu.categorias.length < 12);

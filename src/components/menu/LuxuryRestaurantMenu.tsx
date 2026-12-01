@@ -96,6 +96,7 @@ export function LuxuryRestaurantMenu({
   const habilitarPedidos = Boolean(configPedidos?.habilitarPedidos);
   const nequiLlave = configPedidos?.nequiLlave?.trim() || "";
   const qrPagoUrl = configPedidos?.qrPagoUrl?.trim() || "";
+  const linkPagoTarjeta = configPedidos?.linkPagoTarjeta?.trim() || "";
   const permitirPagoAlFinal = configPedidos?.permitirPagoAlFinal !== false;
   const permitirPagoAnticipado = configPedidos?.permitirPagoAnticipado !== false;
   const permitirPagoEfectivo = configPedidos?.permitirPagoEfectivo !== false;
@@ -115,11 +116,14 @@ export function LuxuryRestaurantMenu({
   const [notasPedido, setNotasPedido] = useState<string>("");
   const [modoPropina, setModoPropina] = useState<"ninguna" | "sugerida" | "libre">("ninguna");
   const [propinaLibreTexto, setPropinaLibreTexto] = useState<string>("");
-  const [metodoPago, setMetodoPago] = useState<"final_mesa" | "nequi" | "efectivo">(() => {
+  const [pedidoConfirmadoTarjeta, setPedidoConfirmadoTarjeta] = useState<boolean>(false);
+  const [metodoPago, setMetodoPago] = useState<
+    "final_mesa" | "nequi" | "efectivo" | "datafono" | "tarjeta_online"
+  >(() => {
     if (permitirPagoAlFinal) return "final_mesa";
     if (permitirPagoAnticipado) return "nequi";
     if (permitirPagoEfectivo) return "efectivo";
-    return "final_mesa";
+    return "datafono";
   });
   const [copiadoNequi, setCopiadoNequi] = useState<boolean>(false);
 
@@ -330,9 +334,15 @@ export function LuxuryRestaurantMenu({
       formaPagoLabel: "Momento y forma de pago",
       pagoFinalMesa: "Pagar al final en mesa",
       pagoFinalDesc: "Tu pedido entra a cocina y pagas al terminar de comer.",
-      pagoNequi: "Pagar ahora por Nequi / Llave",
-      pagoEfectivo: "Efectivo al recibir / en mesa",
+      pagoNequi: "Transferencia (Nequi / Bancolombia)",
+      pagoEfectivo: "Efectivo",
       pagoEfectivoDesc: "Pagas en efectivo al recibir tu pedido o al cerrar la cuenta.",
+      pagoDatafono: "Datáfono en mesa / entrega",
+      pagoDatafonoDesc: "Llevamos el datáfono físico a tu mesa o dirección.",
+      pagoTarjetaOnline: "Pagar con Tarjeta Online",
+      pagoTarjetaOnlineDesc: "Al enviar tu pedido por WhatsApp se habilitará el botón directo de pago con tarjeta.",
+      abrirLinkTarjeta: "Ir a Pagar con Tarjeta",
+      montoDigitarTarjeta: "Monto total a pagar (Subtotal + propina si aplica):",
       copiarNumero: "Copiar número",
       copiado: "¡Copiado!",
       enviarWhatsapp: "Enviar Pedido por WhatsApp",
@@ -380,9 +390,15 @@ export function LuxuryRestaurantMenu({
       formaPagoLabel: "When & how to pay",
       pagoFinalMesa: "Pay at the end (at table)",
       pagoFinalDesc: "Your order goes to the kitchen and you pay when you finish.",
-      pagoNequi: "Pay now via Nequi / Key",
-      pagoEfectivo: "Cash on delivery / at table",
+      pagoNequi: "Bank Transfer (Nequi / Bancolombia)",
+      pagoEfectivo: "Cash",
       pagoEfectivoDesc: "Pay in cash upon delivery or when closing your tab.",
+      pagoDatafono: "Card Terminal / POS",
+      pagoDatafonoDesc: "We bring the physical card terminal to your table or address.",
+      pagoTarjetaOnline: "Pay by Card Online",
+      pagoTarjetaOnlineDesc: "After sending your order via WhatsApp, the direct card payment button will appear.",
+      abrirLinkTarjeta: "Pay by Card Now",
+      montoDigitarTarjeta: "Total amount to enter (includes tip if applicable):",
       copiarNumero: "Copy number",
       copiado: "Copied!",
       enviarWhatsapp: "Send Order via WhatsApp",
@@ -430,9 +446,15 @@ export function LuxuryRestaurantMenu({
       formaPagoLabel: "Mode et moment de paiement",
       pagoFinalMesa: "Payer à la fin à table",
       pagoFinalDesc: "Votre commande part en cuisine et vous réglez à la fin.",
-      pagoNequi: "Payer maintenant par Nequi / Clé",
-      pagoEfectivo: "Espèces à la réception / à table",
+      pagoNequi: "Virement (Nequi / Bancolombia)",
+      pagoEfectivo: "Espèces",
       pagoEfectivoDesc: "Vous payez en espèces à la livraison ou en fin de repas.",
+      pagoDatafono: "Terminal de paiement (TPE)",
+      pagoDatafonoDesc: "Nous apportons le terminal de carte à votre table ou adresse.",
+      pagoTarjetaOnline: "Payer par carte en ligne",
+      pagoTarjetaOnlineDesc: "Après l'envoi de votre commande par WhatsApp, le bouton de paiement par carte s'affichera.",
+      abrirLinkTarjeta: "Payer par carte maintenant",
+      montoDigitarTarjeta: "Montant total à saisir (pourboire inclus si applicable) :",
       copiarNumero: "Copier le numéro",
       copiado: "Copié !",
       enviarWhatsapp: "Envoyer la commande par WhatsApp",
@@ -480,9 +502,15 @@ export function LuxuryRestaurantMenu({
       formaPagoLabel: "Zahlungsart & Zeitpunkt",
       pagoFinalMesa: "Am Ende am Tisch zahlen",
       pagoFinalDesc: "Ihre Bestellung geht in die Küche und Sie zahlen zum Schluss.",
-      pagoNequi: "Jetzt per Nequi / Schlüssel zahlen",
-      pagoEfectivo: "Bar bei Lieferung / am Tisch",
+      pagoNequi: "Überweisung (Nequi / Bancolombia)",
+      pagoEfectivo: "Bargeld",
       pagoEfectivoDesc: "Sie zahlen bar bei Erhalt oder am Ende am Tisch.",
+      pagoDatafono: "Kartenterminal / EC-Gerät",
+      pagoDatafonoDesc: "Wir bringen das Kartenlesegerät an Ihren Tisch oder Ihre Adresse.",
+      pagoTarjetaOnline: "Online mit Karte bezahlen",
+      pagoTarjetaOnlineDesc: "Nach dem Absenden per WhatsApp erscheint der direkte Kartenzahlungs-Button.",
+      abrirLinkTarjeta: "Jetzt mit Karte zahlen",
+      montoDigitarTarjeta: "Einzugebender Gesamtbetrag (inkl. Trinkgeld falls gewählt):",
       copiarNumero: "Nummer kopieren",
       copiado: "Kopiert!",
       enviarWhatsapp: "Bestellung per WhatsApp senden",
@@ -3249,7 +3277,10 @@ export function LuxuryRestaurantMenu({
                 {permitirPagoEfectivo && (
                   <button
                     type="button"
-                    onClick={() => setMetodoPago("efectivo")}
+                    onClick={() => {
+                      setMetodoPago("efectivo");
+                      setPedidoConfirmadoTarjeta(false);
+                    }}
                     style={{
                       textAlign: "left",
                       padding: "0.65rem 0.8rem",
@@ -3268,6 +3299,61 @@ export function LuxuryRestaurantMenu({
                     <div style={{ fontWeight: 700, fontSize: "0.84rem" }}>💵 {t.pagoEfectivo}</div>
                     <div style={{ fontSize: "0.72rem", opacity: 0.78, marginTop: "0.15rem" }}>
                       {t.pagoEfectivoDesc}
+                    </div>
+                  </button>
+                )}
+
+                {/* Datáfono en mesa / entrega (siempre disponible) */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMetodoPago("datafono");
+                    setPedidoConfirmadoTarjeta(false);
+                  }}
+                  style={{
+                    textAlign: "left",
+                    padding: "0.65rem 0.8rem",
+                    borderRadius: "0.85rem",
+                    border: `1.5px solid ${metodoPago === "datafono" ? th.accent : th.border}`,
+                    backgroundColor:
+                      metodoPago === "datafono"
+                        ? th.isDark
+                          ? "rgba(255,255,255,0.08)"
+                          : "#F0FDF4"
+                        : "transparent",
+                    color: "inherit",
+                    cursor: "pointer",
+                  }}
+                >
+                  <div style={{ fontWeight: 700, fontSize: "0.84rem" }}>💳 {t.pagoDatafono}</div>
+                  <div style={{ fontSize: "0.72rem", opacity: 0.78, marginTop: "0.15rem" }}>
+                    {t.pagoDatafonoDesc}
+                  </div>
+                </button>
+
+                {/* Pagar con Tarjeta Online (ÚNICAMENTE si el restaurante configuró link_pago_tarjeta) */}
+                {linkPagoTarjeta && (
+                  <button
+                    type="button"
+                    onClick={() => setMetodoPago("tarjeta_online")}
+                    style={{
+                      textAlign: "left",
+                      padding: "0.65rem 0.8rem",
+                      borderRadius: "0.85rem",
+                      border: `1.5px solid ${metodoPago === "tarjeta_online" ? th.accent : th.border}`,
+                      backgroundColor:
+                        metodoPago === "tarjeta_online"
+                          ? th.isDark
+                            ? "rgba(255,255,255,0.08)"
+                            : "#F0FDF4"
+                          : "transparent",
+                      color: "inherit",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <div style={{ fontWeight: 700, fontSize: "0.84rem" }}>🌐 {t.pagoTarjetaOnline}</div>
+                    <div style={{ fontSize: "0.72rem", opacity: 0.78, marginTop: "0.15rem" }}>
+                      {t.pagoTarjetaOnlineDesc}
                     </div>
                   </button>
                 )}
@@ -3299,6 +3385,10 @@ export function LuxuryRestaurantMenu({
                       ? t.pagoNequi
                       : metodoPago === "efectivo"
                       ? t.pagoEfectivo
+                      : metodoPago === "datafono"
+                      ? t.pagoDatafono
+                      : metodoPago === "tarjeta_online"
+                      ? t.pagoTarjetaOnline
                       : t.pagoFinalMesa;
 
                   const lineasTotales =
@@ -3328,6 +3418,9 @@ export function LuxuryRestaurantMenu({
                   const urlWa = `https://wa.me/${telefono}?text=${encodeURIComponent(
                     partes.join("\n")
                   )}`;
+                  if (metodoPago === "tarjeta_online" && linkPagoTarjeta) {
+                    setPedidoConfirmadoTarjeta(true);
+                  }
                   window.open(urlWa, "_blank", "noopener,noreferrer");
                 }}
                 className="luxury-btn-gold"
@@ -3347,6 +3440,57 @@ export function LuxuryRestaurantMenu({
                 <span>📲</span>
                 <span>{t.enviarWhatsapp}</span>
               </button>
+
+              {/* Panel de confirmación con link directo de pago con tarjeta */}
+              {metodoPago === "tarjeta_online" && linkPagoTarjeta && pedidoConfirmadoTarjeta && (
+                <div
+                  style={{
+                    padding: "0.85rem",
+                    borderRadius: "0.9rem",
+                    border: `1.5px solid ${th.accent}`,
+                    backgroundColor: th.isDark ? "rgba(255,255,255,0.06)" : "#F0FDF4",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "0.55rem",
+                    textAlign: "center",
+                  }}
+                >
+                  <div style={{ fontSize: "0.78rem", opacity: 0.88 }}>
+                    {t.montoDigitarTarjeta}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "1.25rem",
+                      fontWeight: 900,
+                      fontFamily: "monospace",
+                      color: th.accent,
+                    }}
+                  >
+                    {formatearPrecio(totalFinalCop)} COP
+                  </div>
+                  <a
+                    href={linkPagoTarjeta}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="luxury-btn-gold"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: "0.45rem",
+                      width: "100%",
+                      padding: "0.8rem 1rem",
+                      borderRadius: "0.85rem",
+                      fontSize: "0.9rem",
+                      fontWeight: 800,
+                      textDecoration: "none",
+                    }}
+                  >
+                    <span>💳</span>
+                    <span>{t.abrirLinkTarjeta} ↗</span>
+                  </a>
+                </div>
+              )}
             </div>
           </div>,
           document.body

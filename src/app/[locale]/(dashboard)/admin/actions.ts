@@ -284,6 +284,7 @@ export async function adminPublishEventAction(
         ...(input.menuInteractivo !== undefined ? { menu_interactivo: Boolean(input.menuInteractivo) } : {}),
         ...(input.menuTema ? { menu_tema: input.menuTema } : {}),
         ...(input.pedidosConfig ? { pedidos_config: input.pedidosConfig } : {}),
+        ...(input.pedidosConfig?.linkPagoTarjeta ? { link_pago_tarjeta: input.pedidosConfig.linkPagoTarjeta.trim() } : {}),
         ...(input.tarifarioId ? { tarifario_id: input.tarifarioId.trim() } : {}),
         ...(input.menuData
           ? {
@@ -1329,8 +1330,14 @@ export async function editarEventoAdminAction(input: EditarEventoAdminInput) {
     if (input.pedidosConfig !== undefined) {
       if (!input.pedidosConfig) {
         delete currentMeta.pedidos_config;
+        delete currentMeta.link_pago_tarjeta;
       } else {
         currentMeta.pedidos_config = input.pedidosConfig;
+        if (input.pedidosConfig.linkPagoTarjeta?.trim()) {
+          currentMeta.link_pago_tarjeta = input.pedidosConfig.linkPagoTarjeta.trim();
+        } else {
+          delete currentMeta.link_pago_tarjeta;
+        }
       }
     }
 
