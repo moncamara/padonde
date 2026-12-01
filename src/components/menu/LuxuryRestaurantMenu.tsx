@@ -113,7 +113,8 @@ export function LuxuryRestaurantMenu({
   const [mostrarModalDatosPago, setMostrarModalDatosPago] = useState<boolean>(false);
   const [ubicacionPedido, setUbicacionPedido] = useState<string>("");
   const [notasPedido, setNotasPedido] = useState<string>("");
-  const [incluirPropina, setIncluirPropina] = useState<boolean>(false);
+  const [modoPropina, setModoPropina] = useState<"ninguna" | "sugerida" | "libre">("ninguna");
+  const [propinaLibreTexto, setPropinaLibreTexto] = useState<string>("");
   const [metodoPago, setMetodoPago] = useState<"final_mesa" | "nequi" | "efectivo">(() => {
     if (permitirPagoAlFinal) return "final_mesa";
     if (permitirPagoAnticipado) return "nequi";
@@ -131,7 +132,15 @@ export function LuxuryRestaurantMenu({
     () => itemsCarrito.reduce((acc, entry) => acc + entry.precio * entry.cantidad, 0),
     [itemsCarrito]
   );
-  const propinaCop = habilitarPedidos && incluirPropina ? Math.round(totalCop * 0.1) : 0;
+  const propinaSugeridaCop = Math.round((totalCop * 0.1) / 500) * 500;
+  const propinaLibreCop = Math.max(0, parseInt(propinaLibreTexto.replace(/\D/g, ""), 10) || 0);
+  const propinaCop = !habilitarPedidos
+    ? 0
+    : modoPropina === "sugerida"
+    ? propinaSugeridaCop
+    : modoPropina === "libre"
+    ? propinaLibreCop
+    : 0;
   const totalFinalCop = totalCop + propinaCop;
 
   const actualizarCantidad = (
@@ -296,9 +305,13 @@ export function LuxuryRestaurantMenu({
       calificarCorto: "Calificar",
       precioNota: "Precios en pesos colombianos (COP).",
       precioNotaPedidos: "Precios en pesos colombianos (COP). La propina voluntaria del 10% es opcional.",
-      incluirPropinaLabel: "Incluir propina voluntaria (10%)",
       subtotalLabel: "Subtotal",
-      propinaLabel: "Propina voluntaria (10%)",
+      propinaLabel: "Propina voluntaria",
+      propinaNinguna: "Sin propina",
+      propinaSugerida: "10% sugerido",
+      propinaOtroValor: "Otro valor",
+      propinaLibrePlaceholder: "Ej: 5000",
+      propinaVoluntariaNota: "La propina es 100% voluntaria.",
       hechoPor: "Carta Inteligente & Traductor · PaDónde Minca",
       avisoEnMesa: "💡 ¿Estás en la mesa? Muestra este menú al mesero para ordenar rápido en tu idioma.",
       opcion: "opción",
@@ -342,9 +355,13 @@ export function LuxuryRestaurantMenu({
       calificarCorto: "Rate",
       precioNota: "Prices in Colombian Pesos (COP).",
       precioNotaPedidos: "Prices in Colombian Pesos (COP). A voluntary 10% tip is optional.",
-      incluirPropinaLabel: "Include voluntary tip (10%)",
       subtotalLabel: "Subtotal",
-      propinaLabel: "Voluntary tip (10%)",
+      propinaLabel: "Voluntary tip",
+      propinaNinguna: "No tip",
+      propinaSugerida: "10% suggested",
+      propinaOtroValor: "Custom",
+      propinaLibrePlaceholder: "E.g. 5000",
+      propinaVoluntariaNota: "Tip is 100% voluntary.",
       hechoPor: "Smart Table Menu & Translator · PaDónde Minca",
       avisoEnMesa: "💡 At the table? Show this screen to your server to order easily in your language.",
       opcion: "option",
@@ -388,9 +405,13 @@ export function LuxuryRestaurantMenu({
       calificarCorto: "Noter",
       precioNota: "Prix en pesos colombiens (COP).",
       precioNotaPedidos: "Prix en pesos colombiens (COP). Le pourboire volontaire de 10 % est facultatif.",
-      incluirPropinaLabel: "Inclure le pourboire volontaire (10 %)",
       subtotalLabel: "Sous-total",
-      propinaLabel: "Pourboire volontaire (10 %)",
+      propinaLabel: "Pourboire volontaire",
+      propinaNinguna: "Sans pourboire",
+      propinaSugerida: "10 % suggéré",
+      propinaOtroValor: "Autre montant",
+      propinaLibrePlaceholder: "Ex : 5000",
+      propinaVoluntariaNota: "Le pourboire est 100 % volontaire.",
       hechoPor: "Menu Intelligent & Traducteur de Table · PaDónde Minca",
       avisoEnMesa: "💡 À table ? Montrez cet écran à votre serveur pour commander facilement dans votre langue.",
       opcion: "option",
@@ -434,9 +455,13 @@ export function LuxuryRestaurantMenu({
       calificarCorto: "Bewerten",
       precioNota: "Preise in Kolumbianischen Pesos (COP).",
       precioNotaPedidos: "Preise in Kolumbianischen Pesos (COP). Ein freiwilliges Trinkgeld von 10 % ist optional.",
-      incluirPropinaLabel: "Freiwilliges Trinkgeld (10 %) hinzufügen",
       subtotalLabel: "Zwischensumme",
-      propinaLabel: "Freiwilliges Trinkgeld (10 %)",
+      propinaLabel: "Freiwilliges Trinkgeld",
+      propinaNinguna: "Kein Trinkgeld",
+      propinaSugerida: "10 % empfohlen",
+      propinaOtroValor: "Anderer Betrag",
+      propinaLibrePlaceholder: "Z.B. 5000",
+      propinaVoluntariaNota: "Das Trinkgeld ist zu 100 % freiwillig.",
       hechoPor: "Smarte Speisekarte & Übersetzer · PaDónde Minca",
       avisoEnMesa: "💡 Am Tisch? Zeigen Sie diese Karte der Bedienung, um entspannt in Ihrer Sprache zu bestellen.",
       opcion: "Option",
@@ -2902,37 +2927,119 @@ export function LuxuryRestaurantMenu({
                     </span>
                   </div>
 
-                  <label
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: "0.5rem",
-                      fontSize: "0.82rem",
-                      cursor: "pointer",
-                      padding: "0.4rem 0.55rem",
-                      borderRadius: "0.65rem",
-                      border: `1px solid ${incluirPropina ? th.accent : th.border}`,
-                      backgroundColor: incluirPropina
-                        ? th.isDark
-                          ? "rgba(255,255,255,0.06)"
-                          : "rgba(0,0,0,0.03)"
-                        : "transparent",
-                    }}
-                  >
-                    <span style={{ display: "flex", alignItems: "center", gap: "0.45rem", fontWeight: 600 }}>
-                      <input
-                        type="checkbox"
-                        checked={incluirPropina}
-                        onChange={(e) => setIncluirPropina(e.target.checked)}
-                        style={{ accentColor: th.accent, width: "1rem", height: "1rem", cursor: "pointer" }}
-                      />
-                      <span>{t.incluirPropinaLabel}</span>
-                    </span>
-                    <span style={{ fontFamily: "monospace", fontWeight: 700, color: incluirPropina ? th.accent : th.textMuted }}>
-                      {incluirPropina ? `+ ${formatearPrecio(propinaCop)}` : formatearPrecio(Math.round(totalCop * 0.1))}
-                    </span>
-                  </label>
+                  {/* Selector de Propina Voluntaria: 3 opciones limpias */}
+                  <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        fontSize: "0.78rem",
+                        fontWeight: 700,
+                      }}
+                    >
+                      <span>🤝 {t.propinaLabel}</span>
+                      {propinaCop > 0 && (
+                        <span style={{ fontFamily: "monospace", color: th.accent }}>
+                          + {formatearPrecio(propinaCop)}
+                        </span>
+                      )}
+                    </div>
+
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+                        gap: "0.35rem",
+                      }}
+                    >
+                      {(
+                        [
+                          { id: "ninguna", label: t.propinaNinguna, sub: "$0" },
+                          {
+                            id: "sugerida",
+                            label: t.propinaSugerida,
+                            sub: formatearPrecio(propinaSugeridaCop),
+                          },
+                          { id: "libre", label: t.propinaOtroValor, sub: "COP" },
+                        ] as const
+                      ).map((opt) => {
+                        const activo = modoPropina === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setModoPropina(opt.id)}
+                            style={{
+                              padding: "0.42rem 0.35rem",
+                              borderRadius: "0.65rem",
+                              border: `1px solid ${activo ? th.accent : th.border}`,
+                              backgroundColor: activo
+                                ? th.isDark
+                                  ? "rgba(255,255,255,0.09)"
+                                  : "rgba(0,0,0,0.05)"
+                                : "transparent",
+                              color: activo ? th.accent : "inherit",
+                              cursor: "pointer",
+                              display: "flex",
+                              flexDirection: "column",
+                              alignItems: "center",
+                              gap: "0.1rem",
+                              lineHeight: 1.15,
+                            }}
+                          >
+                            <span style={{ fontSize: "0.72rem", fontWeight: activo ? 800 : 600 }}>
+                              {opt.label}
+                            </span>
+                            <span
+                              style={{
+                                fontSize: "0.68rem",
+                                fontFamily: "monospace",
+                                color: activo ? th.accent : th.textMuted,
+                              }}
+                            >
+                              {opt.sub}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {modoPropina === "libre" && (
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "0.5rem",
+                        }}
+                      >
+                        <span style={{ fontSize: "0.8rem", fontWeight: 700, color: th.textMuted }}>
+                          $
+                        </span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={propinaLibreTexto}
+                          onChange={(e) => setPropinaLibreTexto(e.target.value.replace(/\D/g, ""))}
+                          placeholder={t.propinaLibrePlaceholder}
+                          style={{
+                            flex: 1,
+                            padding: "0.45rem 0.65rem",
+                            borderRadius: "0.65rem",
+                            border: `1px solid ${th.borderStrong}`,
+                            backgroundColor: th.isDark ? "rgba(255,255,255,0.06)" : "#FFFFFF",
+                            color: "inherit",
+                            fontSize: "0.84rem",
+                            fontFamily: "monospace",
+                            outline: "none",
+                          }}
+                        />
+                        <span style={{ fontSize: "0.75rem", fontFamily: "monospace", color: th.textMuted }}>
+                          COP
+                        </span>
+                      </div>
+                    )}
+                  </div>
 
                   <div
                     style={{
@@ -2959,7 +3066,7 @@ export function LuxuryRestaurantMenu({
                       lineHeight: 1.35,
                     }}
                   >
-                    {notaPieMostrar}
+                    {t.propinaVoluntariaNota}
                   </p>
                 </div>
               </div>
@@ -3194,13 +3301,14 @@ export function LuxuryRestaurantMenu({
                       ? t.pagoEfectivo
                       : t.pagoFinalMesa;
 
-                  const lineasTotales = incluirPropina
-                    ? [
-                        `🧾 *${t.subtotalLabel}:* ${formatearPrecio(totalCop)}`,
-                        `🤝 *${t.propinaLabel}:* ${formatearPrecio(propinaCop)}`,
-                        `💰 *Total:* ${formatearPrecio(totalFinalCop)}`,
-                      ]
-                    : [`💰 *Total:* ${formatearPrecio(totalCop)}`];
+                  const lineasTotales =
+                    propinaCop > 0
+                      ? [
+                          `🧾 *${t.subtotalLabel}:* ${formatearPrecio(totalCop)}`,
+                          `🤝 *${t.propinaLabel}:* ${formatearPrecio(propinaCop)}`,
+                          `💰 *Total:* ${formatearPrecio(totalFinalCop)}`,
+                        ]
+                      : [`💰 *Total:* ${formatearPrecio(totalCop)}`];
 
                   const partes = [
                     `🛎️ *NUEVO PEDIDO — ${menu.negocioNombre}*`,
