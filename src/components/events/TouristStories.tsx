@@ -560,12 +560,14 @@ export function TouristStories({ config }: TouristStoriesProps) {
           <img
             src="/animations/img_0.png"
             alt="PaDónde"
+            decoding="async"
             className="absolute inset-0 m-auto w-[42%] h-[42%] object-contain"
             draggable={false}
           />
           <img
             src="/animations/img_1.png"
             alt=""
+            decoding="async"
             className="absolute inset-1.5 w-[calc(100%-0.75rem)] h-[calc(100%-0.75rem)] object-contain animate-[spin_12s_linear_infinite]"
             draggable={false}
           />

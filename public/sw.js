@@ -4,7 +4,7 @@
  * Optimizada para conexiones móviles intermitentes 3G/4G en la Sierra Nevada (Minca).
  */
 
-const CACHE_VERSION = 'padonde-v8';
+const CACHE_VERSION = 'padonde-v9';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PAGES_CACHE = `${CACHE_VERSION}-pages`;
 const IMAGES_CACHE = `${CACHE_VERSION}-images`;
@@ -36,8 +36,8 @@ self.addEventListener('install', (event) => {
       const staticCache = await caches.open(STATIC_CACHE);
       const pagesCache = await caches.open(PAGES_CACHE);
 
-      for (const url of PRECACHE_ASSETS) {
-        try {
+      await Promise.allSettled(
+        PRECACHE_ASSETS.map(async (url) => {
           const res = await fetch(url, { redirect: 'follow' });
           if (res && res.status === 200) {
             if (url.includes('/minca') || url.includes('/mendihuaca')) {
@@ -46,10 +46,8 @@ self.addEventListener('install', (event) => {
               await staticCache.put(url, res.clone());
             }
           }
-        } catch {
-          // Si alguno falla individualmente, no bloquear la instalación
-        }
-      }
+        })
+      );
     })()
   );
   self.skipWaiting();
@@ -133,12 +131,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // ESTRATEGIA C: Navegación de Páginas HTML (Cartelera, Detalles, PWA standalone) -> Network-First
+  // ESTRATEGIA C: Navegación de Páginas HTML (Cartelera, Detalles, PWA standalone) -> Network-First con timeout de 1.5s si ya existe caché
   if (request.mode === 'navigate') {
     event.respondWith(
       (async () => {
-        try {
-          const networkResponse = await fetch(request);
+        const cachedMatch = await caches.match(request, { ignoreSearch: true });
+        const networkPromise = fetch(request).then(async (networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const cache = await caches.open(PAGES_CACHE);
             cache.put(request, networkResponse.clone());
@@ -149,9 +147,19 @@ self.addEventListener('fetch', (event) => {
             }
           }
           return networkResponse;
+        });
+
+        try {
+          if (cachedMatch) {
+            networkPromise.catch(() => null);
+            const timeoutPromise = new Promise((resolve) =>
+              setTimeout(() => resolve(cachedMatch), 1500)
+            );
+            return await Promise.race([networkPromise, timeoutPromise]);
+          }
+          return await networkPromise;
         } catch {
           // MODO AVIÓN / SIN SEÑAL: Buscar en caché de páginas
-          const cachedMatch = await caches.match(request, { ignoreSearch: true });
           if (cachedMatch) return cachedMatch;
 
           // Si el usuario intentó abrir Mendihuaca sin conexión
