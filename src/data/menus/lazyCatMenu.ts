@@ -49,6 +49,7 @@ export interface MenuRestaurante {
     texto: Record<IdiomaCodigo, string>;
   };
   pedidosConfig?: PedidosMenuConfig;
+  notaPie?: Partial<Record<IdiomaCodigo, string>>;
   categorias: CategoriaMenu[];
 }
 

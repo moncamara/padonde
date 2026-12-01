@@ -113,6 +113,7 @@ export function LuxuryRestaurantMenu({
   const [mostrarModalDatosPago, setMostrarModalDatosPago] = useState<boolean>(false);
   const [ubicacionPedido, setUbicacionPedido] = useState<string>("");
   const [notasPedido, setNotasPedido] = useState<string>("");
+  const [incluirPropina, setIncluirPropina] = useState<boolean>(false);
   const [metodoPago, setMetodoPago] = useState<"final_mesa" | "nequi" | "efectivo">(() => {
     if (permitirPagoAlFinal) return "final_mesa";
     if (permitirPagoAnticipado) return "nequi";
@@ -130,6 +131,8 @@ export function LuxuryRestaurantMenu({
     () => itemsCarrito.reduce((acc, entry) => acc + entry.precio * entry.cantidad, 0),
     [itemsCarrito]
   );
+  const propinaCop = habilitarPedidos && incluirPropina ? Math.round(totalCop * 0.1) : 0;
+  const totalFinalCop = totalCop + propinaCop;
 
   const actualizarCantidad = (
     key: string,
@@ -291,7 +294,11 @@ export function LuxuryRestaurantMenu({
       consultarMesa: "Reservar Mesa",
       calificarGoogle: "Calificar en Google",
       calificarCorto: "Calificar",
-      precioNota: "Precios en pesos colombianos (COP). Servicio voluntario.",
+      precioNota: "Precios en pesos colombianos (COP).",
+      precioNotaPedidos: "Precios en pesos colombianos (COP). La propina voluntaria del 10% es opcional.",
+      incluirPropinaLabel: "Incluir propina voluntaria (10%)",
+      subtotalLabel: "Subtotal",
+      propinaLabel: "Propina voluntaria (10%)",
       hechoPor: "Carta Inteligente & Traductor · PaDónde Minca",
       avisoEnMesa: "💡 ¿Estás en la mesa? Muestra este menú al mesero para ordenar rápido en tu idioma.",
       opcion: "opción",
@@ -333,7 +340,11 @@ export function LuxuryRestaurantMenu({
       consultarMesa: "Reserve Table",
       calificarGoogle: "Rate on Google",
       calificarCorto: "Rate",
-      precioNota: "Prices in Colombian Pesos (COP). Gratuity is voluntary.",
+      precioNota: "Prices in Colombian Pesos (COP).",
+      precioNotaPedidos: "Prices in Colombian Pesos (COP). A voluntary 10% tip is optional.",
+      incluirPropinaLabel: "Include voluntary tip (10%)",
+      subtotalLabel: "Subtotal",
+      propinaLabel: "Voluntary tip (10%)",
       hechoPor: "Smart Table Menu & Translator · PaDónde Minca",
       avisoEnMesa: "💡 At the table? Show this screen to your server to order easily in your language.",
       opcion: "option",
@@ -375,7 +386,11 @@ export function LuxuryRestaurantMenu({
       consultarMesa: "Réserver une Table",
       calificarGoogle: "Noter sur Google",
       calificarCorto: "Noter",
-      precioNota: "Prix en pesos colombiens (COP). Pourboire facultatif.",
+      precioNota: "Prix en pesos colombiens (COP).",
+      precioNotaPedidos: "Prix en pesos colombiens (COP). Le pourboire volontaire de 10 % est facultatif.",
+      incluirPropinaLabel: "Inclure le pourboire volontaire (10 %)",
+      subtotalLabel: "Sous-total",
+      propinaLabel: "Pourboire volontaire (10 %)",
       hechoPor: "Menu Intelligent & Traducteur de Table · PaDónde Minca",
       avisoEnMesa: "💡 À table ? Montrez cet écran à votre serveur pour commander facilement dans votre langue.",
       opcion: "option",
@@ -417,7 +432,11 @@ export function LuxuryRestaurantMenu({
       consultarMesa: "Tisch anfragen",
       calificarGoogle: "Auf Google bewerten",
       calificarCorto: "Bewerten",
-      precioNota: "Preise in kolumbianischen Pesos (COP). Bedienungsgeld freiwillig.",
+      precioNota: "Preise in Kolumbianischen Pesos (COP).",
+      precioNotaPedidos: "Preise in Kolumbianischen Pesos (COP). Ein freiwilliges Trinkgeld von 10 % ist optional.",
+      incluirPropinaLabel: "Freiwilliges Trinkgeld (10 %) hinzufügen",
+      subtotalLabel: "Zwischensumme",
+      propinaLabel: "Freiwilliges Trinkgeld (10 %)",
       hechoPor: "Smarte Speisekarte & Übersetzer · PaDónde Minca",
       avisoEnMesa: "💡 Am Tisch? Zeigen Sie diese Karte der Bedienung, um entspannt in Ihrer Sprache zu bestellen.",
       opcion: "Option",
@@ -448,6 +467,11 @@ export function LuxuryRestaurantMenu({
       datosPagoSub: "Nummer kopieren oder QR-Code scannen.",
     },
   }[idioma];
+
+  const notaPiePersonalizada = (menu.notaPie?.[idioma] || menu.notaPie?.es || "").trim();
+  const notaPieMostrar = habilitarPedidos
+    ? notaPiePersonalizada || t.precioNotaPedidos
+    : t.precioNota;
 
   const urlVolver = eventoId
     ? `/${idioma}/${zonaSlug}/${eventoId}`
@@ -2015,7 +2039,7 @@ export function LuxuryRestaurantMenu({
               margin: 0,
             }}
           >
-            {t.precioNota}
+            {notaPieMostrar}
           </p>
           <p
             style={{
@@ -2123,7 +2147,7 @@ export function LuxuryRestaurantMenu({
                   whiteSpace: "nowrap",
                 }}
               >
-                {formatearPrecio(totalCop)}
+                {formatearPrecio(totalFinalCop)}
               </span>
             </div>
 
@@ -2859,16 +2883,84 @@ export function LuxuryRestaurantMenu({
                     paddingTop: "0.55rem",
                     marginTop: "0.15rem",
                     display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    fontWeight: 800,
-                    fontSize: "0.98rem",
+                    flexDirection: "column",
+                    gap: "0.45rem",
                   }}
                 >
-                  <span>Total</span>
-                  <span style={{ fontFamily: "monospace", color: th.accent }}>
-                    {formatearPrecio(totalCop)}
-                  </span>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      fontSize: "0.84rem",
+                      color: th.textMuted,
+                    }}
+                  >
+                    <span>{t.subtotalLabel}</span>
+                    <span style={{ fontFamily: "monospace" }}>
+                      {formatearPrecio(totalCop)}
+                    </span>
+                  </div>
+
+                  <label
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "0.5rem",
+                      fontSize: "0.82rem",
+                      cursor: "pointer",
+                      padding: "0.4rem 0.55rem",
+                      borderRadius: "0.65rem",
+                      border: `1px solid ${incluirPropina ? th.accent : th.border}`,
+                      backgroundColor: incluirPropina
+                        ? th.isDark
+                          ? "rgba(255,255,255,0.06)"
+                          : "rgba(0,0,0,0.03)"
+                        : "transparent",
+                    }}
+                  >
+                    <span style={{ display: "flex", alignItems: "center", gap: "0.45rem", fontWeight: 600 }}>
+                      <input
+                        type="checkbox"
+                        checked={incluirPropina}
+                        onChange={(e) => setIncluirPropina(e.target.checked)}
+                        style={{ accentColor: th.accent, width: "1rem", height: "1rem", cursor: "pointer" }}
+                      />
+                      <span>{t.incluirPropinaLabel}</span>
+                    </span>
+                    <span style={{ fontFamily: "monospace", fontWeight: 700, color: incluirPropina ? th.accent : th.textMuted }}>
+                      {incluirPropina ? `+ ${formatearPrecio(propinaCop)}` : formatearPrecio(Math.round(totalCop * 0.1))}
+                    </span>
+                  </label>
+
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      fontWeight: 800,
+                      fontSize: "0.98rem",
+                      paddingTop: "0.15rem",
+                    }}
+                  >
+                    <span>Total</span>
+                    <span style={{ fontFamily: "monospace", color: th.accent }}>
+                      {formatearPrecio(totalFinalCop)}
+                    </span>
+                  </div>
+
+                  <p
+                    style={{
+                      fontSize: "0.7rem",
+                      color: th.textMuted,
+                      fontStyle: "italic",
+                      margin: 0,
+                      lineHeight: 1.35,
+                    }}
+                  >
+                    {notaPieMostrar}
+                  </p>
                 </div>
               </div>
 
@@ -3102,13 +3194,21 @@ export function LuxuryRestaurantMenu({
                       ? t.pagoEfectivo
                       : t.pagoFinalMesa;
 
+                  const lineasTotales = incluirPropina
+                    ? [
+                        `🧾 *${t.subtotalLabel}:* ${formatearPrecio(totalCop)}`,
+                        `🤝 *${t.propinaLabel}:* ${formatearPrecio(propinaCop)}`,
+                        `💰 *Total:* ${formatearPrecio(totalFinalCop)}`,
+                      ]
+                    : [`💰 *Total:* ${formatearPrecio(totalCop)}`];
+
                   const partes = [
                     `🛎️ *NUEVO PEDIDO — ${menu.negocioNombre}*`,
                     `📍 *Ubicación:* ${ubicacionLimpia}`,
                     "",
                     lineasItems,
                     "",
-                    `💰 *Total:* ${formatearPrecio(totalCop)}`,
+                    ...lineasTotales,
                     `💳 *Forma de pago:* ${textoMetodo}`,
                   ];
                   if (notasPedido.trim()) {
