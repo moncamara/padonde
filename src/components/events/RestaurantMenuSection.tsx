@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Image from "next/image";
 import Link from "next/link";
 import { trackEvent } from "@/lib/analytics";
+import { extraerGoogleReviewUrl } from "@/lib/utils";
 
 interface RestaurantMenuSectionProps {
   businessName: string;
@@ -134,7 +135,9 @@ export function RestaurantMenuSection({
 
   const fotos = menuFotos && menuFotos.length > 0 ? menuFotos : [];
   const tieneMenu = Boolean((menuFotos && menuFotos.length > 0) || menuUrl);
-  const linkCalificar = googleReviewUrl || googleMapsUrl;
+  const linkCalificar =
+    extraerGoogleReviewUrl(googleReviewUrl) ||
+    extraerGoogleReviewUrl(googleMapsUrl);
 
   // Bloquear scroll del fondo cuando el modal esté abierto
   useEffect(() => {
