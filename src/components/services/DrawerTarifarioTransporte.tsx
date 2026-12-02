@@ -115,6 +115,42 @@ export function DrawerTarifarioTransporte({
   const esMoto =
     tarifario.subcategoria === "transporte_motos" ||
     tarifario.id === "transporte-motominca";
+  const es4x4 =
+    !esMoto &&
+    (tarifario.subcategoria?.includes("4x4") ||
+      tarifario.condiciones.tipo_vehiculo.toLowerCase().includes("4x4"));
+
+  const badgeTexto = esMoto
+    ? ({
+        es: "Tarifario Oficial Mototaxi",
+        en: "Official Mototaxi Rate Card",
+        fr: "Tarif Officiel Mototaxi",
+        de: "Offizielle Mototaxi-Tarife",
+      }[locale] || "Tarifario Oficial Mototaxi")
+    : es4x4
+    ? t.tituloBadge
+    : ({
+        es: "Tarifario Oficial",
+        en: "Official Rate Card",
+        fr: "Grille Tarifaire Officielle",
+        de: "Offizielle Preisliste",
+      }[locale] || "Tarifario Oficial");
+
+  const disclaimerTexto = esMoto
+    ? ({
+        es: "Tarifas oficiales solo ida por pasajero en mototaxi certificado (chaleco azul/negro y casco), sujetas a condiciones climáticas.",
+        en: "Official one-way rates per passenger on certified mototaxi (blue/black vest & helmet), subject to weather conditions.",
+        fr: "Tarifs officiels aller simple par passager en mototaxi certifié (gilet bleu/noir et casque), sous réserve des conditions météo.",
+        de: "Offizielle Einzelfahrt-Preise pro Fahrgast im zertifizierten Mototaxi (blau-schwarze Weste & Helm), wetterabhängig.",
+      }[locale] || "Tarifas oficiales solo ida por pasajero en mototaxi certificado (chaleco azul/negro y casco), sujetas a condiciones climáticas.")
+    : es4x4
+    ? t.disclaimerClima
+    : ({
+        es: "Tarifas oficiales de traslado privado punto a punto (1-4 personas), sujetas a disponibilidad y condiciones de vía.",
+        en: "Official private point-to-point transfer rates (1-4 passengers), subject to availability and road conditions.",
+        fr: "Tarifs officiels de transfert privé porte-à-porte (1-4 personnes), sous réserve de disponibilité.",
+        de: "Offizielle private Transfertarife von Tür zu Tür (1-4 Personen), je nach Verfügbarkeit.",
+      }[locale] || "Tarifas oficiales de traslado privado punto a punto (1-4 personas), sujetas a disponibilidad y condiciones de vía.");
 
   // Enlace a WhatsApp con mensaje comprensible y directo para el conductor
   const buildEnlaceWhatsApp = (destino: string, precio: number) => {
@@ -156,7 +192,7 @@ export function DrawerTarifarioTransporte({
             <div className="space-y-0.5 min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-xs font-bold uppercase tracking-wider text-forest bg-forest/10 px-2.5 py-0.5 rounded-full font-sans">
-                  {t.tituloBadge}
+                  {badgeTexto}
                 </span>
                 <span className="text-[11px] text-stone font-medium">
                   {zonaNombre}
@@ -290,7 +326,7 @@ export function DrawerTarifarioTransporte({
         <div className="flex-1 overflow-y-auto divide-y divide-stone-100 px-3 py-1">
           {rutasFiltradas.length === 0 ? (
             <div className="text-center py-10 px-4 space-y-3">
-              <span className="text-3xl block">🚙</span>
+              <span className="text-3xl block">{esMoto ? "🏍️" : es4x4 ? "🚙" : "🚐"}</span>
               <p className="font-serif text-sm font-semibold text-forest">
                 {t.sinResultados}
               </p>
@@ -328,7 +364,7 @@ export function DrawerTarifarioTransporte({
                       <span>{confCat?.icon || "📍"}</span>
                       <span>{confCat?.label || "Ruta"}</span>
                       <span>•</span>
-                      <span>1-4 {locale === "en" ? "pax" : "pers."}</span>
+                      <span>{esMoto ? (locale === "en" ? "1 pax" : "1 pasajero") : `1-4 ${locale === "en" ? "pax" : "pers."}`}</span>
                     </p>
                   </div>
 
@@ -349,7 +385,7 @@ export function DrawerTarifarioTransporte({
         {/* Footer del Drawer con advertencia de clima y margen inferior seguro para barra de inicio móvil */}
         <div className="p-3 pb-8 sm:pb-3 bg-stone-50 border-t border-stone-150 shrink-0 text-center space-y-1">
           <p className="text-[10px] text-stone-500 font-sans">
-            🛡️ {t.disclaimerClima}
+            🛡️ {disclaimerTexto}
           </p>
         </div>
       </div>
