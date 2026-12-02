@@ -90,6 +90,7 @@ export async function POST(request: NextRequest) {
     try {
       const isHospedaje = tipo_categoria === "hospedaje" || ubicacion === "cotizador_hospedaje";
       const isServicio = tipo_categoria === "servicio_esencial" || ubicacion === "servicios_esenciales";
+      const codigoRef = typeof detalles?.codigoRef === "string" ? detalles.codigoRef.trim() : "";
 
       let lines: string[] = [];
 
@@ -98,6 +99,10 @@ export async function POST(request: NextRequest) {
         const noches = detalles?.noches ? `${detalles.noches} noche${detalles.noches > 1 ? "s" : ""}` : "";
         const personas = detalles?.huespedes ? `${detalles.huespedes} persona${detalles.huespedes > 1 ? "s" : ""}` : "";
         const estadia = [noches, personas].filter(Boolean).join(" • ");
+        const fechasRango =
+          detalles?.checkIn && detalles?.checkOut
+            ? `${detalles.checkIn} → ${detalles.checkOut}`
+            : "";
         const precioTotalVal = precio || detalles?.precioTotal;
         const precioFormatted = (precioTotalVal && Number(precioTotalVal) > 0)
           ? `$${Number(precioTotalVal).toLocaleString("es-CO")} COP`
@@ -108,9 +113,11 @@ export async function POST(request: NextRequest) {
           `📍 <b>Lugar:</b> ${resolvedAliado || "Hospedaje PaDónde"}`,
           `🛏️ <b>Acomodación:</b> ${habitacion}`,
         ];
+        if (fechasRango) lines.push(`📅 <b>Fechas:</b> ${fechasRango}`);
         if (estadia) lines.push(`🗓️ <b>Estadía:</b> ${estadia}`);
         if (precioFormatted) lines.push(`💰 <b>Cotización:</b> ${precioFormatted}`);
-        lines.push(`🔗 <b>Origen:</b> Cotizador Web`);
+        if (codigoRef) lines.push(`🏷️ <b>Ref:</b> <code>${codigoRef}</code>`);
+        lines.push(`🔗 <b>Origen:</b> ${ubicacion === "cotizador_hospedaje" ? "Cotizador Web" : "Ficha del Hospedaje"}`);
       } else if (isServicio) {
         lines = [
           `💡 <b>¡Contacto a Servicio Esencial!</b>`,
@@ -134,6 +141,7 @@ export async function POST(request: NextRequest) {
         if (precio && Number(precio) > 0) {
           lines.push(`💰 <b>Valor ref:</b> $${Number(precio).toLocaleString("es-CO")} COP`);
         }
+        if (codigoRef) lines.push(`🏷️ <b>Ref:</b> <code>${codigoRef}</code>`);
         lines.push(`🔗 <b>Origen:</b> ${origenDesc}`);
       }
 

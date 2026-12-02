@@ -8,6 +8,12 @@ export interface GenerarEnlaceHospedajeParams {
   huespedes: number;
   precioTotalCOP: number;
   idioma?: string;
+  codigoRef?: string;
+}
+
+/** Genera un código corto de atribución PaDónde (ej: #PD-4829) en cliente */
+export function generarCodigoRefPaDonde(): string {
+  return `#PD-${Math.floor(1000 + Math.random() * 9000)}`;
 }
 
 /**
@@ -24,6 +30,7 @@ export function generarEnlaceWhatsAppHospedaje({
   huespedes,
   precioTotalCOP,
   idioma = "es",
+  codigoRef,
 }: GenerarEnlaceHospedajeParams): string {
   let cleanPhone = (telefono || "").replace(/\D/g, "");
   // Si es un celular colombiano de 10 dígitos que inicia por 3 (ej: 3151234567), anteponer 57
@@ -37,12 +44,14 @@ export function generarEnlaceWhatsAppHospedaje({
     cleanPhone = "573000000000";
   }
 
+  const refTxt = codigoRef ? ` (Ref: ${codigoRef})` : "";
+
   // Mensaje en Español (por defecto) o adaptado
   let lineas: string[] = [];
 
   if (idioma === "en") {
     lineas = [
-      `Hi ${hostalNombre}! 🌿 I saw your stay on PaDónde.`,
+      `Hi ${hostalNombre}! 🌿 I saw your stay on PaDónde${refTxt}.`,
       `I'd like to check availability for:`,
       ``,
       `🏡 *${habitacionTitulo}*`,
@@ -55,7 +64,7 @@ export function generarEnlaceWhatsAppHospedaje({
     ];
   } else if (idioma === "fr") {
     lineas = [
-      `Bonjour ${hostalNombre} ! 🌿 J'ai vu votre hébergement sur PaDónde.`,
+      `Bonjour ${hostalNombre} ! 🌿 J'ai vu votre hébergement sur PaDónde${refTxt}.`,
       `J'aimerais vérifier la disponibilité pour :`,
       ``,
       `🏡 *${habitacionTitulo}*`,
@@ -68,7 +77,7 @@ export function generarEnlaceWhatsAppHospedaje({
     ];
   } else if (idioma === "de") {
     lineas = [
-      `Hallo ${hostalNombre}! 🌿 Ich habe deine Unterkunft auf PaDónde gesehen.`,
+      `Hallo ${hostalNombre}! 🌿 Ich habe deine Unterkunft auf PaDónde${refTxt} gesehen.`,
       `Ich möchte die Verfügbarkeit anfragen für:`,
       ``,
       `🏡 *${habitacionTitulo}*`,
@@ -82,7 +91,7 @@ export function generarEnlaceWhatsAppHospedaje({
   } else {
     // Español (default)
     lineas = [
-      `¡Hola ${hostalNombre}! 🌿 Vi su hospedaje en PaDónde.`,
+      `¡Hola ${hostalNombre}! 🌿 Vi su hospedaje en PaDónde${refTxt}.`,
       `Me gustaría consultar disponibilidad para:`,
       ``,
       `🏡 *${habitacionTitulo}*`,

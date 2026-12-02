@@ -1,7 +1,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { generarEnlaceWhatsAppHospedaje } from "@/lib/whatsappHospedaje";
+import {
+  generarEnlaceWhatsAppHospedaje,
+  generarCodigoRefPaDonde,
+} from "@/lib/whatsappHospedaje";
 import { trackWhatsAppClick } from "@/lib/analytics";
 import { getFechaYMDColombia } from "@/lib/utils";
 import { RoomCard } from "./RoomCard";
@@ -111,6 +114,11 @@ export function StayCalculator({
   const precioNoche = habitacionSeleccionada ? (habitacionSeleccionada.precio_noche_cop ?? 0) : 0;
   const precioTotal = Math.max(0, precioNoche * noches);
 
+  const [codigoRef, setCodigoRef] = useState<string>("");
+  useEffect(() => {
+    setCodigoRef(generarCodigoRefPaDonde());
+  }, []);
+
   // 6. Enlace dinámico de WhatsApp
   const waUrl = habitacionSeleccionada
     ? generarEnlaceWhatsAppHospedaje({
@@ -123,6 +131,7 @@ export function StayCalculator({
         huespedes,
         precioTotalCOP: precioTotal,
         idioma: locale,
+        codigoRef: codigoRef || undefined,
       })
     : `https://wa.me/${(whatsapp || "").replace(/\D/g, "")}`;
 
@@ -345,8 +354,10 @@ export function StayCalculator({
                 precioTotal,
                 checkIn,
                 checkOut,
+                codigoRef: codigoRef || undefined,
               },
             });
+            setTimeout(() => setCodigoRef(generarCodigoRefPaDonde()), 300);
           }}
           className="w-full py-3.5 bg-forest text-cream text-xs sm:text-sm font-sans font-semibold rounded-2xl hover:bg-forest-dark active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-md"
         >

@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { trackWhatsAppClick } from "@/lib/analytics";
+import { generarCodigoRefPaDonde } from "@/lib/whatsappHospedaje";
 
 interface WhatsAppBookingButtonProps {
   href: string;
@@ -30,9 +32,31 @@ export function WhatsAppBookingButton({
   seccionOrigen = "detalle_evento",
   zonaSlug,
 }: WhatsAppBookingButtonProps) {
+  const [codigoRef, setCodigoRef] = useState<string>("");
+
+  useEffect(() => {
+    setCodigoRef(generarCodigoRefPaDonde());
+  }, []);
+
+  const resolvedHref = useMemo(() => {
+    if (!codigoRef) return href;
+    try {
+      const parsed = new URL(href);
+      const currentText = parsed.searchParams.get("text");
+      if (currentText !== null) {
+        parsed.searchParams.set("text", `${currentText}\n\n📌 Ref: ${codigoRef}`);
+      } else {
+        parsed.searchParams.set("text", `Hola ${negocioNombre}, vengo desde PaDónde (Ref: ${codigoRef}).`);
+      }
+      return parsed.toString();
+    } catch {
+      return href;
+    }
+  }, [href, codigoRef, negocioNombre]);
+
   return (
     <a
-      href={href}
+      href={resolvedHref}
       target="_blank"
       rel="noopener noreferrer"
       className="flex-1 max-w-[260px]"
@@ -48,7 +72,9 @@ export function WhatsAppBookingButton({
           negocioId,
           ubicacion: "detalle",
           precio,
+          detalles: codigoRef ? { codigoRef } : undefined,
         });
+        setTimeout(() => setCodigoRef(generarCodigoRefPaDonde()), 300);
       }}
     >
       <Button
