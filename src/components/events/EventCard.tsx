@@ -5,7 +5,12 @@ import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { getCategoria } from "@/constants";
-import { formatPrecio, getEtiquetaHorario, obtenerFotoPortada } from "@/lib/utils";
+import {
+  formatPrecio,
+  getEtiquetaHorario,
+  obtenerFotoPortada,
+  extraerGoogleReviewUrl,
+} from "@/lib/utils";
 import { getEventoTraducido } from "@/lib/translations/eventosTraducciones";
 import type { EventoConNegocio } from "@/lib/types";
 import { trackEvent } from "@/lib/analytics";
@@ -208,18 +213,24 @@ export function EventCard({ evento: rawEvento, zona, priority = false }: EventCa
             {(() => {
               const rating = evento.negocio?.google_rating ?? evento.metadata_hospedaje?.google_reputacion?.rating;
               const totalReviews = evento.negocio?.google_total_reviews ?? evento.metadata_hospedaje?.google_reputacion?.total_reviews;
-              if (!rating) return null;
+              const tieneUbicacionReal = Boolean(
+                extraerGoogleReviewUrl(evento.negocio?.google_review_url) ||
+                  extraerGoogleReviewUrl(evento.negocio?.google_maps_url) ||
+                  extraerGoogleReviewUrl(evento.metadata_hospedaje?.google_review_url) ||
+                  extraerGoogleReviewUrl(evento.metadata_hospedaje?.google_reputacion?.maps_url)
+              );
+              if (!rating || !totalReviews || Number(totalReviews) <= 0 || !tieneUbicacionReal) {
+                return null;
+              }
               return (
                 <>
                   <span>·</span>
                   <span className="inline-flex items-center gap-0.5 text-amber-700 font-semibold bg-amber-50 px-1.5 py-0.5 rounded-md border border-amber-200/80 text-[11px]">
                     <span>★</span>
                     <span>{Number(rating).toFixed(1)}</span>
-                    {totalReviews ? (
-                      <span className="text-stone font-normal text-[10px]">
-                        ({totalReviews})
-                      </span>
-                    ) : null}
+                    <span className="text-stone font-normal text-[10px]">
+                      ({totalReviews})
+                    </span>
                   </span>
                 </>
               );

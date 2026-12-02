@@ -1,4 +1,5 @@
 import type { GoogleReputacion } from "@/lib/types";
+import { extraerGoogleReviewUrl } from "@/lib/utils";
 
 interface GoogleRatingBadgeProps {
   reputacion?: GoogleReputacion | null;
@@ -9,7 +10,15 @@ interface GoogleRatingBadgeProps {
  * con enlace directo para ver las opiniones reales de los viajeros. Cero costo de API.
  */
 export function GoogleRatingBadge({ reputacion }: GoogleRatingBadgeProps) {
-  if (!reputacion || !reputacion.rating) return null;
+  if (
+    !reputacion ||
+    !reputacion.rating ||
+    !reputacion.total_reviews ||
+    Number(reputacion.total_reviews) <= 0 ||
+    !extraerGoogleReviewUrl(reputacion.maps_url)
+  ) {
+    return null;
+  }
 
   return (
     <a
