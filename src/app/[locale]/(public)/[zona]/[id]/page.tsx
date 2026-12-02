@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/routing";
 import { getEventoById } from "@/lib/supabase/queries";
@@ -152,7 +152,72 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
 
   setRequestLocale(locale);
 
+  const hoyYmd = getFechaYMDColombia();
+  const esEventoVigenteHoy = (ev: {
+    activo?: boolean | null;
+    tipo?: string | null;
+    descripcion?: string | null;
+    fecha_inicio?: string | null;
+    fecha_fin?: string | null;
+    metadata_hospedaje?: any;
+  }) => {
+    if (ev.activo === false) return false;
+    const esRecurrente = Boolean(
+      ev.metadata_hospedaje?.horario?.es_recurrente ||
+        extraerRecurrencia(ev.descripcion || "") ||
+        ev.tipo === "hospedaje"
+    );
+    if (esRecurrente) return true;
+    const fechaRef = ev.fecha_fin
+      ? getFechaYMDDesdeISO(ev.fecha_fin)
+      : ev.fecha_inicio
+      ? getFechaYMDDesdeISO(ev.fecha_inicio)
+      : null;
+    return !fechaRef || fechaRef >= hoyYmd;
+  };
+
   const rawEvento = await getEventoById(id, { preview });
+
+  // Si el evento no existe/está inactivo o ya venció, redirigir al evento vigente del mismo aliado (protección de QR físicos)
+  if (!preview && (!rawEvento || !esEventoVigenteHoy(rawEvento))) {
+    const { getPublicSupabaseClient } = await import("@/lib/supabase/public");
+    const publicSb = getPublicSupabaseClient();
+
+    let negocioIdDestino = rawEvento?.negocio_id || null;
+    if (!negocioIdDestino) {
+      const { data: evInactivo } = await publicSb
+        .from("eventos")
+        .select("id, negocio_id")
+        .eq("id", id)
+        .maybeSingle();
+      negocioIdDestino = evInactivo?.negocio_id || null;
+      if (!evInactivo) notFound();
+    }
+
+    if (negocioIdDestino) {
+      const { data: candidatos } = await publicSb
+        .from("eventos")
+        .select("id, tipo, fecha_inicio, fecha_fin, descripcion, metadata_hospedaje, destacado, activo")
+        .eq("negocio_id", negocioIdDestino)
+        .eq("activo", true);
+
+      const vigentes = (candidatos || []).filter((c: any) => c.id !== id && esEventoVigenteHoy(c));
+      if (vigentes.length > 0) {
+        vigentes.sort((a: any, b: any) => {
+          const recA = Boolean(a.metadata_hospedaje?.horario?.es_recurrente || extraerRecurrencia(a.descripcion || "") || a.tipo === "hospedaje");
+          const recB = Boolean(b.metadata_hospedaje?.horario?.es_recurrente || extraerRecurrencia(b.descripcion || "") || b.tipo === "hospedaje");
+          if (recA !== recB) return recA ? -1 : 1;
+          if (Boolean(a.destacado) !== Boolean(b.destacado)) return a.destacado ? -1 : 1;
+          return new Date(a.fecha_inicio || 0).getTime() - new Date(b.fecha_inicio || 0).getTime();
+        });
+        redirect(`/${locale}/${zonaSlug}/${vigentes[0].id}`);
+      }
+      redirect(`/${locale}/${zonaSlug}`);
+    }
+
+    notFound();
+  }
+
   if (!rawEvento) notFound();
 
   const evento = await getEventoTraducidoAsync(rawEvento, locale);
@@ -170,7 +235,6 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
   const ymdInicio = getFechaYMDDesdeISO(evento.fecha_inicio);
   const ymdFin = evento.fecha_fin ? getFechaYMDDesdeISO(evento.fecha_fin) : null;
   const esMultiDia = Boolean(ymdFin && ymdFin > ymdInicio && evento.fecha_fin);
-  const hoyYmd = getFechaYMDColombia();
   const esUltimoDia = Boolean(ymdFin && ymdFin === hoyYmd);
   const fechaFinTexto = evento.fecha_fin ? formatFecha(evento.fecha_fin, locale) : "";
 
