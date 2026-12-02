@@ -2995,6 +2995,9 @@ export function EventUpsertForm({
             <option value="transporte-minca-vip">
               🚐 Minca VIP Transporte (22 Destinos • Expresos, Aeropuertos, Tayrona y Costa Caribe)
             </option>
+            <option value="transporte-motominca">
+              🏍️ Motominca (Tarifario Oficial de Mototaxis &amp; Rutas)
+            </option>
           </select>
         </div>
       </div>

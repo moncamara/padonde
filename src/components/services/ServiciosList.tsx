@@ -399,6 +399,9 @@ export function ServiciosList({ servicios, zonaNombre, zonaSlug }: ServiciosList
                 : rawTarifarioId === "transporte-minca-vip" ||
                   servicio.nombre_comercial?.toLowerCase().includes("minca vip")
                 ? "transporte-minca-vip"
+                : rawTarifarioId === "transporte-motominca" ||
+                  servicio.nombre_comercial?.toLowerCase().includes("motominca")
+                ? "transporte-motominca"
                 : rawTarifarioId;
             const tarifario = getTarifarioPorId(tarifarioId);
 

@@ -112,18 +112,26 @@ export function DrawerTarifarioTransporte({
     });
   }, [todasLasRutas, busqueda, categoriaActiva]);
 
+  const esMoto =
+    tarifario.subcategoria === "transporte_motos" ||
+    tarifario.id === "transporte-motominca";
+
   // Enlace a WhatsApp con mensaje comprensible y directo para el conductor
   const buildEnlaceWhatsApp = (destino: string, precio: number) => {
     const phone = tarifario.contacto.whatsapp.replace(/\D/g, "");
     const precioStr = precio.toLocaleString("es-CO");
-    const textoMensaje = t.mensajeWhatsApp(tarifario.nombre, destino, numPersonas, precioStr);
-    return `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(textoMensaje)}`;
+    const textoMensaje = esMoto
+      ? `¡Hola Motominca! Vi su tarifario oficial en PaDónde Minca. Necesito un traslado en moto hacia ${destino} (tarifa oficial $${precioStr} COP). ¿Tienen disponibilidad?`
+      : t.mensajeWhatsApp(tarifario.nombre, destino, numPersonas, precioStr);
+    return `https://wa.me/${phone}?text=${encodeURIComponent(textoMensaje)}`;
   };
 
   const handleWhatsAppCustom = () => {
     const phone = tarifario.contacto.whatsapp.replace(/\D/g, "");
-    const textoMensaje = t.mensajeWhatsAppCustom(tarifario.nombre, busqueda.trim(), numPersonas);
-    window.open(`https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(textoMensaje)}`, "_blank");
+    const textoMensaje = esMoto
+      ? `¡Hola Motominca! Vi su tarifario oficial en PaDónde Minca. Necesito un traslado en moto hacia ${busqueda.trim() || "mi destino"}. ¿Tienen disponibilidad?`
+      : t.mensajeWhatsAppCustom(tarifario.nombre, busqueda.trim(), numPersonas);
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(textoMensaje)}`, "_blank");
   };
 
   if (!isOpen || !mounted) return null;
@@ -174,30 +182,41 @@ export function DrawerTarifarioTransporte({
           {/* Condiciones claras y selector de personas */}
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone pt-1">
             <p className="flex items-center gap-1.5 font-medium">
-              <span>{tarifario.subcategoria?.includes("4x4") || tarifario.condiciones.tipo_vehiculo.toLowerCase().includes("4x4") ? "🚙" : "🚐"}</span>
+              <span>
+                {esMoto
+                  ? "🏍️"
+                  : tarifario.subcategoria?.includes("4x4") ||
+                    tarifario.condiciones.tipo_vehiculo.toLowerCase().includes("4x4")
+                  ? "🚙"
+                  : "🚐"}
+              </span>
               <span>{tarifario.condiciones.tipo_vehiculo}</span>
               <span>•</span>
-              <span className="text-emerald-800 font-semibold">{t.capacidad}</span>
+              <span className="text-emerald-800 font-semibold">
+                {esMoto ? tarifario.condiciones.capacidad : t.capacidad}
+              </span>
             </p>
 
-            <div className="flex items-center gap-1.5 bg-white border border-stone-200 px-2 py-0.5 rounded-xl shadow-2xs">
-              <span className="text-[11px] text-stone-500 font-sans">{t.pasajeros}</span>
-              {[1, 2, 3, 4].map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => setNumPersonas(n)}
-                  className={`w-6 h-6 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    numPersonas === n
-                      ? "bg-forest text-white shadow-xs"
-                      : "text-stone hover:bg-stone-100"
-                  }`}
-                  title={`${n}`}
-                >
-                  {n}
-                </button>
-              ))}
-            </div>
+            {!esMoto && (
+              <div className="flex items-center gap-1.5 bg-white border border-stone-200 px-2 py-0.5 rounded-xl shadow-2xs">
+                <span className="text-[11px] text-stone-500 font-sans">{t.pasajeros}</span>
+                {[1, 2, 3, 4].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setNumPersonas(n)}
+                    className={`w-6 h-6 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      numPersonas === n
+                        ? "bg-forest text-white shadow-xs"
+                        : "text-stone hover:bg-stone-100"
+                    }`}
+                    title={`${n}`}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Barra de Búsqueda Instantánea con Autocompletado */}

@@ -455,6 +455,9 @@ export function ModalEditarEsencial({
               <option value="transporte-minca-vip">
                 🚐 Minca VIP Transporte (22 Destinos • Expresos, Aeropuertos, Tayrona y Costa Caribe)
               </option>
+              <option value="transporte-motominca">
+                🏍️ Motominca (Tarifario Oficial de Mototaxis &amp; Rutas)
+              </option>
             </select>
             <p className="text-[10px] text-amber-900/80 leading-relaxed">
               Al vincularlo, la ficha en PaDónde mostrará el botón destacado &ldquo;Ver Tarifas&rdquo; y abrirá el buscador interactivo para cotizar y pedir el servicio por WhatsApp.
