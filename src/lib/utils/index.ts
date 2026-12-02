@@ -841,9 +841,10 @@ export function extraerGoogleReviewUrl(inputUrl?: string | null): string | null 
   const raw = inputUrl.trim();
   if (!raw) return null;
 
-  // 1. Si ya es una URL directa de reseñas:
+  // 1. Si ya es una URL directa de reseñas con placeid válido (Google da 400 con ?cid=):
   if (raw.includes("search.google.com/local/writereview")) {
-    return raw;
+    if (/[?&]placeid=ChIJ/i.test(raw)) return raw;
+    return null;
   }
 
   // 2. Si es un enlace corto g.page:
@@ -863,28 +864,10 @@ export function extraerGoogleReviewUrl(inputUrl?: string | null): string | null 
     return `https://search.google.com/local/writereview?placeid=${matchChIJ[1]}`;
   }
 
-  // 5. Si contiene un CID numérico (?cid=123456789):
-  const matchCid = raw.match(/[?&]cid=([0-9]+)/i);
-  if (matchCid && matchCid[1]) {
-    return `https://search.google.com/local/writereview?cid=${matchCid[1]}`;
-  }
-
-  // 6. Si contiene FIDs hexadecimales de Google Maps (!1s0x...:0x...):
-  //    Convertir a Place ID oficial (?placeid=ChIJ...) primero, porque ?cid= con enteros > 2^63-1
-  //    devuelve HTTP 400 en search.google.com/local/writereview.
+  // 5. Si contiene FIDs hexadecimales completos de Google Maps (!1s0x...:0x...):
+  //    Convertir a Place ID oficial (?placeid=ChIJ...). No usar ?cid= porque Google devuelve HTTP 400.
   const matchFid = raw.match(/0x([0-9a-fA-F]+):0x([0-9a-fA-F]+)/);
-  if (matchFid && matchFid[1] && matchFid[2]) {
-    if (matchFid[1] === "0" || matchFid[1].length < 8) {
-      try {
-        const cid = BigInt(`0x${matchFid[2]}`).toString();
-        if (cid && cid !== "0") {
-          return `https://search.google.com/local/writereview?cid=${cid}`;
-        }
-      } catch {
-        // Fallback
-      }
-    }
-
+  if (matchFid && matchFid[1] && matchFid[2] && matchFid[1] !== "0" && matchFid[1].length >= 8) {
     try {
       const bytes = new Uint8Array(20);
       bytes[0] = 0x0a;
@@ -908,14 +891,7 @@ export function extraerGoogleReviewUrl(inputUrl?: string | null): string | null 
         return `https://search.google.com/local/writereview?placeid=${placeId}`;
       }
     } catch {
-      try {
-        const cid = BigInt(`0x${matchFid[2]}`).toString();
-        if (cid && cid !== "0") {
-          return `https://search.google.com/local/writereview?cid=${cid}`;
-        }
-      } catch {
-        // Ignorar
-      }
+      return null;
     }
   }
 
