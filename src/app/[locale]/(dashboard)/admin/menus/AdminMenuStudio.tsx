@@ -23,6 +23,7 @@ export function AdminMenuStudio({ locale }: AdminMenuStudioProps) {
   const [idiomaTest, setIdiomaTest] = useState<"es" | "en" | "fr" | "de">("es");
   const [guardando, setGuardando] = useState(false);
   const [mensajeExito, setMensajeExito] = useState<string | null>(null);
+  const [copiadoLink, setCopiadoLink] = useState(false);
 
   const temaInfo = TEMAS_MENU[temaActivo];
 
@@ -72,6 +73,34 @@ export function AdminMenuStudio({ locale }: AdminMenuStudioProps) {
             title="Guardar este tema de forma permanente en la base de datos para Lazy Cat"
           >
             <span>{guardando ? "⏳ Guardando..." : `💾 Asignar "${temaInfo.nombre}" a Lazy Cat`}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={async () => {
+              const url = `https://padonde.lat/${locale}/minca/menu-demo?tema=${temaActivo}`;
+              try {
+                await navigator.clipboard.writeText(url);
+                setCopiadoLink(true);
+                setTimeout(() => setCopiadoLink(false), 2200);
+              } catch {
+                // Silencioso
+              }
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-forest border border-stone-light hover:bg-stone-50 transition-all shadow-xs cursor-pointer active:scale-95"
+            title="Copiar enlace público de la carta para compartir por WhatsApp"
+          >
+            {copiadoLink ? (
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            ) : (
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+              </svg>
+            )}
+            <span>{copiadoLink ? "¡Copiado!" : "Copiar Link"}</span>
           </button>
 
           <Link

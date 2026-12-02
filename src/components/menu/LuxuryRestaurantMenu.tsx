@@ -134,6 +134,7 @@ export function LuxuryRestaurantMenu({
   });
   const [copiadoNequi, setCopiadoNequi] = useState<boolean>(false);
   const [copiadoValor, setCopiadoValor] = useState<boolean>(false);
+  const [copiadoEnlace, setCopiadoEnlace] = useState<boolean>(false);
 
   const itemsCarrito = useMemo(() => Object.values(carrito), [carrito]);
   const totalItems = useMemo(
@@ -193,6 +194,39 @@ export function LuxuryRestaurantMenu({
       await navigator.clipboard.writeText(String(totalFinalCop));
       setCopiadoValor(true);
       setTimeout(() => setCopiadoValor(false), 2200);
+    } catch {
+      // Fallback silencioso
+    }
+  };
+
+  const compartirCarta = async () => {
+    if (typeof window === "undefined") return;
+    const shareUrl = window.location.href;
+    const textosCompartir: Record<IdiomaCodigo, string> = {
+      es: `Mira el menú digital en 4 idiomas de ${menu.negocioNombre} en PaDónde:`,
+      en: `Check out ${menu.negocioNombre}'s 4-language digital menu on PaDónde:`,
+      fr: `Découvrez le menu digital en 4 langues de ${menu.negocioNombre} sur PaDónde :`,
+      de: `Entdecke die viersprachige digitale Speisekarte von ${menu.negocioNombre} auf PaDónde:`,
+    };
+    const shareData = {
+      title: menu.negocioNombre,
+      text: textosCompartir[idioma],
+      url: shareUrl,
+    };
+
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share(shareData);
+        return;
+      } catch (err: any) {
+        if (err?.name === "AbortError") return;
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiadoEnlace(true);
+      setTimeout(() => setCopiadoEnlace(false), 2500);
     } catch {
       // Fallback silencioso
     }
@@ -339,6 +373,8 @@ export function LuxuryRestaurantMenu({
       opcion: "opción",
       opciones: "opciones",
       irArriba: "Subir al inicio",
+      compartir: "Compartir",
+      enlaceCopiado: "¡Enlace del menú copiado!",
       limpiarFiltros: "Limpiar filtros",
       hacerPedido: "Hacer Pedido",
       datosPago: "Datos de Pago",
@@ -399,6 +435,8 @@ export function LuxuryRestaurantMenu({
       opcion: "option",
       opciones: "options",
       irArriba: "Back to top",
+      compartir: "Share",
+      enlaceCopiado: "Menu link copied!",
       limpiarFiltros: "Clear filters",
       hacerPedido: "Place Order",
       datosPago: "Payment Info",
@@ -459,6 +497,8 @@ export function LuxuryRestaurantMenu({
       opcion: "option",
       opciones: "options",
       irArriba: "Haut de page",
+      compartir: "Partager",
+      enlaceCopiado: "Lien du menu copié !",
       limpiarFiltros: "Effacer les filtres",
       hacerPedido: "Commander",
       datosPago: "Paiement",
@@ -519,6 +559,8 @@ export function LuxuryRestaurantMenu({
       opcion: "Option",
       opciones: "Optionen",
       irArriba: "Nach oben",
+      compartir: "Teilen",
+      enlaceCopiado: "Menü-Link kopiert!",
       limpiarFiltros: "Filter zurücksetzen",
       hacerPedido: "Bestellen",
       datosPago: "Zahlungsdaten",
@@ -859,7 +901,47 @@ export function LuxuryRestaurantMenu({
             </Link>
           )}
 
-          <div style={{ display: "flex", alignItems: "center" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
+            <button
+              type="button"
+              onClick={compartirCarta}
+              title={t.compartir}
+              aria-label={t.compartir}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.3rem",
+                padding: "4px 9px",
+                borderRadius: "9999px",
+                border: `1px solid ${th.border}`,
+                backgroundColor: th.chipBg,
+                color: th.accent,
+                fontSize: "0.7rem",
+                fontWeight: 600,
+                cursor: "pointer",
+                transition: "all 0.15s ease",
+              }}
+            >
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="18" cy="5" r="3" />
+                <circle cx="6" cy="12" r="3" />
+                <circle cx="18" cy="19" r="3" />
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+              </svg>
+              <span>{t.compartir}</span>
+            </button>
+
             <div style={chipGroup}>
               {(
                 [
@@ -897,6 +979,32 @@ export function LuxuryRestaurantMenu({
           </div>
         </div>
       </header>
+
+      {/* Toast discreto al copiar enlace en escritorio */}
+      {copiadoEnlace && (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            position: "fixed",
+            top: "3.75rem",
+            left: "50%",
+            transform: "translateX(-50%)",
+            zIndex: 60,
+            padding: "0.5rem 1rem",
+            borderRadius: "9999px",
+            backgroundColor: th.chipActiveBg,
+            color: th.chipActiveText,
+            fontSize: "0.78rem",
+            fontWeight: 700,
+            boxShadow: "0 8px 24px rgba(0, 0, 0, 0.25)",
+            pointerEvents: "none",
+            whiteSpace: "nowrap",
+          }}
+        >
+          ✓ {t.enlaceCopiado}
+        </div>
+      )}
 
       {/* ─── CABECERA DEL RESTAURANTE (OPTIMIZADA PARA MÓVIL) ─── */}
       <section

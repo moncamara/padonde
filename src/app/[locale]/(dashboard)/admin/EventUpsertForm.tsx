@@ -733,6 +733,7 @@ export function EventUpsertForm({
   const [mostrarPreviewModal, setMostrarPreviewModal] = useState(false);
   const [mostrarQrMesaModal, setMostrarQrMesaModal] = useState(false);
   const [copiadoQrMesa, setCopiadoQrMesa] = useState(false);
+  const [copiadoLinkCarta, setCopiadoLinkCarta] = useState(false);
   const [descargandoQrMesa, setDescargandoQrMesa] = useState(false);
 
   const menuPreviewObj = useMemo(() => {
@@ -2684,6 +2685,34 @@ export function EventUpsertForm({
                           <span>🔗</span>
                           <span>Abrir Carta Pública en Vivo ↗</span>
                         </a>
+
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const url = `https://padonde.lat/es/${zonaSlug || "minca"}/menu-demo?eventoId=${initialEvento.id}`;
+                            try {
+                              await navigator.clipboard.writeText(url);
+                              setCopiadoLinkCarta(true);
+                              setTimeout(() => setCopiadoLinkCarta(false), 2200);
+                            } catch {
+                              // Silencioso
+                            }
+                          }}
+                          className="bg-white hover:bg-stone-50 text-forest border border-stone-300 font-semibold text-xs py-2 px-3 rounded-xl shadow-2xs flex items-center gap-1.5 cursor-pointer transition-all active:scale-95"
+                          title="Copiar enlace público directo de la carta para enviar por WhatsApp"
+                        >
+                          {copiadoLinkCarta ? (
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                          ) : (
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                              <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                            </svg>
+                          )}
+                          <span>{copiadoLinkCarta ? "¡Copiado!" : "Copiar Link"}</span>
+                        </button>
 
                         <button
                           type="button"

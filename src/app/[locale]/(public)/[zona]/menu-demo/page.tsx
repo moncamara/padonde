@@ -32,19 +32,28 @@ export async function generateMetadata({
 
   let nombre = "Lazy Cat Minca";
   let subtitulo = "Hamburguesas de autor, cortes premium y coctelería.";
+  let fotoPrincipal = "https://padonde.lat/og-banner-padonde.jpg?v=2";
 
   if (search.eventoId) {
+    const evento = await getEventoById(search.eventoId);
+    if (evento) {
+      const dbMenu = evento.metadata_hospedaje?.menu_data as any;
+      nombre =
+        dbMenu?.negocioNombre ||
+        evento.negocio?.nombre ||
+        evento.titulo;
+      subtitulo =
+        dbMenu?.subtitulo?.[locale] ||
+        dbMenu?.subtitulo?.es ||
+        evento.descripcion ||
+        subtitulo;
+      fotoPrincipal =
+        evento.imagen_url ||
+        fotoPrincipal;
+    }
     if (search.eventoId === "08e4bfe7-8b1c-45a0-9efb-9cb0932b8d09") {
       nombre = "Silocibe Gastro Bar y Mirador";
       subtitulo = "Mirador Panorámico, Sushi Bar, Hamburguesas de Autor y Coctelería en Minca.";
-    } else {
-      const evento = await getEventoById(search.eventoId);
-      if (evento) {
-        nombre =
-          (evento.metadata_hospedaje?.menu_data as any)?.negocioNombre ||
-          evento.negocio?.nombre ||
-          evento.titulo;
-      }
     }
   }
 
@@ -55,19 +64,43 @@ export async function generateMetadata({
     de: `Digitale Speisekarte · ${nombre} | PaDónde`,
   };
 
-  const canonicalUrl = `https://padonde.lat/${locale}/${zona}/menu-demo`;
+  const title = titles[locale] || titles.es;
+  const description = `Descubre la carta gastronómica de ${nombre}. ${subtitulo}`;
+  const querySuffix = search.eventoId ? `?eventoId=${encodeURIComponent(search.eventoId)}` : "";
+  const canonicalUrl = `https://padonde.lat/${locale}/${zona}/menu-demo${querySuffix}`;
 
   return {
     metadataBase: new URL("https://padonde.lat"),
-    title: titles[locale] || titles.es,
-    description: `Descubre la carta gastronómica de ${nombre} en Minca. ${subtitulo}`,
+    title,
+    description,
+    openGraph: {
+      siteName: "PaDónde",
+      title,
+      description,
+      url: canonicalUrl,
+      type: "website",
+      images: [
+        {
+          url: fotoPrincipal,
+          width: 1200,
+          height: 630,
+          alt: `${nombre} — Carta Digital PaDónde`,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [fotoPrincipal],
+    },
     alternates: {
       canonical: canonicalUrl,
       languages: {
-        es: `https://padonde.lat/es/${zona}/menu-demo`,
-        en: `https://padonde.lat/en/${zona}/menu-demo`,
-        fr: `https://padonde.lat/fr/${zona}/menu-demo`,
-        de: `https://padonde.lat/de/${zona}/menu-demo`,
+        es: `https://padonde.lat/es/${zona}/menu-demo${querySuffix}`,
+        en: `https://padonde.lat/en/${zona}/menu-demo${querySuffix}`,
+        fr: `https://padonde.lat/fr/${zona}/menu-demo${querySuffix}`,
+        de: `https://padonde.lat/de/${zona}/menu-demo${querySuffix}`,
       },
     },
   };
