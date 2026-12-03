@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { sendTelegramNotification } from "@/lib/telegram";
+import crypto from "crypto";
 
 export async function POST(request: NextRequest) {
   try {
@@ -73,14 +74,53 @@ export async function POST(request: NextRequest) {
       if (neg?.nombre) resolvedAliado = neg.nombre;
     }
 
-    // 2. Insertar en la tabla de clics_whatsapp
-    const { error: insertError } = await supabase
-      .from("clics_whatsapp")
-      .insert({
-        evento_id: eventoId || null,
-        negocio_id: negocioId || null,
-        ubicacion: typeof ubicacion === "string" ? ubicacion.slice(0, 30) : "tarjeta",
-      });
+    // 2. Huella anónima de IP (SHA-256) y tipo de dispositivo para detectar pruebas vs turistas únicos
+    const forwardedFor = request.headers.get("x-forwarded-for") || "";
+    const rawIp = forwardedFor.split(",")[0]?.trim() || "127.0.0.1";
+    const ipHash = crypto
+      .createHash("sha256")
+      .update(rawIp + "padonde_salt_2026")
+      .digest("hex")
+      .slice(0, 32);
+
+    const userAgent = request.headers.get("user-agent") || "";
+    const dispositivoTipo = /iphone|ipad|ipod/i.test(userAgent)
+      ? "iphone"
+      : /android/i.test(userAgent)
+      ? "android"
+      : /macintosh|windows|linux/i.test(userAgent)
+      ? "desktop"
+      : "otro";
+
+    const codigoRefInsert =
+      typeof detalles?.codigoRef === "string" && detalles.codigoRef.trim()
+        ? detalles.codigoRef.trim().slice(0, 24)
+        : null;
+    const rawPrecioInsert = Number(precio || detalles?.precioTotal || 0);
+    const valorEstimadoInsert =
+      Number.isFinite(rawPrecioInsert) && rawPrecioInsert > 0
+        ? Math.round(rawPrecioInsert)
+        : null;
+
+    // 3. Insertar en la tabla de clics_whatsapp (con fallback retrocompatible si aún no existen las columnas nuevas)
+    const baseInsert = {
+      evento_id: eventoId || null,
+      negocio_id: negocioId || null,
+      ubicacion: typeof ubicacion === "string" ? ubicacion.slice(0, 30) : "tarjeta",
+    };
+
+    let { error: insertError } = await supabase.from("clics_whatsapp").insert({
+      ...baseInsert,
+      ip_hash: ipHash,
+      codigo_ref: codigoRefInsert,
+      valor_estimado_cop: valorEstimadoInsert,
+      dispositivo_tipo: dispositivoTipo,
+    });
+
+    if (insertError && insertError.code === "42703") {
+      const fallbackRes = await supabase.from("clics_whatsapp").insert(baseInsert);
+      insertError = fallbackRes.error;
+    }
 
     if (insertError) {
       console.warn("Métricas WhatsApp (clics_whatsapp insert fallback):", insertError.message);
