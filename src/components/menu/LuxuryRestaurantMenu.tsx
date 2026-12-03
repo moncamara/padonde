@@ -12,6 +12,8 @@ import {
 import type { PedidosMenuConfig } from "@/lib/types";
 import { TEMAS_MENU, LISTA_TEMAS, type TemaMenuId } from "./menuThemes";
 import { normalizarTextoBusqueda } from "@/lib/utils/text";
+import { trackWhatsAppClick } from "@/lib/analytics";
+import { generarCodigoRefPaDonde } from "@/lib/whatsappHospedaje";
 import "./luxury-menu.css";
 
 interface LuxuryRestaurantMenuProps {
@@ -2430,6 +2432,18 @@ export function LuxuryRestaurantMenu({
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => {
+                  trackWhatsAppClick({
+                    aliado_nombre: menu.negocioNombre,
+                    tipo_categoria: "comida",
+                    seccion_origen: "carta_digital",
+                    region_destino: zonaSlug,
+                    eventoId: eventoId || menu.id,
+                    eventoTitulo: `Carta Digital — ${menu.negocioNombre}`,
+                    negocioNombre: menu.negocioNombre,
+                    detalles: { codigoRef: generarCodigoRefPaDonde() },
+                  });
+                }}
                 className="luxury-btn-gold"
                 style={{
                   flex: 1,
@@ -3550,14 +3564,32 @@ export function LuxuryRestaurantMenu({
                     ...lineasTotales,
                     `💳 *Forma de pago:* ${textoMetodo}`,
                   ];
+                  const codigoRef = generarCodigoRefPaDonde();
                   if (notasPedido.trim()) {
                     partes.push(`📝 *Notas:* ${notasPedido.trim()}`);
                   }
+                  partes.push(`🏷️ *Ref:* ${codigoRef}`);
                   if (metodoPago === "nequi") {
                     partes.push("", "📎 *(Adjunto comprobante de transferencia)*");
                   } else if (metodoPago === "tarjeta_online") {
                     partes.push("", t.notaComprobanteTarjeta);
                   }
+                  trackWhatsAppClick({
+                    aliado_nombre: menu.negocioNombre,
+                    tipo_categoria: "comida",
+                    seccion_origen: "carta_pedido",
+                    region_destino: zonaSlug,
+                    eventoId: eventoId || menu.id,
+                    eventoTitulo: `Pedido Carta (${totalItems} ${totalItems === 1 ? "ítem" : "ítems"})`,
+                    negocioNombre: menu.negocioNombre,
+                    precio: totalFinalCop,
+                    detalles: {
+                      items: totalItems,
+                      metodoPago,
+                      propinaCop,
+                      codigoRef,
+                    },
+                  });
                   const urlWa = `https://wa.me/${telefono}?text=${encodeURIComponent(
                     partes.join("\n")
                   )}`;

@@ -6,6 +6,8 @@ import { useLocale } from "next-intl";
 import type { TarifarioTransporte, ItemTarifaTransporte } from "@/data/tarifas/types";
 import { TEXTOS_TARIFARIO } from "@/data/tarifas/traducciones";
 import { normalizarTextoBusqueda } from "@/lib/utils/text";
+import { trackWhatsAppClick } from "@/lib/analytics";
+import { generarCodigoRefPaDonde } from "@/lib/whatsappHospedaje";
 
 interface DrawerTarifarioTransporteProps {
   tarifario: TarifarioTransporte;
@@ -164,6 +166,19 @@ export function DrawerTarifarioTransporte({
 
   const handleWhatsAppCustom = () => {
     const phone = tarifario.contacto.whatsapp.replace(/\D/g, "");
+    const destinoCustom = busqueda.trim() || "Ruta personalizada";
+    const codigoRef = generarCodigoRefPaDonde();
+    trackWhatsAppClick({
+      aliado_nombre: tarifario.nombre,
+      tipo_categoria: "transporte",
+      seccion_origen: "tarifario_oficial",
+      region_destino: tarifario.region || "minca",
+      eventoId: tarifario.id,
+      eventoTitulo: `${tarifario.nombre} — ${destinoCustom}`,
+      negocioNombre: tarifario.nombre,
+      precio: 0,
+      detalles: { destino: destinoCustom, codigoRef },
+    });
     const textoMensaje = esMoto
       ? `¡Hola Motominca! Vi su tarifario oficial en PaDónde Minca. Necesito un traslado en moto hacia ${busqueda.trim() || "mi destino"}. ¿Tienen disponibilidad?`
       : t.mensajeWhatsAppCustom(tarifario.nombre, busqueda.trim(), numPersonas);
@@ -353,6 +368,23 @@ export function DrawerTarifarioTransporte({
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => {
+                    trackWhatsAppClick({
+                      aliado_nombre: tarifario.nombre,
+                      tipo_categoria: "transporte",
+                      seccion_origen: "tarifario_oficial",
+                      region_destino: tarifario.region || "minca",
+                      eventoId: tarifario.id,
+                      eventoTitulo: `${tarifario.nombre} — ${item.destino}`,
+                      negocioNombre: tarifario.nombre,
+                      precio: item.precio,
+                      detalles: {
+                        destino: item.destino,
+                        precio: item.precio,
+                        codigoRef: generarCodigoRefPaDonde(),
+                      },
+                    });
+                  }}
                   className="group flex items-center justify-between gap-3 py-3 px-3 hover:bg-forest/5 active:bg-forest/10 rounded-2xl transition-all min-h-[50px] cursor-pointer"
                   title={`${t.botonPedir}: ${item.destino}`}
                 >

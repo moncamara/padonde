@@ -50,12 +50,19 @@ export async function POST(request: NextRequest) {
     let resolvedAliado = aliado_nombre;
     let resolvedTitulo = eventoTitulo;
 
+    const esUuidValido = (v: unknown): v is string =>
+      typeof v === "string" &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v.trim());
+
+    const eventoIdUuid = esUuidValido(eventoId) ? eventoId.trim() : null;
+    const negocioIdUuid = esUuidValido(negocioId) ? negocioId.trim() : null;
+
     // Si no vino el negocioId directamente pero sí el eventoId, lo resolvemos
-    if ((!negocioId || !resolvedAliado || !resolvedTitulo) && eventoId) {
+    if ((!negocioIdUuid || !resolvedAliado || !resolvedTitulo) && eventoIdUuid) {
       const { data: ev } = await supabase
         .from("eventos")
         .select("negocio_id, titulo, negocio:negocios(nombre)")
-        .eq("id", eventoId)
+        .eq("id", eventoIdUuid)
         .maybeSingle();
 
       if (ev) {
@@ -65,11 +72,13 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    if (!resolvedAliado && negocioId) {
+    const finalNegocioUuid = esUuidValido(negocioId) ? negocioId.trim() : null;
+
+    if (!resolvedAliado && finalNegocioUuid) {
       const { data: neg } = await supabase
         .from("negocios")
         .select("nombre")
-        .eq("id", negocioId)
+        .eq("id", finalNegocioUuid)
         .maybeSingle();
       if (neg?.nombre) resolvedAliado = neg.nombre;
     }
@@ -104,8 +113,8 @@ export async function POST(request: NextRequest) {
 
     // 3. Insertar en la tabla de clics_whatsapp (con fallback retrocompatible si aún no existen las columnas nuevas)
     const baseInsert = {
-      evento_id: eventoId || null,
-      negocio_id: negocioId || null,
+      evento_id: eventoIdUuid,
+      negocio_id: finalNegocioUuid,
       ubicacion: typeof ubicacion === "string" ? ubicacion.slice(0, 30) : "tarjeta",
     };
 
