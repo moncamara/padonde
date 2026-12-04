@@ -17,7 +17,7 @@ interface RestaurantMenuSectionProps {
   locale?: string;
   whatsappNumber?: string;
   luxuryMenuUrl?: string | null;
-  menuTema?: "fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | null;
+  menuTema?: "fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | "perla_seda" | null;
 }
 
 const THEME_STYLES = {
@@ -98,6 +98,19 @@ const THEME_STYLES = {
     subtitleColor: "text-[#5E3F45]",
     btnBg: "from-[#D62849] to-[#B01735] text-white",
     btnIcon: "🍨",
+  },
+  perla_seda: {
+    emoji: "🦪",
+    badge: "🦪 Seda & Perla",
+    titleEs: "Carta Digital Seda & Perla",
+    titleEn: "Silk & Pearl Luxury Menu",
+    cardBg: "from-[#301D1A] via-[#1B100F] to-[#0B0909] border-[#D7C2BD]/45 hover:border-[#D7C2BD] hover:shadow-lg hover:shadow-[#AA7B74]/25",
+    iconBg: "from-[#FFFFFF] via-[#EADBD7] to-[#C4938B] text-[#160D0C]",
+    titleColor: "text-[#F7F1EF] group-hover:text-white",
+    badgeClass: "bg-[#AA7B74]/25 text-[#F7F1EF] border-[#D7C2BD]/45",
+    subtitleColor: "text-[#D7C2BD]",
+    btnBg: "from-[#FFFFFF] via-[#EADBD7] to-[#C4938B] text-[#160D0C]",
+    btnIcon: "🦪",
   },
 };
 

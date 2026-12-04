@@ -7,7 +7,7 @@
  * identidad real del lugar, no según cuánto paga.
  */
 
-export type TemaMenuId = "sierra" | "fogon" | "caribe" | "oro" | "oceano_plata" | "velvet_crema";
+export type TemaMenuId = "sierra" | "fogon" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | "perla_seda";
 
 export interface TemaMenu {
   id: TemaMenuId;
@@ -380,6 +380,56 @@ export const TEMAS_MENU: Record<TemaMenuId, TemaMenu> = {
     halo1: "rgba(255, 182, 198, 0.32)",
     halo2: "rgba(18, 165, 184, 0.14)",
   },
+
+  perla_seda: {
+    id: "perla_seda",
+    nombre: "Seda & Perla",
+    emoji: "🦪",
+    paraQuien: "Coctelería de autor, experiencias de cacao fino, wine bars, alta gastronomía nocturna",
+    descripcion: "Obsidiana y cacao espresso con seda malva-bronce, destellos plata y perlas nacaradas luminosas.",
+    isDark: true,
+    bg: "#0B0909",
+    text: "#F7F1EF",
+    textMuted: "rgba(215, 194, 189, 0.72)",
+    textSoft: "#E6D8D4",
+    heading: "#F3E8E5",
+    dishTitle: "#FFFDFC",
+    accent: "#D7C2BD",
+    accentMuted: "#AA7B74",
+    border: "rgba(215, 194, 189, 0.24)",
+    borderStrong: "rgba(215, 194, 189, 0.56)",
+    fontTitle: SERIF,
+    cardFrom: "rgba(48, 29, 26, 0.88)",
+    cardTo: "rgba(18, 11, 10, 0.96)",
+    cardShadow: "0 10px 28px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.18)",
+    cardHoverShadow: "0 14px 36px rgba(170, 123, 116, 0.28), inset 0 1px 0 rgba(247, 241, 239, 0.35)",
+    imageBg: "#180E0D",
+    surface: "rgba(32, 19, 17, 0.92)",
+    inputBg: "rgba(11, 9, 9, 0.78)",
+    inputText: "#F7F1EF",
+    navBg: "rgba(11, 9, 9, 0.94)",
+    titleGradient: "linear-gradient(180deg, #FFFFFF 0%, #F7F1EF 42%, #D7C2BD 78%, #AA7B74 100%)",
+    priceGradient: "linear-gradient(180deg, #FFFFFF 0%, #EFE2DF 55%, #C99A92 100%)",
+    btnGradient: "linear-gradient(135deg, #FFFFFF 0%, #EADBD7 48%, #C4938B 100%)",
+    btnText: "#160D0C",
+    btnShadow: "0 6px 22px rgba(170, 123, 116, 0.38)",
+    secondaryBg: "rgba(170, 123, 116, 0.18)",
+    secondaryBorder: "rgba(215, 194, 189, 0.42)",
+    secondaryText: "#F2E5E2",
+    pillBg: "rgba(36, 22, 20, 0.9)",
+    pillText: "#D7C2BD",
+    pillActiveGradient: "linear-gradient(135deg, #FFFFFF 0%, #EADBD7 48%, #C4938B 100%)",
+    pillActiveText: "#160D0C",
+    chipBg: "rgba(22, 13, 12, 0.85)",
+    chipText: "#D7C2BD",
+    chipActiveBg: "#D7C2BD",
+    chipActiveText: "#0B0909",
+    badgeBg: "linear-gradient(135deg, rgba(170, 123, 116, 0.28) 0%, rgba(30, 18, 16, 0.95) 100%)",
+    badgeBorder: "rgba(215, 194, 189, 0.48)",
+    badgeText: "#F7F1EF",
+    halo1: "rgba(170, 123, 116, 0.24)",
+    halo2: "rgba(180, 180, 180, 0.14)",
+  },
 };
 
 export const LISTA_TEMAS: TemaMenu[] = [
@@ -389,6 +439,7 @@ export const LISTA_TEMAS: TemaMenu[] = [
   TEMAS_MENU.oro,
   TEMAS_MENU.oceano_plata,
   TEMAS_MENU.velvet_crema,
+  TEMAS_MENU.perla_seda,
 ];
 
 export function esTemaValido(valor: unknown): valor is TemaMenuId {

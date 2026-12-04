@@ -1019,11 +1019,13 @@ export function LuxuryRestaurantMenu({
               ? "1.75rem 1.25rem 2.35rem"
               : temaId === "velvet_crema"
               ? "1.9rem 1.25rem 1.75rem"
+              : temaId === "perla_seda"
+              ? "1.85rem 1.25rem 1.95rem"
               : "1.15rem 1rem 0.65rem",
           textAlign: "center",
-          maxWidth: temaId === "oceano_plata" || temaId === "velvet_crema" ? "54rem" : "48rem",
+          maxWidth: temaId === "oceano_plata" || temaId === "velvet_crema" || temaId === "perla_seda" ? "54rem" : "48rem",
           margin:
-            temaId === "oceano_plata" || temaId === "velvet_crema"
+            temaId === "oceano_plata" || temaId === "velvet_crema" || temaId === "perla_seda"
               ? "0.85rem auto 1.15rem"
               : "0 auto",
           background:
@@ -1031,19 +1033,25 @@ export function LuxuryRestaurantMenu({
               ? "linear-gradient(165deg, rgba(0, 53, 106, 0.85) 0%, rgba(5, 24, 46, 0.94) 65%, rgba(8, 38, 72, 0.9) 100%)"
               : temaId === "velvet_crema"
               ? "linear-gradient(165deg, #FFFFFF 0%, #FFF4F7 58%, #FFE8EE 100%)"
+              : temaId === "perla_seda"
+              ? "linear-gradient(160deg, rgba(48, 29, 26, 0.92) 0%, rgba(22, 13, 12, 0.97) 55%, rgba(11, 9, 9, 0.98) 100%)"
               : "transparent",
-          borderRadius: temaId === "oceano_plata" || temaId === "velvet_crema" ? "1.5rem" : undefined,
+          borderRadius: temaId === "oceano_plata" || temaId === "velvet_crema" || temaId === "perla_seda" ? "1.5rem" : undefined,
           border:
             temaId === "oceano_plata"
               ? "1px solid rgba(232, 208, 156, 0.42)"
               : temaId === "velvet_crema"
               ? "1px solid rgba(200, 30, 61, 0.22)"
+              : temaId === "perla_seda"
+              ? "1px solid rgba(215, 194, 189, 0.36)"
               : undefined,
           boxShadow:
             temaId === "oceano_plata"
               ? "0 16px 40px rgba(1, 8, 18, 0.65), inset 0 1px 0 rgba(250, 251, 253, 0.25)"
               : temaId === "velvet_crema"
               ? "0 14px 34px rgba(200, 30, 61, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.9)"
+              : temaId === "perla_seda"
+              ? "0 18px 42px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.22)"
               : undefined,
         }}
       >

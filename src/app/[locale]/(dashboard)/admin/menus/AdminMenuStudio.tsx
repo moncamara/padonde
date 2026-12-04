@@ -159,6 +159,8 @@ export function AdminMenuStudio({ locale }: AdminMenuStudioProps) {
                         ? "Alta Mar · Nácar & Arena"
                         : t.id === "velvet_crema"
                         ? "Heladería & Cafetería Boutique"
+                        : t.id === "perla_seda"
+                        ? "Seda Malva · Cacao & Perla"
                         : "Fondo Oscuro Luxury"}
                     </span>
                   </div>
@@ -187,6 +189,8 @@ export function AdminMenuStudio({ locale }: AdminMenuStudioProps) {
                         ? "#3286AA"
                         : t.id === "velvet_crema"
                         ? "#C81E3D"
+                        : t.id === "perla_seda"
+                        ? "#AA7B74"
                         : t.id === "caribe"
                         ? "#38BDF8"
                         : "#34D399",
