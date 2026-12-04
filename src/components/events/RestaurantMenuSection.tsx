@@ -17,7 +17,7 @@ interface RestaurantMenuSectionProps {
   locale?: string;
   whatsappNumber?: string;
   luxuryMenuUrl?: string | null;
-  menuTema?: "fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | "perla_seda" | null;
+  menuTema?: "fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | "perla_seda" | "origen_mural" | null;
 }
 
 const THEME_STYLES = {
@@ -111,6 +111,19 @@ const THEME_STYLES = {
     subtitleColor: "text-[#D7C2BD]",
     btnBg: "from-[#FFFFFF] via-[#EADBD7] to-[#C4938B] text-[#160D0C]",
     btnIcon: "🦪",
+  },
+  origen_mural: {
+    emoji: "☕",
+    badge: "☕ Origen & Mural",
+    titleEs: "Carta Digital Origen & Mural",
+    titleEn: "Specialty Coffee & Art Menu",
+    cardBg: "from-[#2A170D] via-[#1C0F08] to-[#120A06] border-[#E5A93B]/45 hover:border-[#F5CA69] hover:shadow-lg hover:shadow-[#E5A93B]/20",
+    iconBg: "from-[#F8D882] via-[#E5A93B] to-[#C9821E] text-[#160B05]",
+    titleColor: "text-[#FFF9F0] group-hover:text-[#F5CA69]",
+    badgeClass: "bg-[#1F4470]/35 text-[#F5CA69] border-[#E5A93B]/45",
+    subtitleColor: "text-[#EFE0CA]",
+    btnBg: "from-[#F8D882] via-[#E5A93B] to-[#C9821E] text-[#160B05]",
+    btnIcon: "☕",
   },
 };
 

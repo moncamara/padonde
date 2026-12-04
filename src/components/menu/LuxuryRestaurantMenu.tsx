@@ -1021,11 +1021,13 @@ export function LuxuryRestaurantMenu({
               ? "1.9rem 1.25rem 1.75rem"
               : temaId === "perla_seda"
               ? "1.85rem 1.25rem 1.95rem"
+              : temaId === "origen_mural"
+              ? "1.85rem 1.25rem 1.95rem"
               : "1.15rem 1rem 0.65rem",
           textAlign: "center",
-          maxWidth: temaId === "oceano_plata" || temaId === "velvet_crema" || temaId === "perla_seda" ? "54rem" : "48rem",
+          maxWidth: temaId === "oceano_plata" || temaId === "velvet_crema" || temaId === "perla_seda" || temaId === "origen_mural" ? "54rem" : "48rem",
           margin:
-            temaId === "oceano_plata" || temaId === "velvet_crema" || temaId === "perla_seda"
+            temaId === "oceano_plata" || temaId === "velvet_crema" || temaId === "perla_seda" || temaId === "origen_mural"
               ? "0.85rem auto 1.15rem"
               : "0 auto",
           background:
@@ -1035,8 +1037,10 @@ export function LuxuryRestaurantMenu({
               ? "linear-gradient(165deg, #FFFFFF 0%, #FFF4F7 58%, #FFE8EE 100%)"
               : temaId === "perla_seda"
               ? "linear-gradient(160deg, rgba(48, 29, 26, 0.92) 0%, rgba(22, 13, 12, 0.97) 55%, rgba(11, 9, 9, 0.98) 100%)"
+              : temaId === "origen_mural"
+              ? "linear-gradient(160deg, rgba(42, 23, 13, 0.94) 0%, rgba(22, 12, 7, 0.97) 58%, rgba(18, 10, 6, 0.99) 100%)"
               : "transparent",
-          borderRadius: temaId === "oceano_plata" || temaId === "velvet_crema" || temaId === "perla_seda" ? "1.5rem" : undefined,
+          borderRadius: temaId === "oceano_plata" || temaId === "velvet_crema" || temaId === "perla_seda" || temaId === "origen_mural" ? "1.5rem" : undefined,
           border:
             temaId === "oceano_plata"
               ? "1px solid rgba(232, 208, 156, 0.42)"
@@ -1044,6 +1048,8 @@ export function LuxuryRestaurantMenu({
               ? "1px solid rgba(200, 30, 61, 0.22)"
               : temaId === "perla_seda"
               ? "1px solid rgba(215, 194, 189, 0.36)"
+              : temaId === "origen_mural"
+              ? "1px solid rgba(229, 169, 59, 0.38)"
               : undefined,
           boxShadow:
             temaId === "oceano_plata"
@@ -1052,6 +1058,8 @@ export function LuxuryRestaurantMenu({
               ? "0 14px 34px rgba(200, 30, 61, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.9)"
               : temaId === "perla_seda"
               ? "0 18px 42px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.22)"
+              : temaId === "origen_mural"
+              ? "0 18px 42px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(245, 202, 105, 0.26)"
               : undefined,
         }}
       >

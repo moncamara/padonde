@@ -161,6 +161,8 @@ export function AdminMenuStudio({ locale }: AdminMenuStudioProps) {
                         ? "Heladería & Cafetería Boutique"
                         : t.id === "perla_seda"
                         ? "Seda Malva · Cacao & Perla"
+                        : t.id === "origen_mural"
+                        ? "Espresso · Oro Ocre & Índigo"
                         : "Fondo Oscuro Luxury"}
                     </span>
                   </div>
@@ -191,6 +193,8 @@ export function AdminMenuStudio({ locale }: AdminMenuStudioProps) {
                         ? "#C81E3D"
                         : t.id === "perla_seda"
                         ? "#AA7B74"
+                        : t.id === "origen_mural"
+                        ? "#E5A93B"
                         : t.id === "caribe"
                         ? "#38BDF8"
                         : "#34D399",

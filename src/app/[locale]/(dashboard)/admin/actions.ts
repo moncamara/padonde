@@ -70,7 +70,7 @@ export interface AdminPublishInput {
   menuFotos?: string[];
   googleReviewUrl?: string;
   menuInteractivo?: boolean;
-  menuTema?: "fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | "perla_seda";
+  menuTema?: "fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | "perla_seda" | "origen_mural";
   menuData?: any;
   pedidosConfig?: import("@/lib/types").PedidosMenuConfig;
   tarifarioId?: string | null;
@@ -1022,7 +1022,7 @@ export interface EditarEventoAdminInput {
   menuFotos?: string[] | null;
   menuUrl?: string | null;
   menuInteractivo?: boolean;
-  menuTema?: "fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | "perla_seda";
+  menuTema?: "fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | "perla_seda" | "origen_mural";
   menuData?: any;
   pedidosConfig?: import("@/lib/types").PedidosMenuConfig;
   tarifarioId?: string | null;
@@ -4230,7 +4230,7 @@ export async function obtenerMetricasGA4ConfigAction() {
  */
 export async function asignarTemaMenuAction(params: {
   eventoId?: string;
-  tema: "fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | "perla_seda";
+  tema: "fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | "perla_seda" | "origen_mural";
 }) {
   try {
     const supabase = await createClient();

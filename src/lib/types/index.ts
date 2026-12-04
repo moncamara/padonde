@@ -167,7 +167,7 @@ export type HospedajeMetadata = {
   menu_fotos?: string[];      // Fotos de las páginas de la carta
   google_review_url?: string; // Enlace directo para calificar en Google
   menu_interactivo?: boolean; // Carta digital interactiva multilingüe
-  menu_tema?: "fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | "perla_seda"; // Tema visual de autor para la carta
+  menu_tema?: "fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | "perla_seda" | "origen_mural"; // Tema visual de autor para la carta
   menu_data?: any;            // Estructura JSON de la carta digital (categorías, platos, precios y traducciones)
   pedidos_config?: PedidosMenuConfig; // Configuración opcional de Pedido & Pago Directo en la carta digital
   link_pago_tarjeta?: string; // Link opcional de pago con tarjeta (Bold / Wompi / Mercado Pago)

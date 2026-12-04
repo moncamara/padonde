@@ -319,6 +319,53 @@ body.luxury-menu-active {
   border-color: rgba(215, 194, 189, 0.56);
 }
 
+/* ─── ☕ TEMA ORIGEN & MURAL (Espresso Tostado · Oro Ocre · Índigo · Heliconia) ─── */
+.theme-origen_mural {
+  --lx-bg: #120A06;
+  --lx-text: #FAF3E8;
+  --lx-text-muted: rgba(250, 243, 232, 0.72);
+  --lx-text-soft: #EFE0CA;
+  --lx-heading: #F5CA69;
+  --lx-dish-title: #FFF9F0;
+  --lx-accent: #E5A93B;
+  --lx-accent-muted: #4E84B8;
+  --lx-border: rgba(229, 169, 59, 0.28);
+  --lx-border-strong: rgba(245, 202, 105, 0.62);
+  --lx-font-title: var(--font-playfair), Georgia, serif;
+  --lx-card-from: rgba(38, 21, 12, 0.92);
+  --lx-card-to: rgba(18, 10, 6, 0.97);
+  --lx-card-shadow: 0 10px 28px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(245, 202, 105, 0.22);
+  --lx-card-hover-shadow: 0 14px 36px rgba(229, 169, 59, 0.24), inset 0 1px 0 rgba(245, 202, 105, 0.42);
+  --lx-image-bg: #1B0F08;
+  --lx-surface: rgba(30, 16, 9, 0.92);
+  --lx-input-bg: rgba(14, 8, 5, 0.8);
+  --lx-input-text: #FAF3E8;
+  --lx-nav-bg: rgba(18, 10, 6, 0.95);
+  --lx-title-gradient: linear-gradient(180deg, #FFF9F0 0%, #F5CA69 48%, #D99B26 100%);
+  --lx-price-gradient: linear-gradient(180deg, #FFF9F0 0%, #F5CA69 58%, #D99B26 100%);
+  --lx-btn-gradient: linear-gradient(135deg, #F8D882 0%, #E5A93B 52%, #C9821E 100%);
+  --lx-btn-text: #160B05;
+  --lx-btn-shadow: 0 6px 22px rgba(229, 169, 59, 0.36);
+  --lx-secondary-bg: rgba(31, 68, 112, 0.28);
+  --lx-secondary-border: rgba(96, 150, 204, 0.48);
+  --lx-secondary-text: #DCEAF8;
+  --lx-pill-bg: rgba(36, 20, 11, 0.9);
+  --lx-pill-text: #EFE0CA;
+  --lx-pill-active-gradient: linear-gradient(135deg, #F8D882 0%, #E5A93B 52%, #C9821E 100%);
+  --lx-pill-active-text: #160B05;
+  --lx-chip-bg: rgba(24, 13, 7, 0.85);
+  --lx-chip-text: #EFE0CA;
+  --lx-chip-active-bg: #E5A93B;
+  --lx-chip-active-text: #160B05;
+  --lx-badge-bg: linear-gradient(135deg, rgba(31, 68, 112, 0.34) 0%, rgba(38, 21, 12, 0.94) 100%);
+  --lx-badge-border: rgba(229, 169, 59, 0.5);
+  --lx-badge-text: #F5CA69;
+}
+
+.theme-origen_mural .luxury-dish-card:hover {
+  border-color: rgba(245, 202, 105, 0.62);
+}
+
 /* ─── CONTENEDOR PRINCIPAL ─── */
 .luxury-menu-wrapper {
   background-color: var(--lx-bg) !important;
