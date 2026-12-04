@@ -151,6 +151,7 @@ export interface PedidosMenuConfig {
   permitirPagoAlFinal?: boolean;
   permitirPagoAnticipado?: boolean;
   permitirPagoEfectivo?: boolean;
+  pinCaja?: string;
 }
 
 export type HospedajeMetadata = {

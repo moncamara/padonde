@@ -651,6 +651,8 @@ export function EventUpsertForm({
       ? Boolean(initialPedidos.permitirPagoEfectivo)
       : true
   );
+  const [pinCaja, setPinCaja] = useState<string>(initialPedidos?.pinCaja || "");
+  const [copiadoEnlaceCaja, setCopiadoEnlaceCaja] = useState<boolean>(false);
 
   const [tarifarioId, setTarifarioId] = useState<string>(() => {
     return (
@@ -1351,6 +1353,7 @@ export function EventUpsertForm({
         permitirPagoAlFinal,
         permitirPagoAnticipado,
         permitirPagoEfectivo,
+        pinCaja: pinCaja.replace(/\D/g, "").slice(0, 6) || undefined,
       };
 
       if (mode === "crear") {
@@ -2872,6 +2875,53 @@ export function EventUpsertForm({
                               <span>💵 Permitir pago en efectivo</span>
                             </label>
                           </div>
+                        </div>
+
+                        {/* PIN de Caja y Enlace Directo al Panel Privado de Caja */}
+                        <div className="pt-2 border-t border-stone-light/60 space-y-2">
+                          <div className="flex flex-col sm:flex-row sm:items-end gap-2.5">
+                            <div className="flex-1 space-y-1">
+                              <label className="text-[11px] font-bold text-forest block">
+                                🔐 PIN de Caja (4 a 6 dígitos para el dueño/cajero)
+                              </label>
+                              <input
+                                type="text"
+                                inputMode="numeric"
+                                maxLength={6}
+                                value={pinCaja}
+                                onChange={(e) => setPinCaja(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                                placeholder="Ej. 4829"
+                                className="w-full sm:max-w-[180px] p-2 text-xs bg-stone-50 rounded-xl border border-stone-light/80 text-forest font-mono tracking-widest outline-none focus:ring-1 focus:ring-forest"
+                              />
+                            </div>
+
+                            {initialEvento?.id && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const segmento = initialEvento.slug || initialEvento.id;
+                                  const origin =
+                                    typeof window !== "undefined"
+                                      ? window.location.origin
+                                      : "https://padonde.lat";
+                                  const cajaUrl = `${origin}/es/${zonaSlug}/${segmento}/caja`;
+                                  try {
+                                    await navigator.clipboard.writeText(cajaUrl);
+                                    setCopiadoEnlaceCaja(true);
+                                    setTimeout(() => setCopiadoEnlaceCaja(false), 2200);
+                                  } catch {
+                                    // Silencioso
+                                  }
+                                }}
+                                className="px-3 py-2 rounded-xl border border-forest/30 bg-forest/5 hover:bg-forest/10 text-forest text-[11px] font-semibold cursor-pointer transition-colors shrink-0"
+                              >
+                                {copiadoEnlaceCaja ? "✅ Enlace de Caja copiado" : "📋 Copiar enlace de Caja"}
+                              </button>
+                            )}
+                          </div>
+                          <p className="text-[10px] text-stone">
+                            Con este PIN el restaurante entra a su panel privado de caja y cierre diario sin necesidad de crear usuario ni contraseña.
+                          </p>
                         </div>
                       </div>
                     )}

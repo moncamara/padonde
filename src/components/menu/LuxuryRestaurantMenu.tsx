@@ -14,6 +14,7 @@ import { TEMAS_MENU, LISTA_TEMAS, type TemaMenuId } from "./menuThemes";
 import { normalizarTextoBusqueda } from "@/lib/utils/text";
 import { trackWhatsAppClick } from "@/lib/analytics";
 import { generarCodigoRefPaDonde } from "@/lib/whatsappHospedaje";
+import { esUuidValido } from "@/lib/utils/text";
 import "./luxury-menu.css";
 
 interface LuxuryRestaurantMenuProps {
@@ -3606,6 +3607,33 @@ export function LuxuryRestaurantMenu({
                       codigoRef,
                     },
                   });
+                  // Registro silencioso y no bloqueante en caja (solo si habilitarPedidos === true y eventoId es UUID válido)
+                  const targetEventoId = eventoId || menu.id;
+                  if (habilitarPedidos && esUuidValido(targetEventoId)) {
+                    try {
+                      fetch("/api/caja/pedidos", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        keepalive: true,
+                        body: JSON.stringify({
+                          eventoId: targetEventoId,
+                          ubicacion: ubicacionLimpia,
+                          items: itemsCarrito.map((entry) => ({
+                            nombre: getNombrePlato(entry.item, "es"),
+                            variante: entry.variante || null,
+                            cantidad: entry.cantidad,
+                            precio_cop: entry.precio,
+                          })),
+                          subtotal_cop: Math.round(totalCop),
+                          propina_cop: Math.round(propinaCop),
+                          total_cop: Math.round(totalFinalCop),
+                          metodo_pago: metodoPago,
+                        }),
+                      }).catch(() => {});
+                    } catch {
+                      // No bloquear apertura de WhatsApp
+                    }
+                  }
                   const urlWa = `https://wa.me/${telefono}?text=${encodeURIComponent(
                     partes.join("\n")
                   )}`;

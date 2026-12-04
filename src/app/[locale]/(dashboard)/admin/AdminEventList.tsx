@@ -30,6 +30,7 @@ import { calcularTiempoAlAireEvento } from "@/lib/constants/vistasAnalyticsHisto
 
 export interface EventoAdminItem {
   id: string;
+  slug?: string | null;
   titulo: string;
   tipo: string;
   categorias?: string[] | null;
