@@ -3,6 +3,7 @@ import { getPublicSupabaseClient } from "@/lib/supabase/public";
 import { getMockEventos } from "@/lib/mock/eventos";
 import { MOCK_SERVICIOS_ESENCIALES } from "@/lib/mock/serviciosEsenciales";
 import { getZona } from "@/constants";
+import { esUuidValido } from "@/lib/utils/text";
 import type { EventoConNegocio, ZonaSlug, ServicioEsencial } from "@/lib/types";
 
 const COLUMNAS_BASE = `
@@ -35,6 +36,7 @@ const COLUMNAS_BASE = `
 
 const COLUMNAS_CON_TRADUCCIONES = `
   id,
+  slug,
   negocio_id,
   zona_id,
   titulo,
@@ -64,6 +66,7 @@ const COLUMNAS_CON_TRADUCCIONES = `
 
 const COLUMNAS_CON_REPUTACION_Y_TRADUCCIONES = `
   id,
+  slug,
   negocio_id,
   zona_id,
   titulo,
@@ -222,39 +225,41 @@ export async function getEventosByZona(
  * Si no está en Supabase, busca en el mock como fallback.
  */
 export async function getEventoById(
-  id: string,
+  idOrSlug: string,
   opciones: OpcionesLectura = {}
 ): Promise<EventoConNegocio | null> {
   try {
     const supabase = await getClienteLectura(opciones.preview);
+    const filtroColumna = esUuidValido(idOrSlug) ? "id" : "slug";
+    const filtroValor = idOrSlug.trim();
 
     let eventoData: any = null;
     let queryInicial = supabase
       .from("eventos")
       .select(COLUMNAS_CON_REPUTACION_Y_TRADUCCIONES)
-      .eq("id", id);
+      .eq(filtroColumna, filtroValor);
     if (!opciones.preview) queryInicial = queryInicial.eq("activo", true);
     const resInicial = await queryInicial.single();
 
     let error = resInicial.error;
     eventoData = resInicial.data;
 
-    // Fallback retrocompatible por si las nuevas columnas de reputación aún no existen en 'negocios'
+    // Fallback retrocompatible por si las nuevas columnas de reputación/slug aún no existen
     if (error && error.code === "42703") {
       let queryTrad = supabase
         .from("eventos")
         .select(COLUMNAS_CON_TRADUCCIONES)
-        .eq("id", id);
+        .eq(filtroColumna, filtroValor);
       if (!opciones.preview) queryTrad = queryTrad.eq("activo", true);
       const fallbackTraducciones = await queryTrad.single();
       eventoData = fallbackTraducciones.data;
       error = fallbackTraducciones.error;
 
-      if (error && error.code === "42703") {
+      if (error && error.code === "42703" && filtroColumna === "id") {
         let queryBase = supabase
           .from("eventos")
           .select(COLUMNAS_BASE)
-          .eq("id", id);
+          .eq("id", filtroValor);
         if (!opciones.preview) queryBase = queryBase.eq("activo", true);
         const fallbackBase = await queryBase.single();
         eventoData = fallbackBase.data;
@@ -265,14 +270,14 @@ export async function getEventoById(
     if (error || !eventoData) {
       // Buscar en mock como fallback
       const mockEventos = getMockEventos();
-      return mockEventos.find((e) => e.id === id) || null;
+      return mockEventos.find((e) => e.id === filtroValor || e.slug === filtroValor) || null;
     }
 
     return eventoData as unknown as EventoConNegocio;
   } catch (err) {
     console.error("Excepción en getEventoById:", err);
     const mockEventos = getMockEventos();
-    return mockEventos.find((e) => e.id === id) || null;
+    return mockEventos.find((e) => e.id === idOrSlug || e.slug === idOrSlug) || null;
   }
 }
 

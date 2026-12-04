@@ -64,7 +64,7 @@ export function ModalFichaJsonAliado({
         activo: ev.activo,
         imagenUrl: ev.imagen_url ?? null,
         videoUrl: ev.video_url ?? null,
-        urlPublica: `https://padonde.lat/${locale}/${zonaSlug}/${ev.id}`,
+        urlPublica: `https://padonde.lat/${locale}/${zonaSlug}/${ev.slug || ev.id}`,
         metadataHospedaje: ev.metadata_hospedaje ?? null,
       };
     });

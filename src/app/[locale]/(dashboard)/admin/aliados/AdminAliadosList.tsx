@@ -33,6 +33,7 @@ import type { PlanNegocio, FilaCobroCalculada } from "@/lib/types";
 
 export interface EventoAliadoItem {
   id: string;
+  slug?: string | null;
   titulo: string;
   tipo: string;
   categorias?: string[] | null;
@@ -1965,12 +1966,13 @@ export function AdminAliadosList({
             .toLowerCase()
             .replace(/[^a-z0-9]+/g, "-")
             .replace(/^-+|-+$/g, "") || "aliado";
-        const evId =
-          eventoIdParaQr ||
-          aliadoParaQr.eventos?.find((e) => e.activo)?.id ||
-          aliadoParaQr.eventos?.[0]?.id ||
-          "";
-        const urlQr = `https://padonde.lat/es/${zSlug}/${evId}?utm_source=recepcion&utm_medium=qr_${slugNegocio}`;
+        const evSel =
+          aliadoParaQr.eventos?.find((e) => e.id === eventoIdParaQr) ||
+          aliadoParaQr.eventos?.find((e) => e.activo) ||
+          aliadoParaQr.eventos?.[0];
+        const evId = evSel?.id || "";
+        const evSegmento = evSel?.slug || evId;
+        const urlQr = `https://padonde.lat/es/${zSlug}/${evSegmento}?utm_source=recepcion&utm_medium=qr_${slugNegocio}`;
         const evs = aliadoParaQr.eventos || [];
 
         return (

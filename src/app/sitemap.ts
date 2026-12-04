@@ -66,10 +66,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // 3. Fichas individuales públicas (hospedajes, comercios y eventos vigentes)
   try {
     const supabase = getPublicSupabaseClient();
-    const { data: eventos, error } = await supabase
+    let { data: eventos, error } = await supabase
       .from("eventos")
       .select(`
         id,
+        slug,
         tipo,
         fecha_inicio,
         fecha_fin,
@@ -86,6 +87,31 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         negocio:negocios (activo)
       `)
       .eq("activo", true);
+
+    if (error && error.code === "42703") {
+      const fallback = await supabase
+        .from("eventos")
+        .select(`
+          id,
+          tipo,
+          fecha_inicio,
+          fecha_fin,
+          descripcion,
+          metadata_hospedaje,
+          dias_recurrentes,
+          es_recurrente,
+          fecha_limite_vigencia,
+          created_at,
+          updated_at,
+          activo,
+          zona_id,
+          zonas (slug, activa),
+          negocio:negocios (activo)
+        `)
+        .eq("activo", true);
+      eventos = fallback.data as any;
+      error = fallback.error;
+    }
 
     const eventosAProcesar =
       !error && eventos && eventos.length > 0
@@ -119,15 +145,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         ? new Date(ev.created_at)
         : now;
 
+      const rutaSegmento = ev.slug || ev.id;
       for (const locale of routing.locales) {
         entries.push({
-          url: `${baseUrl}/${locale}/${zonaSlug}/${ev.id}`,
+          url: `${baseUrl}/${locale}/${zonaSlug}/${rutaSegmento}`,
           lastModified: lastModifiedDate,
           changeFrequency: "daily",
           priority: 0.8,
           alternates: {
             languages: Object.fromEntries(
-              routing.locales.map((l) => [l, `${baseUrl}/${l}/${zonaSlug}/${ev.id}`])
+              routing.locales.map((l) => [l, `${baseUrl}/${l}/${zonaSlug}/${rutaSegmento}`])
             ),
           },
         });

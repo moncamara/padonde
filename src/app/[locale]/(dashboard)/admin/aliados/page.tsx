@@ -67,6 +67,7 @@ export default async function AdminAliadosPage({
       created_at,
       eventos (
         id,
+        slug,
         titulo,
         tipo,
         categorias,

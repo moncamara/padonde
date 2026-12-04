@@ -100,7 +100,7 @@ export function EventCard({ evento: rawEvento, zona, priority = false }: EventCa
     >
       {/* 1. Enlace global clickeable que cubre toda la tarjeta */}
       <Link
-        href={`/${zona}/${evento.id}`}
+        href={`/${zona}/${evento.slug || evento.id}`}
         draggable={false}
         onClick={() => {
           if (typeof window !== "undefined") {
@@ -301,7 +301,7 @@ export function EventCard({ evento: rawEvento, zona, priority = false }: EventCa
           {/* Botón Ver más hacia la ficha completa */}
           <div className="flex items-center z-20">
             <Link
-              href={`/${zona}/${evento.id}`}
+              href={`/${zona}/${evento.slug || evento.id}`}
               onClick={(e) => {
                 e.stopPropagation();
                 if (typeof window !== "undefined") {

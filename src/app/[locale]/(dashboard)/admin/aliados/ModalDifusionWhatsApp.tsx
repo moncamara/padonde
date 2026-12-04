@@ -276,7 +276,7 @@ Para mantener tu vitrina con visibilidad destacada y continuar recibiendo turist
     const slug = aliado.zonaSlug || "minca";
     const ev = aliado.eventos?.find((e) => e.activo) || aliado.eventos?.[0];
     const enlace = ev
-      ? `https://padonde.lat/es/${slug}/${ev.id}`
+      ? `https://padonde.lat/es/${slug}/${ev.slug || ev.id}`
       : `https://padonde.lat/es/${slug}`;
 
     const wpVisual = formatVisualPhone(aliado.whatsapp);

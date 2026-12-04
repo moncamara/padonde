@@ -306,7 +306,7 @@ export function ModalEventosAliado({
 
                       {/* Enlace directo para ver en la web */}
                       <a
-                        href={`/es/${aliado.zonaSlug || "minca"}/${ev.id}`}
+                        href={`/es/${aliado.zonaSlug || "minca"}/${ev.slug || ev.id}`}
                         target="_blank"
                         rel="noreferrer"
                         className="w-7 h-7 rounded-xl bg-white/80 border border-stone-light hover:bg-white text-stone hover:text-forest flex items-center justify-center text-xs transition-colors"

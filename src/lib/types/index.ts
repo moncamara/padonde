@@ -60,6 +60,7 @@ export type Negocio = {
 
 export type Evento = {
   id: string;
+  slug?: string | null;
   negocio_id: string;
   zona_id: string;
   titulo: string;

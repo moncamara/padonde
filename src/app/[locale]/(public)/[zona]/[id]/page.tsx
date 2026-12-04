@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { notFound, redirect } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/routing";
 import { getEventoById } from "@/lib/supabase/queries";
@@ -16,6 +16,7 @@ import {
   getFechaYMDColombia,
   extraerGoogleReviewUrl,
 } from "@/lib/utils";
+import { esUuidValido } from "@/lib/utils/text";
 
 import { getEventoTraducido, getEventoTraducidoAsync } from "@/lib/translations/eventosTraducciones";
 import { Button } from "@/components/ui/Button";
@@ -49,11 +50,20 @@ export async function generateStaticParams() {
   try {
     const { getPublicSupabaseClient } = await import("@/lib/supabase/public");
     const supabase = getPublicSupabaseClient();
-    const { data: eventos } = await supabase
+    let { data: eventos, error } = await supabase
       .from("eventos")
-      .select("id, zona_id, zonas(slug)")
+      .select("id, slug, zona_id, zonas(slug)")
       .eq("activo", true)
       .limit(60);
+
+    if (error && error.code === "42703") {
+      const fallback = await supabase
+        .from("eventos")
+        .select("id, zona_id, zonas(slug)")
+        .eq("activo", true)
+        .limit(60);
+      eventos = fallback.data as any;
+    }
 
     if (!eventos || eventos.length === 0) return [];
 
@@ -79,7 +89,7 @@ export async function generateStaticParams() {
             : "minca");
         return {
           zona: slug,
-          id: ev.id,
+          id: ev.slug || ev.id,
         };
       });
   } catch {
@@ -98,7 +108,8 @@ export async function generateMetadata({ params }: EventoDetailPageProps): Promi
   const descripcionLimpia = limpiarDescripcionRecurrencia(evento.descripcion) ||
     `${evento.titulo} en ${evento.negocio.nombre}, ${nombreZona}. Consulta horarios y reserva directa por WhatsApp.`;
 
-  const canonicalUrl = `https://padonde.lat/${locale}/${zonaSlug}/${id}`;
+  const rutaSegmento = rawEvento.slug || rawEvento.id;
+  const canonicalUrl = `https://padonde.lat/${locale}/${zonaSlug}/${rutaSegmento}`;
   const title = `${evento.titulo} — ${evento.negocio.nombre} (${nombreZona})`;
 
   const absoluteImageUrl = evento.imagen_url
@@ -114,10 +125,10 @@ export async function generateMetadata({ params }: EventoDetailPageProps): Promi
     alternates: {
       canonical: canonicalUrl,
       languages: {
-        es: `https://padonde.lat/es/${zonaSlug}/${id}`,
-        en: `https://padonde.lat/en/${zonaSlug}/${id}`,
-        fr: `https://padonde.lat/fr/${zonaSlug}/${id}`,
-        de: `https://padonde.lat/de/${zonaSlug}/${id}`,
+        es: `https://padonde.lat/es/${zonaSlug}/${rutaSegmento}`,
+        en: `https://padonde.lat/en/${zonaSlug}/${rutaSegmento}`,
+        fr: `https://padonde.lat/fr/${zonaSlug}/${rutaSegmento}`,
+        de: `https://padonde.lat/de/${zonaSlug}/${rutaSegmento}`,
       },
     },
     openGraph: {
@@ -185,10 +196,11 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
 
     let negocioIdDestino = rawEvento?.negocio_id || null;
     if (!negocioIdDestino) {
+      const filtroCol = esUuidValido(id) ? "id" : "slug";
       const { data: evInactivo } = await publicSb
         .from("eventos")
         .select("id, negocio_id")
-        .eq("id", id)
+        .eq(filtroCol, id)
         .maybeSingle();
       negocioIdDestino = evInactivo?.negocio_id || null;
       if (!evInactivo) notFound();
@@ -197,11 +209,11 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
     if (negocioIdDestino) {
       const { data: candidatos } = await publicSb
         .from("eventos")
-        .select("id, tipo, fecha_inicio, fecha_fin, descripcion, metadata_hospedaje, destacado, activo")
+        .select("id, slug, tipo, fecha_inicio, fecha_fin, descripcion, metadata_hospedaje, destacado, activo")
         .eq("negocio_id", negocioIdDestino)
         .eq("activo", true);
 
-      const vigentes = (candidatos || []).filter((c: any) => c.id !== id && esEventoVigenteHoy(c));
+      const vigentes = (candidatos || []).filter((c: any) => c.id !== rawEvento?.id && c.id !== id && esEventoVigenteHoy(c));
       if (vigentes.length > 0) {
         vigentes.sort((a: any, b: any) => {
           const recA = Boolean(a.metadata_hospedaje?.horario?.es_recurrente || extraerRecurrencia(a.descripcion || "") || a.tipo === "hospedaje");
@@ -210,7 +222,7 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
           if (Boolean(a.destacado) !== Boolean(b.destacado)) return a.destacado ? -1 : 1;
           return new Date(a.fecha_inicio || 0).getTime() - new Date(b.fecha_inicio || 0).getTime();
         });
-        redirect(`/${locale}/${zonaSlug}/${vigentes[0].id}`);
+        redirect(`/${locale}/${zonaSlug}/${vigentes[0].slug || vigentes[0].id}`);
       }
       redirect(`/${locale}/${zonaSlug}`);
     }
@@ -219,6 +231,11 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
   }
 
   if (!rawEvento) notFound();
+
+  // Redirección permanente 301/308 si se accede por UUID antiguo y el registro ya tiene slug SEO
+  if (!preview && rawEvento.slug && id !== rawEvento.slug) {
+    permanentRedirect(`/${locale}/${zonaSlug}/${rawEvento.slug}`);
+  }
 
   const evento = await getEventoTraducidoAsync(rawEvento, locale);
 
@@ -308,6 +325,8 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
 
   let structuredData: Record<string, any>;
 
+  const rutaSegmento = evento.slug || evento.id;
+
   if (isHospedaje) {
     structuredData = {
       "@context": "https://schema.org",
@@ -315,7 +334,7 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
       name: evento.negocio?.nombre || evento.titulo,
       description: descripcionLimpia,
       image: evento.imagen_url ? [evento.imagen_url] : [],
-      url: `https://padonde.lat/${locale}/${zonaSlug}/${evento.id}`,
+      url: `https://padonde.lat/${locale}/${zonaSlug}/${rutaSegmento}`,
       telephone: `+${evento.negocio.whatsapp.replace(/\D/g, "")}`,
       priceRange: priceRangeLodging,
       address: {
@@ -356,7 +375,7 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
       name: evento.negocio.nombre,
       description: descripcionLimpia,
       image: evento.imagen_url ? [evento.imagen_url] : [],
-      url: `https://padonde.lat/${locale}/${zonaSlug}/${evento.id}`,
+      url: `https://padonde.lat/${locale}/${zonaSlug}/${rutaSegmento}`,
       telephone: `+${evento.negocio.whatsapp.replace(/\D/g, "")}`,
       address: {
         "@type": "PostalAddress",
@@ -366,7 +385,7 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
       },
       priceRange: evento.precio ? `${evento.precio} COP` : "$$",
       ...(evento.metadata_hospedaje?.menu_url || (evento.metadata_hospedaje?.menu_fotos && evento.metadata_hospedaje.menu_fotos.length > 0)
-        ? { hasMenu: evento.metadata_hospedaje?.menu_url || `https://padonde.lat/${locale}/${zonaSlug}/${evento.id}` }
+        ? { hasMenu: evento.metadata_hospedaje?.menu_url || `https://padonde.lat/${locale}/${zonaSlug}/${rutaSegmento}` }
         : {}),
       ...(googleReputacion?.rating
         ? {
@@ -426,7 +445,7 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
         "@type": "Offer",
         price: evento.precio ?? 0,
         priceCurrency: evento.precio_moneda || "COP",
-        url: `https://padonde.lat/${locale}/${zonaSlug}/${evento.id}`,
+        url: `https://padonde.lat/${locale}/${zonaSlug}/${rutaSegmento}`,
         availability: "https://schema.org/InStock",
       },
       ...(evento.metadata_hospedaje?.menu_url ? { hasMenu: evento.metadata_hospedaje.menu_url } : {}),
@@ -455,7 +474,7 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
             <ShareButton
               title={evento.titulo}
               text={`${evento.titulo} en ${evento.negocio.nombre} (${zona.nombre}) — PaDónde 🌿`}
-              url={`https://padonde.lat/${locale}/${zonaSlug}/${id}`}
+              url={`https://padonde.lat/${locale}/${zonaSlug}/${rutaSegmento}`}
               zonaNombre={zona.nombre}
               variant="detail"
             />

@@ -20,6 +20,28 @@ import {
   DRAFT_PILOTO_ASTRA_MENDIHUACA,
 } from "@/lib/mock/pilotoMompeBeach";
 import { optimizarUrlFotoHd, extraerYOptimizarUrls } from "@/lib/fotoUtils";
+import { generarSlugUnico } from "@/lib/utils/text";
+
+async function resolverSlugDisponible(
+  supabase: any,
+  titulo: string,
+  excludeId?: string
+): Promise<string | null> {
+  try {
+    const baseSlug = generarSlugUnico(titulo);
+    let query = supabase.from("eventos").select("id").eq("slug", baseSlug);
+    if (excludeId) query = query.neq("id", excludeId);
+    const { data, error } = await query.limit(1);
+    if (error) {
+      if (error.code === "42703") return null;
+      return generarSlugUnico(titulo, excludeId || crypto.randomUUID());
+    }
+    if (!data || data.length === 0) return baseSlug;
+    return generarSlugUnico(titulo, excludeId || crypto.randomUUID());
+  } catch {
+    return generarSlugUnico(titulo, excludeId || crypto.randomUUID());
+  }
+}
 
 export interface AdminPublishInput {
   negocioId?: string;
@@ -246,10 +268,13 @@ export async function adminPublishEventAction(
       : [input.category];
     const categoriaPrincipal = (listaCategorias[0] || input.category) as CategoriaEvento;
 
+    const slugGenerado = await resolverSlugDisponible(supabase, input.eventTitle.trim());
+
     const basePayload: Record<string, any> = {
       negocio_id: negocioId,
       zona_id: zona.id,
       titulo: input.eventTitle.trim(),
+      ...(slugGenerado ? { slug: slugGenerado } : {}),
       descripcion: input.description.trim() || null,
       tipo: categoriaPrincipal,
       categorias: listaCategorias,
@@ -311,17 +336,19 @@ export async function adminPublishEventAction(
     let { data: nuevoEvento, error: evError } = await supabase
       .from("eventos")
       .insert({ ...basePayload, traducciones })
-      .select("id")
+      .select("id, slug")
       .single();
 
-    // Fallback retrocompatible si la columna traducciones aún no existe en Supabase
+    // Fallback retrocompatible si la columna traducciones o slug aún no existen en Supabase
     if (evError && evError.code === "42703") {
+      const payloadSinSlug = { ...basePayload };
+      delete payloadSinSlug.slug;
       const fallbackRes = await supabase
         .from("eventos")
-        .insert(basePayload)
+        .insert(payloadSinSlug)
         .select("id")
         .single();
-      nuevoEvento = fallbackRes.data;
+      nuevoEvento = fallbackRes.data ? { ...fallbackRes.data, slug: null } : null;
       evError = fallbackRes.error;
     }
 
@@ -330,9 +357,13 @@ export async function adminPublishEventAction(
     }
 
     // Revalidar la cartelera de la zona y la nueva ficha en los 4 idiomas + panel admin
+    const rutaPublica = nuevoEvento.slug || nuevoEvento.id;
     for (const loc of ["es", "en", "fr", "de"]) {
       revalidatePath(`/${loc}/${input.zonaSlug}`);
-      revalidatePath(`/${loc}/${input.zonaSlug}/${nuevoEvento.id}`);
+      revalidatePath(`/${loc}/${input.zonaSlug}/${rutaPublica}`);
+      if (rutaPublica !== nuevoEvento.id) {
+        revalidatePath(`/${loc}/${input.zonaSlug}/${nuevoEvento.id}`);
+      }
     }
     revalidatePath(`/[locale]/${input.zonaSlug}`, "page");
     revalidatePath(`/[locale]/admin`, "page");
@@ -1043,13 +1074,19 @@ export async function editarEventoAdminAction(input: EditarEventoAdminInput) {
       updatePayload.video_url = input.videoUrl;
     }
 
-    // Obtener evento actual para preservar y enriquecer metadata_hospedaje y resolver negocio_id / zona_id
+    // Obtener evento actual para preservar y enriquecer metadata_hospedaje y resolver negocio_id / zona_id / slug
     const { data: currentEvent } = await supabase
       .from("eventos")
-      .select("metadata_hospedaje, negocio_id, zona_id")
+      .select("metadata_hospedaje, negocio_id, zona_id, slug")
       .eq("id", input.eventoId)
       .single();
     const currentMeta = (currentEvent?.metadata_hospedaje as Record<string, any>) || {};
+
+    // Inmutabilidad SEO: preservar slug existente aunque se edite el título; generarlo solo si es null
+    if (!currentEvent?.slug) {
+      const slugNuevo = await resolverSlugDisponible(supabase, input.titulo.trim(), input.eventoId);
+      if (slugNuevo) updatePayload.slug = slugNuevo;
+    }
 
     // Resolver zona_id si se proporcionó zonaSlug
     let targetZonaId: string | undefined = currentEvent?.zona_id;
@@ -1451,9 +1488,13 @@ export async function editarEventoAdminAction(input: EditarEventoAdminInput) {
 
     // Revalidar inmediatamente todo el sitio y todas las rutas públicas y de administración
     const zSlug = input.zonaSlug || "minca";
+    const slugRevalidar = currentEvent?.slug || updatePayload.slug;
     for (const loc of ["es", "en", "fr", "de"]) {
       revalidatePath(`/${loc}/${zSlug}`);
       revalidatePath(`/${loc}/${zSlug}/${input.eventoId}`);
+      if (slugRevalidar && slugRevalidar !== input.eventoId) {
+        revalidatePath(`/${loc}/${zSlug}/${slugRevalidar}`);
+      }
       revalidatePath(`/${loc}/${zSlug}/menu-demo`);
     }
     revalidatePath("/[locale]/admin", "page");
@@ -2222,15 +2263,17 @@ export async function guardarHospedajeAction(input: GuardarHospedajeInput) {
     // 4. Insertar o Actualizar el evento tipo 'hospedaje'
     const esEdicionReal = Boolean(input.id && !input.id.startsWith("temp-"));
     let prevMetaDB: Record<string, any> = {};
+    let prevSlugDB: string | null = null;
     if (esEdicionReal && input.id) {
       const { data: prevEv } = await supabase
         .from("eventos")
-        .select("metadata_hospedaje")
+        .select("metadata_hospedaje, slug")
         .eq("id", input.id)
         .maybeSingle();
       if (prevEv?.metadata_hospedaje && typeof prevEv.metadata_hospedaje === "object") {
         prevMetaDB = prevEv.metadata_hospedaje as Record<string, any>;
       }
+      prevSlugDB = prevEv?.slug || null;
     }
 
     const ahoraEdicionIso = new Date().toISOString();
@@ -2280,6 +2323,11 @@ export async function guardarHospedajeAction(input: GuardarHospedajeInput) {
 
     if (!esEdicionReal) {
       datosHospedaje.fecha_inicio = ahoraEdicionIso;
+      const slugNuevo = await resolverSlugDisponible(supabase, input.titulo.trim());
+      if (slugNuevo) datosHospedaje.slug = slugNuevo;
+    } else if (!prevSlugDB && input.id) {
+      const slugNuevo = await resolverSlugDisponible(supabase, input.titulo.trim(), input.id);
+      if (slugNuevo) datosHospedaje.slug = slugNuevo;
     }
 
     if (esEdicionReal) {
@@ -2358,10 +2406,14 @@ export async function guardarHospedajeAction(input: GuardarHospedajeInput) {
     }
 
     // Revalidar rutas administrativas y públicas ISR para reflejar cambios de inmediato en todos los idiomas
+    const slugHospRevalidar = prevSlugDB || datosHospedaje.slug;
     for (const loc of ["es", "en", "fr", "de"]) {
       revalidatePath(`/${loc}/${input.zonaSlug}`);
       if (esEdicionReal && input.id) {
         revalidatePath(`/${loc}/${input.zonaSlug}/${input.id}`);
+      }
+      if (slugHospRevalidar) {
+        revalidatePath(`/${loc}/${input.zonaSlug}/${slugHospRevalidar}`);
       }
     }
     revalidatePath(`/[locale]/admin`, "page");

@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import createMiddleware from "next-intl/middleware";
 import { createServerClient } from "@supabase/ssr";
 import { routing } from "@/i18n/routing";
+import { getPublicSupabaseClient } from "@/lib/supabase/public";
+import { extraerRecurrencia, getFechaYMDColombia, getFechaYMDDesdeISO } from "@/lib/utils";
 
 const handleI18nRouting = createMiddleware(routing);
 
@@ -62,6 +64,76 @@ export default async function middleware(request: NextRequest) {
     const p = url.pathname.replace(/^\/+|\/+$/g, "");
     url.pathname = `/es/${p || "minca"}`;
     return NextResponse.redirect(url, 307);
+  }
+
+  // Preservación de parámetros UTM (?utm_*, ?src=...) cuando un QR físico antiguo apunta a un UUID
+  // Se ejecuta solo si hay query string y el tercer segmento es UUID, manteniendo SSG/ISR intacto en page.tsx
+  if (request.nextUrl.search) {
+    const uuidMatch = request.nextUrl.pathname.match(
+      /^\/(es|en|fr|de)\/([^/]+)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i
+    );
+    if (uuidMatch && uuidMatch[2].toLowerCase() !== "admin") {
+      const [, localeSeg, zonaSeg, uuidSeg] = uuidMatch;
+      try {
+        const publicSb = getPublicSupabaseClient();
+        const hoyYmd = getFechaYMDColombia();
+        const esVigente = (ev: any) => {
+          if (!ev || ev.activo === false) return false;
+          const esRec = Boolean(
+            ev.metadata_hospedaje?.horario?.es_recurrente ||
+              extraerRecurrencia(ev.descripcion || "") ||
+              ev.tipo === "hospedaje"
+          );
+          if (esRec) return true;
+          const fechaRef = ev.fecha_fin
+            ? getFechaYMDDesdeISO(ev.fecha_fin)
+            : ev.fecha_inicio
+            ? getFechaYMDDesdeISO(ev.fecha_inicio)
+            : null;
+          return !fechaRef || fechaRef >= hoyYmd;
+        };
+
+        const { data: ev } = await publicSb
+          .from("eventos")
+          .select("id, slug, activo, tipo, fecha_inicio, fecha_fin, descripcion, metadata_hospedaje, negocio_id")
+          .eq("id", uuidSeg)
+          .maybeSingle();
+
+        if (ev) {
+          if (esVigente(ev)) {
+            if (ev.slug && ev.slug !== uuidSeg) {
+              const targetUrl = request.nextUrl.clone();
+              targetUrl.pathname = `/${localeSeg}/${zonaSeg}/${ev.slug}`;
+              return NextResponse.redirect(targetUrl, 308);
+            }
+          } else if (ev.negocio_id) {
+            const { data: candidatos } = await publicSb
+              .from("eventos")
+              .select("id, slug, tipo, fecha_inicio, fecha_fin, descripcion, metadata_hospedaje, destacado, activo")
+              .eq("negocio_id", ev.negocio_id)
+              .eq("activo", true);
+
+            const vigentes = (candidatos || []).filter((c: any) => c.id !== uuidSeg && esVigente(c));
+            const targetUrl = request.nextUrl.clone();
+            if (vigentes.length > 0) {
+              vigentes.sort((a: any, b: any) => {
+                const recA = Boolean(a.metadata_hospedaje?.horario?.es_recurrente || extraerRecurrencia(a.descripcion || "") || a.tipo === "hospedaje");
+                const recB = Boolean(b.metadata_hospedaje?.horario?.es_recurrente || extraerRecurrencia(b.descripcion || "") || b.tipo === "hospedaje");
+                if (recA !== recB) return recA ? -1 : 1;
+                if (Boolean(a.destacado) !== Boolean(b.destacado)) return a.destacado ? -1 : 1;
+                return new Date(a.fecha_inicio || 0).getTime() - new Date(b.fecha_inicio || 0).getTime();
+              });
+              targetUrl.pathname = `/${localeSeg}/${zonaSeg}/${vigentes[0].slug || vigentes[0].id}`;
+            } else {
+              targetUrl.pathname = `/${localeSeg}/${zonaSeg}`;
+            }
+            return NextResponse.redirect(targetUrl, 308);
+          }
+        }
+      } catch {
+        // Fallback silencioso: continúa hacia page.tsx
+      }
+    }
   }
 
   // 1. Manejar enrutamiento de idiomas
