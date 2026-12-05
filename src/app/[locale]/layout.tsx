@@ -7,6 +7,8 @@ import { routing } from "@/i18n/routing";
 import GoogleAnalytics from "@/components/analytics/GoogleAnalytics";
 import { ServiceWorkerRegister } from "@/components/layout/ServiceWorkerRegister";
 import { OfflineBanner } from "@/components/layout/OfflineBanner";
+import { BrujulaLoader } from "@/components/ui/BrujulaLoader";
+import { InitialLoaderDismiss } from "@/components/ui/InitialLoaderDismiss";
 import "../globals.css";
 
 const playfair = Playfair_Display({
@@ -146,8 +148,10 @@ export default async function LocaleLayout({
         className="min-h-full flex flex-col antialiased bg-cream text-stone-dark"
         style={{ backgroundColor: "#F4F1EA" }}
       >
+        <BrujulaLoader id="padonde-initial-loader" overlay />
         <GoogleAnalytics />
         <NextIntlClientProvider messages={messages}>
+          <InitialLoaderDismiss />
           <ServiceWorkerRegister />
           <OfflineBanner />
           {children}
