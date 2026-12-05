@@ -3534,7 +3534,7 @@ export function LuxuryRestaurantMenu({
 
               {/* Acción de Confirmación: Flujo normal vs Flujo Guiado en 2 Pasos para Tarjeta Online */}
               {(() => {
-                const enviarPedidoWhatsApp = () => {
+                const enviarPedidoWhatsApp = async () => {
                   const ubicacionLimpia = ubicacionPedido.trim();
                   if (!ubicacionLimpia) {
                     alert(t.faltaUbicacion);
@@ -3607,16 +3607,20 @@ export function LuxuryRestaurantMenu({
                       codigoRef,
                     },
                   });
-                  // Registro silencioso y no bloqueante en caja (solo si habilitarPedidos === true y eventoId es UUID válido)
+                  // Registro garantizado en caja antes de saltar a WhatsApp (máximo 1500ms para no frenar al turista)
                   const targetEventoId = eventoId || menu.id;
                   if (habilitarPedidos && esUuidValido(targetEventoId)) {
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 1500);
                     try {
-                      fetch("/api/caja/pedidos", {
+                      await fetch("/api/caja/pedidos", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         keepalive: true,
+                        signal: controller.signal,
                         body: JSON.stringify({
                           eventoId: targetEventoId,
+                          negocioId: (menu as any).negocioId || null,
                           ubicacion: ubicacionLimpia,
                           items: itemsCarrito.map((entry) => ({
                             nombre: getNombrePlato(entry.item, "es"),
@@ -3629,15 +3633,20 @@ export function LuxuryRestaurantMenu({
                           total_cop: Math.round(totalFinalCop),
                           metodo_pago: metodoPago,
                         }),
-                      }).catch(() => {});
+                      });
                     } catch {
-                      // No bloquear apertura de WhatsApp
+                      // Si excede 1.5s o falla la red, liberar igual para abrir WhatsApp
+                    } finally {
+                      clearTimeout(timeoutId);
                     }
                   }
                   const urlWa = `https://wa.me/${telefono}?text=${encodeURIComponent(
                     partes.join("\n")
                   )}`;
-                  window.open(urlWa, "_blank", "noopener,noreferrer");
+                  const win = window.open(urlWa, "_blank", "noopener,noreferrer");
+                  if (!win) {
+                    window.location.href = urlWa;
+                  }
                 };
 
                 if (metodoPago === "tarjeta_online" && linkPagoTarjeta) {

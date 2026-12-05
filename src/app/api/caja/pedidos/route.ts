@@ -19,6 +19,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json().catch(() => ({}));
     const {
       eventoId,
+      negocioId,
       ubicacion,
       items,
       subtotal_cop,
@@ -56,9 +57,14 @@ export async function POST(request: NextRequest) {
     const propina = Math.max(0, Math.round(Number(propina_cop) || 0));
     const total = Math.max(0, Math.round(Number(total_cop) || subtotal + propina));
 
+    const fechaColombia = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Bogota",
+    }).format(new Date());
+
     const { error: insertErr } = await supabase.from("pedidos_restaurante").insert({
       evento_id: ev.id,
-      negocio_id: ev.negocio_id || null,
+      negocio_id: ev.negocio_id || (esUuidValido(negocioId) ? negocioId.trim() : null),
+      fecha_dia: fechaColombia,
       ubicacion: String(ubicacion || "").trim().slice(0, 120),
       items: itemsLimpios,
       subtotal_cop: subtotal,
@@ -69,8 +75,11 @@ export async function POST(request: NextRequest) {
     });
 
     if (insertErr) {
-      console.warn("Aviso al registrar pedido en caja:", insertErr.message);
-      return NextResponse.json({ ok: false }, { status: 200 });
+      console.error("[API Caja Pedidos]", insertErr);
+      return NextResponse.json(
+        { ok: false, error: insertErr.message, code: insertErr.code },
+        { status: 500 }
+      );
     }
 
     return NextResponse.json({ ok: true }, { status: 200 });

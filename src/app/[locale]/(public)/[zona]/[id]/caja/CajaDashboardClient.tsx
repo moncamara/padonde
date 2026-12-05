@@ -69,9 +69,17 @@ export function CajaDashboardClient({
 }: CajaDashboardClientProps) {
   const storageKey = `padonde_caja_pin_${eventoId}`;
 
+  const fechaColombiaActual = useMemo(
+    () =>
+      new Intl.DateTimeFormat("en-CA", {
+        timeZone: "America/Bogota",
+      }).format(new Date()),
+    []
+  );
+
   const [pinInput, setPinInput] = useState("");
   const [pinValidado, setPinValidado] = useState<string | null>(null);
-  const [fecha, setFecha] = useState(fechaHoy);
+  const [fecha, setFecha] = useState(() => fechaColombiaActual || fechaHoy);
   const [pedidos, setPedidos] = useState<PedidoCaja[]>([]);
   const [cargando, setCargando] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
