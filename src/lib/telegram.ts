@@ -41,7 +41,10 @@ export async function getTelegramConfig(): Promise<TelegramConfig> {
 /**
  * Envía una notificación a Telegram en segundo plano de forma no bloqueante.
  */
-export async function sendTelegramNotification(htmlMessage: string): Promise<boolean> {
+export async function sendTelegramNotification(
+  htmlMessage: string,
+  timeoutMs?: number
+): Promise<boolean> {
   try {
     const config = await getTelegramConfig();
     if (!config.activas || !config.bot_token || !config.chat_id) {
@@ -53,6 +56,7 @@ export async function sendTelegramNotification(htmlMessage: string): Promise<boo
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined,
         body: JSON.stringify({
           chat_id: config.chat_id,
           text: htmlMessage,

@@ -70,7 +70,10 @@ export function trackWhatsAppClick(data: TrackWhatsAppClickParams) {
     data.bypassAdminCheck ||
     (typeof window !== "undefined" && (window as any).padonde_force_analytics === true);
 
-  if (isAdminDevice() && !isForced) {
+  const adminDevice = isAdminDevice();
+  const isPruebaAdminTelegram = Boolean(data.detalles?.esPruebaAdmin);
+
+  if (adminDevice && !isForced && !isPruebaAdminTelegram) {
     if ((window as any).padonde_debug_analytics) {
       console.info("🛡️ [Analytics: Admin device] Evento click_whatsapp omitido por padonde_admin_device cookie.");
     }
@@ -123,9 +126,9 @@ export function trackWhatsAppClick(data: TrackWhatsAppClickParams) {
     event_label: `${aliadoNombre} [${tipoCategoria}] - ${regionDestino} (${seccionOrigen})`,
   };
 
-  // 2. Despacho a Google Analytics 4 (GA4) con validación estricta de función
+  // 2. Despacho a Google Analytics 4 (GA4) con validación estricta de función (omitir si es prueba admin)
   try {
-    if (typeof window.gtag === "function") {
+    if ((!adminDevice || isForced) && typeof window.gtag === "function") {
       // Evento estándar unificado con todos los nuevos parámetros de contexto
       window.gtag("event", "click_whatsapp", ga4Payload);
 

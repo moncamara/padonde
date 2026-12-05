@@ -12,7 +12,7 @@ import {
 import type { PedidosMenuConfig } from "@/lib/types";
 import { TEMAS_MENU, LISTA_TEMAS, type TemaMenuId } from "./menuThemes";
 import { normalizarTextoBusqueda } from "@/lib/utils/text";
-import { trackWhatsAppClick } from "@/lib/analytics";
+import { trackWhatsAppClick, isAdminDevice } from "@/lib/analytics";
 import { generarCodigoRefPaDonde } from "@/lib/whatsappHospedaje";
 import { esUuidValido } from "@/lib/utils/text";
 import "./luxury-menu.css";
@@ -2458,7 +2458,11 @@ export function LuxuryRestaurantMenu({
                     eventoId: eventoId || menu.id,
                     eventoTitulo: `Carta Digital — ${menu.negocioNombre}`,
                     negocioNombre: menu.negocioNombre,
-                    detalles: { codigoRef: generarCodigoRefPaDonde() },
+                    detalles: {
+                      codigoRef: generarCodigoRefPaDonde(),
+                      esPruebaAdmin: isAdminDevice(),
+                      origenLabel: "Carta Digital Interactiva",
+                    },
                   });
                 }}
                 className="luxury-btn-gold"
@@ -3632,6 +3636,7 @@ export function LuxuryRestaurantMenu({
                           propina_cop: Math.round(propinaCop),
                           total_cop: Math.round(totalFinalCop),
                           metodo_pago: metodoPago,
+                          esPruebaAdmin: isAdminDevice(),
                         }),
                       });
                     } catch {

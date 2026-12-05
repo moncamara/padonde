@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getPublicSupabaseClient } from "@/lib/supabase/public";
 import { esUuidValido } from "@/lib/utils/text";
+import { sendTelegramNotification } from "@/lib/telegram";
 
 const METODOS_VALIDOS = new Set([
   "efectivo",
@@ -9,6 +10,21 @@ const METODOS_VALIDOS = new Set([
   "datafono",
   "final_mesa",
 ]);
+
+const METODOS_LABEL: Record<string, string> = {
+  efectivo: "Efectivo",
+  nequi: "Nequi / Transferencia",
+  tarjeta_online: "Tarjeta Online",
+  datafono: "Datáfono",
+  final_mesa: "Pagar al final en mesa",
+};
+
+function escapeHtml(txt: string): string {
+  return txt
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
 
 /**
  * Registra de forma silenciosa y no bloqueante un pedido enviado desde el Menú Digital
@@ -26,6 +42,7 @@ export async function POST(request: NextRequest) {
       propina_cop,
       total_cop,
       metodo_pago,
+      esPruebaAdmin,
     } = body;
 
     if (!esUuidValido(eventoId) || !METODOS_VALIDOS.has(String(metodo_pago))) {
@@ -35,7 +52,7 @@ export async function POST(request: NextRequest) {
     const supabase = getPublicSupabaseClient();
     const { data: ev } = await supabase
       .from("eventos")
-      .select("id, negocio_id, metadata_hospedaje")
+      .select("id, negocio_id, titulo, metadata_hospedaje, negocio:negocios(nombre)")
       .eq("id", eventoId.trim())
       .maybeSingle();
 
@@ -80,6 +97,40 @@ export async function POST(request: NextRequest) {
         { ok: false, error: insertErr.message, code: insertErr.code },
         { status: 500 }
       );
+    }
+
+    // Notificación en tiempo real a Telegram con timeout máximo de 2500ms
+    try {
+      const nombreRestaurante =
+        (ev.negocio as any)?.nombre || ev.titulo || "Restaurante PaDónde";
+      const ubicacionTxt = String(ubicacion || "Sin especificar").trim() || "Sin especificar";
+      const detalleItems = itemsLimpios
+        .slice(0, 8)
+        .map(
+          (it) =>
+            `${it.cantidad}x ${it.nombre}${it.variante ? ` (${it.variante})` : ""}`
+        )
+        .join(", ");
+      const resumenDetalle =
+        itemsLimpios.length > 8
+          ? `${detalleItems} (+${itemsLimpios.length - 8} más)`
+          : detalleItems || "Pedido desde carta";
+      const origenLabel = esPruebaAdmin ? "🧪 Prueba Admin" : "✅ Cliente Real";
+      const pagoLabel = METODOS_LABEL[String(metodo_pago)] || String(metodo_pago);
+
+      const htmlMsg = [
+        `🍽️ <b>¡Nuevo Pedido en Menú Digital!</b>`,
+        `🏪 <b>Restaurante:</b> ${escapeHtml(nombreRestaurante)}`,
+        `📍 <b>Ubicación:</b> ${escapeHtml(ubicacionTxt)}`,
+        `🧾 <b>Detalle:</b> ${escapeHtml(resumenDetalle)}`,
+        `💰 <b>Total:</b> $${total.toLocaleString("es-CO")} COP (Propina: $${propina.toLocaleString("es-CO")})`,
+        `💳 <b>Pago:</b> ${escapeHtml(pagoLabel)}`,
+        `🧪 <b>Origen:</b> ${origenLabel}`,
+      ].join("\n");
+
+      await sendTelegramNotification(htmlMsg, 2500);
+    } catch {
+      // No bloquear respuesta si Telegram falla o excede 2500ms
     }
 
     return NextResponse.json({ ok: true }, { status: 200 });

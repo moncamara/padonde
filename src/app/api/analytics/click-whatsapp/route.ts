@@ -5,27 +5,6 @@ import crypto from "crypto";
 
 export async function POST(request: NextRequest) {
   try {
-    // 1. Filtro Anti-Admin: Si el dispositivo está marcado como admin o tiene sesión activa,
-    // respondemos exitosamente pero omitimos la inserción y alerta para no contaminar métricas reales.
-    const isAdminCookie = request.cookies.get("padonde_admin_device")?.value === "true";
-    if (isAdminCookie) {
-      return NextResponse.json({ success: true, recorded: false, reason: "admin_cookie" });
-    }
-
-    const supabase = await createClient();
-
-    // Solo consultar Supabase Auth si realmente existe una cookie de sesión (evita latencia y CPU inútil)
-    const hasAuthCookie = request.cookies.getAll().some((c) => c.name.startsWith("sb-") && c.name.endsWith("-auth-token"));
-    if (hasAuthCookie) {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (user) {
-        return NextResponse.json({ success: true, recorded: false, reason: "admin_session" });
-      }
-    }
-
     const body = await request.json().catch(() => ({}));
     const {
       eventoId,
@@ -38,6 +17,39 @@ export async function POST(request: NextRequest) {
       detalles,
       region_destino,
     } = body;
+
+    const esPruebaAdmin = Boolean(
+      detalles?.esPruebaAdmin ||
+        body?.esPruebaAdmin ||
+        request.cookies.get("padonde_admin_device")?.value === "true"
+    );
+
+    // 1. Filtro Anti-Admin: Si es dispositivo admin y NO es prueba explícita de Carta Digital,
+    // respondemos exitosamente pero omitimos inserción y alerta para no contaminar métricas reales.
+    const isAdminCookie = request.cookies.get("padonde_admin_device")?.value === "true";
+    let isAuthAdmin = false;
+
+    const hasAuthCookie = request.cookies.getAll().some((c) => c.name.startsWith("sb-") && c.name.endsWith("-auth-token"));
+    if (hasAuthCookie) {
+      const supabaseAuth = await createClient();
+      const {
+        data: { user },
+      } = await supabaseAuth.auth.getUser();
+      if (user) isAuthAdmin = true;
+    }
+
+    const esAdmin = isAdminCookie || isAuthAdmin || esPruebaAdmin;
+    const permitirAlertaPruebaCarta = esAdmin && ubicacion === "carta_digital";
+
+    if (esAdmin && !permitirAlertaPruebaCarta) {
+      return NextResponse.json({
+        success: true,
+        recorded: false,
+        reason: isAdminCookie ? "admin_cookie" : "admin_session",
+      });
+    }
+
+    const supabase = await createClient();
 
     const resolvedRegion = (region_destino || request.cookies.get("padonde_zona")?.value || "minca").toLowerCase();
     const regionLabel = resolvedRegion.includes("tayrona")
@@ -111,32 +123,37 @@ export async function POST(request: NextRequest) {
         ? Math.round(rawPrecioInsert)
         : null;
 
-    // 3. Insertar en la tabla de clics_whatsapp (con fallback retrocompatible si aún no existen las columnas nuevas)
-    const baseInsert = {
-      evento_id: eventoIdUuid,
-      negocio_id: finalNegocioUuid,
-      ubicacion: typeof ubicacion === "string" ? ubicacion.slice(0, 30) : "tarjeta",
-    };
+    // 3. Insertar en la tabla de clics_whatsapp (omitir si es prueba admin)
+    let insertError: any = null;
+    if (!esAdmin) {
+      const baseInsert = {
+        evento_id: eventoIdUuid,
+        negocio_id: finalNegocioUuid,
+        ubicacion: typeof ubicacion === "string" ? ubicacion.slice(0, 30) : "tarjeta",
+      };
 
-    let { error: insertError } = await supabase.from("clics_whatsapp").insert({
-      ...baseInsert,
-      ip_hash: ipHash,
-      codigo_ref: codigoRefInsert,
-      valor_estimado_cop: valorEstimadoInsert,
-      dispositivo_tipo: dispositivoTipo,
-    });
+      const resInsert = await supabase.from("clics_whatsapp").insert({
+        ...baseInsert,
+        ip_hash: ipHash,
+        codigo_ref: codigoRefInsert,
+        valor_estimado_cop: valorEstimadoInsert,
+        dispositivo_tipo: dispositivoTipo,
+      });
+      insertError = resInsert.error;
 
-    if (insertError && insertError.code === "42703") {
-      const fallbackRes = await supabase.from("clics_whatsapp").insert(baseInsert);
-      insertError = fallbackRes.error;
+      if (insertError && insertError.code === "42703") {
+        const fallbackRes = await supabase.from("clics_whatsapp").insert(baseInsert);
+        insertError = fallbackRes.error;
+      }
+
+      if (insertError) {
+        console.warn("Métricas WhatsApp (clics_whatsapp insert fallback):", insertError.message);
+      }
     }
 
-    if (insertError) {
-      console.warn("Métricas WhatsApp (clics_whatsapp insert fallback):", insertError.message);
-    }
-
-    // 3. Despachar alerta instantánea a Telegram en segundo plano (no bloqueante)
-    try {
+    // 4. Despachar alerta instantánea a Telegram (no enviar duplicado para carta_pedido porque /api/caja/pedidos envía el detalle completo)
+    if (ubicacion !== "carta_pedido") {
+      try {
       const isHospedaje = tipo_categoria === "hospedaje" || ubicacion === "cotizador_hospedaje";
       const isServicio = tipo_categoria === "servicio_esencial" || ubicacion === "servicios_esenciales";
       const codigoRef = typeof detalles?.codigoRef === "string" ? detalles.codigoRef.trim() : "";
@@ -174,6 +191,15 @@ export async function POST(request: NextRequest) {
         ];
         if (resolvedTitulo) lines.push(`📌 <b>Detalle:</b> ${resolvedTitulo}`);
         lines.push(`🔗 <b>Origen:</b> Directorio de Servicios Esenciales`);
+      } else if (ubicacion === "carta_digital") {
+        const tipoOrigenCliente = esAdmin ? "🧪 Prueba Admin" : "✅ Cliente Real";
+        lines = [
+          `🍽️ <b>¡Consulta en Carta Digital!</b>`,
+          `🏪 <b>Restaurante:</b> ${resolvedAliado || "Restaurante PaDónde"}`,
+          `🔗 <b>Origen:</b> Carta Digital Interactiva`,
+          `🧪 <b>Cliente:</b> ${tipoOrigenCliente}`,
+        ];
+        if (codigoRef) lines.push(`🏷️ <b>Ref:</b> <code>${codigoRef}</code>`);
       } else {
         const origenDesc =
           ubicacion === "tarjeta" || ubicacion === "tarjeta_feed"
@@ -196,10 +222,11 @@ export async function POST(request: NextRequest) {
 
       lines.push(`🗺️ <b>Destino:</b> ${regionLabel}`);
 
-      // Esperar despacho a Telegram antes de cerrar la función serverless (sendBeacon en cliente no bloquea WhatsApp)
-      await sendTelegramNotification(lines.join("\n"));
+      // Esperar despacho a Telegram con timeout máximo de 2500ms
+      await sendTelegramNotification(lines.join("\n"), 2500);
     } catch (notifErr) {
       console.warn("Error formateando notificación Telegram:", notifErr);
+    }
     }
 
     return NextResponse.json({ success: true, recorded: !insertError });
