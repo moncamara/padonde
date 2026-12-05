@@ -154,10 +154,10 @@ export function LuxuryRestaurantMenu({
   const propinaCop = !habilitarPedidos
     ? 0
     : modoPropina === "sugerida"
-    ? propinaSugeridaCop
-    : modoPropina === "libre"
-    ? propinaLibreCop
-    : 0;
+      ? propinaSugeridaCop
+      : modoPropina === "libre"
+        ? propinaLibreCop
+        : 0;
   const totalFinalCop = totalCop + propinaCop;
 
   const enviarConsultaSeleccionWhatsApp = () => {
@@ -174,18 +174,18 @@ export function LuxuryRestaurantMenu({
       idioma === "en"
         ? `Hello ${menu.negocioNombre}, I saw your menu on PaDónde and would like to check availability / order:`
         : idioma === "fr"
-        ? `Bonjour ${menu.negocioNombre}, j'ai vu votre carte sur PaDónde et j'aimerais vérifier la disponibilité / commander :`
-        : idioma === "de"
-        ? `Hallo ${menu.negocioNombre}, ich habe Ihre Speisekarte auf PaDónde gesehen und möchte Verfügbarkeit anfragen / bestellen:`
-        : `Hola ${menu.negocioNombre}, vi su carta en PaDónde y me gustaría consultar disponibilidad / pedir:`;
+          ? `Bonjour ${menu.negocioNombre}, j'ai vu votre carte sur PaDónde et j'aimerais vérifier la disponibilité / commander :`
+          : idioma === "de"
+            ? `Hallo ${menu.negocioNombre}, ich habe Ihre Speisekarte auf PaDónde gesehen und möchte Verfügbarkeit anfragen / bestellen:`
+            : `Hola ${menu.negocioNombre}, vi su carta en PaDónde y me gustaría consultar disponibilidad / pedir:`;
     const totalTxt =
       idioma === "en"
         ? `Estimated total: ${formatearPrecio(totalCop)}`
         : idioma === "fr"
-        ? `Total estimé : ${formatearPrecio(totalCop)}`
-        : idioma === "de"
-        ? `Geschätzter Gesamtbetrag: ${formatearPrecio(totalCop)}`
-        : `Total estimado: ${formatearPrecio(totalCop)}`;
+          ? `Total estimé : ${formatearPrecio(totalCop)}`
+          : idioma === "de"
+            ? `Geschätzter Gesamtbetrag: ${formatearPrecio(totalCop)}`
+            : `Total estimado: ${formatearPrecio(totalCop)}`;
 
     const mensaje = `${intro}\n${lineas.join("\n")}\n\n${totalTxt}`;
 
@@ -201,7 +201,6 @@ export function LuxuryRestaurantMenu({
       detalles: {
         items: totalItems,
         codigoRef: generarCodigoRefPaDonde(),
-        esPruebaAdmin: isAdminDevice(),
         origenLabel: "Carta Digital Interactiva",
       },
     });
@@ -317,15 +316,13 @@ export function LuxuryRestaurantMenu({
 
   const abrirModalLista = () => {
     setMostrarModalLista(true);
-    if (!verListaNotificadoRef.current) {
+    if (!verListaNotificadoRef.current && !isAdminDevice()) {
       verListaNotificadoRef.current = true;
-      const esPruebaAdmin = isAdminDevice();
       const resumenItems = itemsCarrito
         .slice(0, 8)
         .map(
           (entry) =>
-            `${entry.cantidad}x ${getNombrePlato(entry.item, "es")}${
-              entry.variante ? ` (${entry.variante})` : ""
+            `${entry.cantidad}x ${getNombrePlato(entry.item, "es")}${entry.variante ? ` (${entry.variante})` : ""
             }`
         )
         .join(", ");
@@ -346,14 +343,12 @@ export function LuxuryRestaurantMenu({
             tipo_categoria: "comida",
             region_destino: zonaSlug,
             precio: habilitarPedidos ? totalFinalCop : totalCop,
-            esPruebaAdmin,
             detalles: {
               resumenSeleccion,
               items: totalItems,
-              esPruebaAdmin,
             },
           }),
-        }).catch(() => {});
+        }).catch(() => { });
       } catch {
         // Silencioso para no bloquear la UI
       }
@@ -877,8 +872,8 @@ export function LuxuryRestaurantMenu({
       // Coincidencia por nombre de categoría (ej: "cervezas", "hamburguesa", "postres", "cocteles")
       const catCoincide = q
         ? normalizar(cat.titulos[idioma] || "").includes(q) ||
-          normalizar(cat.titulos.es || "").includes(q) ||
-          normalizar(cat.titulos.en || "").includes(q)
+        normalizar(cat.titulos.es || "").includes(q) ||
+        normalizar(cat.titulos.en || "").includes(q)
         : false;
 
       const itemsFiltrados = cat.items.filter((item) => {
@@ -1153,12 +1148,12 @@ export function LuxuryRestaurantMenu({
             temaId === "oceano_plata"
               ? "1.75rem 1.25rem 2.35rem"
               : temaId === "velvet_crema"
-              ? "1.9rem 1.25rem 1.75rem"
-              : temaId === "perla_seda"
-              ? "1.85rem 1.25rem 1.95rem"
-              : temaId === "origen_mural"
-              ? "1.85rem 1.25rem 1.95rem"
-              : "1.15rem 1rem 0.65rem",
+                ? "1.9rem 1.25rem 1.75rem"
+                : temaId === "perla_seda"
+                  ? "1.85rem 1.25rem 1.95rem"
+                  : temaId === "origen_mural"
+                    ? "1.85rem 1.25rem 1.95rem"
+                    : "1.15rem 1rem 0.65rem",
           textAlign: "center",
           maxWidth: temaId === "oceano_plata" || temaId === "velvet_crema" || temaId === "perla_seda" || temaId === "origen_mural" ? "54rem" : "48rem",
           margin:
@@ -1169,33 +1164,33 @@ export function LuxuryRestaurantMenu({
             temaId === "oceano_plata"
               ? "linear-gradient(165deg, rgba(0, 53, 106, 0.85) 0%, rgba(5, 24, 46, 0.94) 65%, rgba(8, 38, 72, 0.9) 100%)"
               : temaId === "velvet_crema"
-              ? "linear-gradient(165deg, #FFFFFF 0%, #FFF4F7 58%, #FFE8EE 100%)"
-              : temaId === "perla_seda"
-              ? "linear-gradient(160deg, rgba(48, 29, 26, 0.92) 0%, rgba(22, 13, 12, 0.97) 55%, rgba(11, 9, 9, 0.98) 100%)"
-              : temaId === "origen_mural"
-              ? "linear-gradient(160deg, rgba(42, 23, 13, 0.94) 0%, rgba(22, 12, 7, 0.97) 58%, rgba(18, 10, 6, 0.99) 100%)"
-              : "transparent",
+                ? "linear-gradient(165deg, #FFFFFF 0%, #FFF4F7 58%, #FFE8EE 100%)"
+                : temaId === "perla_seda"
+                  ? "linear-gradient(160deg, rgba(48, 29, 26, 0.92) 0%, rgba(22, 13, 12, 0.97) 55%, rgba(11, 9, 9, 0.98) 100%)"
+                  : temaId === "origen_mural"
+                    ? "linear-gradient(160deg, rgba(42, 23, 13, 0.94) 0%, rgba(22, 12, 7, 0.97) 58%, rgba(18, 10, 6, 0.99) 100%)"
+                    : "transparent",
           borderRadius: temaId === "oceano_plata" || temaId === "velvet_crema" || temaId === "perla_seda" || temaId === "origen_mural" ? "1.5rem" : undefined,
           border:
             temaId === "oceano_plata"
               ? "1px solid rgba(232, 208, 156, 0.42)"
               : temaId === "velvet_crema"
-              ? "1px solid rgba(200, 30, 61, 0.22)"
-              : temaId === "perla_seda"
-              ? "1px solid rgba(215, 194, 189, 0.36)"
-              : temaId === "origen_mural"
-              ? "1px solid rgba(229, 169, 59, 0.38)"
-              : undefined,
+                ? "1px solid rgba(200, 30, 61, 0.22)"
+                : temaId === "perla_seda"
+                  ? "1px solid rgba(215, 194, 189, 0.36)"
+                  : temaId === "origen_mural"
+                    ? "1px solid rgba(229, 169, 59, 0.38)"
+                    : undefined,
           boxShadow:
             temaId === "oceano_plata"
               ? "0 16px 40px rgba(1, 8, 18, 0.65), inset 0 1px 0 rgba(250, 251, 253, 0.25)"
               : temaId === "velvet_crema"
-              ? "0 14px 34px rgba(200, 30, 61, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.9)"
-              : temaId === "perla_seda"
-              ? "0 18px 42px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.22)"
-              : temaId === "origen_mural"
-              ? "0 18px 42px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(245, 202, 105, 0.26)"
-              : undefined,
+                ? "0 14px 34px rgba(200, 30, 61, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.9)"
+                : temaId === "perla_seda"
+                  ? "0 18px 42px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.22)"
+                  : temaId === "origen_mural"
+                    ? "0 18px 42px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(245, 202, 105, 0.26)"
+                    : undefined,
         }}
       >
         {/* Cenefa boutique estilo toldo de heladería artesanal para Velvet & Crema */}
@@ -1236,10 +1231,10 @@ export function LuxuryRestaurantMenu({
                 {idioma === "en"
                   ? "Artisanal Gelateria & Café"
                   : idioma === "fr"
-                  ? "Glacier & Café Artisanal"
-                  : idioma === "de"
-                  ? "Eismanufaktur & Café"
-                  : "Heladería & Cafetería Artesanal"}
+                    ? "Glacier & Café Artisanal"
+                    : idioma === "de"
+                      ? "Eismanufaktur & Café"
+                      : "Heladería & Cafetería Artesanal"}
               </span>
               <span style={{ height: "1px", width: "1.75rem", background: "rgba(200, 30, 61, 0.35)" }} />
             </div>
@@ -1277,10 +1272,10 @@ export function LuxuryRestaurantMenu({
               {idioma === "en"
                 ? "Coastal Haute Cuisine · Oceanfront"
                 : idioma === "fr"
-                ? "Haute Cuisine Côtière · Face à la Mer"
-                : idioma === "de"
-                ? "Küsten-Sterneküche · Direkt am Meer"
-                : "Alta Cocina Costera · Frente al Mar"}{" "}
+                  ? "Haute Cuisine Côtière · Face à la Mer"
+                  : idioma === "de"
+                    ? "Küsten-Sterneküche · Direkt am Meer"
+                    : "Alta Cocina Costera · Frente al Mar"}{" "}
               ✦
             </span>
             <span
@@ -1318,8 +1313,8 @@ export function LuxuryRestaurantMenu({
               temaId === "oceano_plata"
                 ? "#DCE9EF"
                 : temaId === "velvet_crema"
-                ? "#7D5A60"
-                : undefined,
+                  ? "#7D5A60"
+                  : undefined,
           }}
         >
           {menu.subtitulo[idioma]}
@@ -1887,10 +1882,10 @@ export function LuxuryRestaurantMenu({
                       {idioma === "en"
                         ? "Tap to expand"
                         : idioma === "fr"
-                        ? "Agrandir"
-                        : idioma === "de"
-                        ? "Vergrößern"
-                        : "Toca para ampliar"}
+                          ? "Agrandir"
+                          : idioma === "de"
+                            ? "Vergrößern"
+                            : "Toca para ampliar"}
                     </span>
                   </div>
                   {/* Gradiente protector para contraste y toque editorial */}
@@ -2035,10 +2030,10 @@ export function LuxuryRestaurantMenu({
                             {idioma === "en"
                               ? "Expand"
                               : idioma === "fr"
-                              ? "Agrandir"
-                              : idioma === "de"
-                              ? "Vergrößern"
-                              : "Ampliar"}
+                                ? "Agrandir"
+                                : idioma === "de"
+                                  ? "Vergrößern"
+                                  : "Ampliar"}
                           </span>
                         </div>
                         {item.insignia && (
@@ -2705,7 +2700,6 @@ export function LuxuryRestaurantMenu({
                     negocioNombre: menu.negocioNombre,
                     detalles: {
                       codigoRef: generarCodigoRefPaDonde(),
-                      esPruebaAdmin: isAdminDevice(),
                       origenLabel: "Carta Digital Interactiva",
                     },
                   });
@@ -2847,10 +2841,10 @@ export function LuxuryRestaurantMenu({
                 idioma === "en"
                   ? "Close full picture"
                   : idioma === "fr"
-                  ? "Fermer l'image"
-                  : idioma === "de"
-                  ? "Schließen"
-                  : "Cerrar foto"
+                    ? "Fermer l'image"
+                    : idioma === "de"
+                      ? "Schließen"
+                      : "Cerrar foto"
               }
               style={{
                 position: "fixed",
@@ -3043,10 +3037,10 @@ export function LuxuryRestaurantMenu({
                     {idioma === "en"
                       ? "Tap outside or ✕ to close"
                       : idioma === "fr"
-                      ? "Touchez l'extérieur ou ✕ pour fermer"
-                      : idioma === "de"
-                      ? "Zum Schließen daneben tippen oder ✕"
-                      : "Toca fuera de la foto o ✕ para cerrar"}
+                        ? "Touchez l'extérieur ou ✕ pour fermer"
+                        : idioma === "de"
+                          ? "Zum Schließen daneben tippen oder ✕"
+                          : "Toca fuera de la foto o ✕ para cerrar"}
                   </span>
                   <span style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
                     🔍 {idioma === "en" ? "HD photo preview" : "Fotografía en alta definición"}
@@ -3981,20 +3975,20 @@ export function LuxuryRestaurantMenu({
                     metodoPago === "nequi"
                       ? t.pagoNequi
                       : metodoPago === "efectivo"
-                      ? t.pagoEfectivo
-                      : metodoPago === "datafono"
-                      ? t.pagoDatafono
-                      : metodoPago === "tarjeta_online"
-                      ? t.pagoTarjetaOnline
-                      : t.pagoFinalMesa;
+                        ? t.pagoEfectivo
+                        : metodoPago === "datafono"
+                          ? t.pagoDatafono
+                          : metodoPago === "tarjeta_online"
+                            ? t.pagoTarjetaOnline
+                            : t.pagoFinalMesa;
 
                   const lineasTotales =
                     propinaCop > 0
                       ? [
-                          `🧾 *${t.subtotalLabel}:* ${formatearPrecio(totalCop)}`,
-                          `🤝 *${t.propinaLabel}:* ${formatearPrecio(propinaCop)}`,
-                          `💰 *Total:* ${formatearPrecio(totalFinalCop)}`,
-                        ]
+                        `🧾 *${t.subtotalLabel}:* ${formatearPrecio(totalCop)}`,
+                        `🤝 *${t.propinaLabel}:* ${formatearPrecio(propinaCop)}`,
+                        `💰 *Total:* ${formatearPrecio(totalFinalCop)}`,
+                      ]
                       : [`💰 *Total:* ${formatearPrecio(totalCop)}`];
 
                   const partes = [

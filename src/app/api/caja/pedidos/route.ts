@@ -99,38 +99,40 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Notificación en tiempo real a Telegram con timeout máximo de 2500ms
-    try {
-      const nombreRestaurante =
-        (ev.negocio as any)?.nombre || ev.titulo || "Restaurante PaDónde";
-      const ubicacionTxt = String(ubicacion || "Sin especificar").trim() || "Sin especificar";
-      const detalleItems = itemsLimpios
-        .slice(0, 8)
-        .map(
-          (it) =>
-            `${it.cantidad}x ${it.nombre}${it.variante ? ` (${it.variante})` : ""}`
-        )
-        .join(", ");
-      const resumenDetalle =
-        itemsLimpios.length > 8
-          ? `${detalleItems} (+${itemsLimpios.length - 8} más)`
-          : detalleItems || "Pedido desde carta";
-      const origenLabel = esPruebaAdmin ? "🧪 Prueba Admin" : "✅ Cliente Real";
-      const pagoLabel = METODOS_LABEL[String(metodo_pago)] || String(metodo_pago);
+    // Notificación en tiempo real a Telegram únicamente para clientes reales (silenciar pruebas admin)
+    const isAdminCookie = request.cookies.get("padonde_admin_device")?.value === "true";
+    if (!esPruebaAdmin && !isAdminCookie) {
+      try {
+        const nombreRestaurante =
+          (ev.negocio as any)?.nombre || ev.titulo || "Restaurante PaDónde";
+        const ubicacionTxt = String(ubicacion || "Sin especificar").trim() || "Sin especificar";
+        const detalleItems = itemsLimpios
+          .slice(0, 8)
+          .map(
+            (it) =>
+              `${it.cantidad}x ${it.nombre}${it.variante ? ` (${it.variante})` : ""}`
+          )
+          .join(", ");
+        const resumenDetalle =
+          itemsLimpios.length > 8
+            ? `${detalleItems} (+${itemsLimpios.length - 8} más)`
+            : detalleItems || "Pedido desde carta";
+        const pagoLabel = METODOS_LABEL[String(metodo_pago)] || String(metodo_pago);
 
-      const htmlMsg = [
-        `🍽️ <b>¡Nuevo Pedido en Menú Digital!</b>`,
-        `🏪 <b>Restaurante:</b> ${escapeHtml(nombreRestaurante)}`,
-        `📍 <b>Ubicación:</b> ${escapeHtml(ubicacionTxt)}`,
-        `🧾 <b>Detalle:</b> ${escapeHtml(resumenDetalle)}`,
-        `💰 <b>Total:</b> $${total.toLocaleString("es-CO")} COP (Propina: $${propina.toLocaleString("es-CO")})`,
-        `💳 <b>Pago:</b> ${escapeHtml(pagoLabel)}`,
-        `🧪 <b>Origen:</b> ${origenLabel}`,
-      ].join("\n");
+        const htmlMsg = [
+          `🍽️ <b>¡Nuevo Pedido en Menú Digital!</b>`,
+          `🏪 <b>Restaurante:</b> ${escapeHtml(nombreRestaurante)}`,
+          `📍 <b>Ubicación:</b> ${escapeHtml(ubicacionTxt)}`,
+          `🧾 <b>Detalle:</b> ${escapeHtml(resumenDetalle)}`,
+          `💰 <b>Total:</b> $${total.toLocaleString("es-CO")} COP (Propina: $${propina.toLocaleString("es-CO")})`,
+          `💳 <b>Pago:</b> ${escapeHtml(pagoLabel)}`,
+          `🧪 <b>Origen:</b> ✅ Cliente Real`,
+        ].join("\n");
 
-      await sendTelegramNotification(htmlMsg, 2500);
-    } catch {
-      // No bloquear respuesta si Telegram falla o excede 2500ms
+        await sendTelegramNotification(htmlMsg, 2500);
+      } catch {
+        // No bloquear respuesta si Telegram falla o excede 2500ms
+      }
     }
 
     return NextResponse.json({ ok: true }, { status: 200 });

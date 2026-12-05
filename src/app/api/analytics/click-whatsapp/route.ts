@@ -39,14 +39,12 @@ export async function POST(request: NextRequest) {
     }
 
     const esAdmin = isAdminCookie || isAuthAdmin || esPruebaAdmin;
-    const permitirAlertaPruebaCarta =
-      esAdmin && (ubicacion === "carta_digital" || ubicacion === "ver_lista_mesa");
 
-    if (esAdmin && !permitirAlertaPruebaCarta) {
+    if (esAdmin) {
       return NextResponse.json({
         success: true,
         recorded: false,
-        reason: isAdminCookie ? "admin_cookie" : "admin_session",
+        reason: isAdminCookie ? "admin_cookie" : isAuthAdmin ? "admin_session" : "admin_test",
       });
     }
 
