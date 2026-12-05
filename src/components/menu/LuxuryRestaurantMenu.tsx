@@ -411,6 +411,11 @@ export function LuxuryRestaurantMenu({
       vaciarPedido: "Vaciar",
       datosPagoTitulo: "Datos de Pago Directo",
       datosPagoSub: "Copia el número o escanea el QR para transferir fácilmente.",
+      consultarSeleccion: "Consultar selección por WhatsApp",
+      platoSingular: "plato",
+      platoPlural: "platos",
+      totalEstLabel: "Total est.",
+      limpiarLabel: "Limpiar",
     },
     en: {
       volver: eventoId ? `← Back to ${menu.negocioNombre}` : "← Back to Live Board",
@@ -473,6 +478,11 @@ export function LuxuryRestaurantMenu({
       vaciarPedido: "Clear",
       datosPagoTitulo: "Direct Payment Details",
       datosPagoSub: "Copy the number or scan the QR code to transfer easily.",
+      consultarSeleccion: "Send selection via WhatsApp",
+      platoSingular: "dish",
+      platoPlural: "dishes",
+      totalEstLabel: "Est. total",
+      limpiarLabel: "Clear",
     },
     fr: {
       volver: eventoId ? `← Retour à ${menu.negocioNombre}` : "← Retour à l'Agenda",
@@ -535,6 +545,11 @@ export function LuxuryRestaurantMenu({
       vaciarPedido: "Vider",
       datosPagoTitulo: "Informations de Paiement",
       datosPagoSub: "Copiez le numéro ou scannez le QR pour transférer facilement.",
+      consultarSeleccion: "Envoyer la sélection sur WhatsApp",
+      platoSingular: "plat",
+      platoPlural: "plats",
+      totalEstLabel: "Total est.",
+      limpiarLabel: "Effacer",
     },
     de: {
       volver: eventoId ? `← Zurück zu ${menu.negocioNombre}` : "← Zurück zur Übersicht",
@@ -597,6 +612,11 @@ export function LuxuryRestaurantMenu({
       vaciarPedido: "Leeren",
       datosPagoTitulo: "Direktzahlungsdaten",
       datosPagoSub: "Nummer kopieren oder QR-Code scannen.",
+      consultarSeleccion: "Auswahl per WhatsApp senden",
+      platoSingular: "Gericht",
+      platoPlural: "Gerichte",
+      totalEstLabel: "Gesch. Gesamt",
+      limpiarLabel: "Leeren",
     },
   }[idioma];
 
@@ -2005,24 +2025,6 @@ export function LuxuryRestaurantMenu({
                           {item.preciosVariados.map((v, i) => {
                             const varKey = `${item.id}::${v.etiqueta}`;
                             const qtyVar = carrito[varKey]?.cantidad || 0;
-                            if (!habilitarPedidos) {
-                              return (
-                                <span
-                                  key={i}
-                                  style={{
-                                    fontSize: "0.65rem",
-                                    fontFamily: "monospace",
-                                    padding: "2px 6px",
-                                    borderRadius: "6px",
-                                    backgroundColor: th.inputBg,
-                                    border: `1px solid ${th.border}`,
-                                    color: th.accent,
-                                  }}
-                                >
-                                  {v.etiqueta}: {formatearPrecio(v.precio)}
-                                </span>
-                              );
-                            }
                             return (
                               <div
                                 key={i}
@@ -2115,8 +2117,8 @@ export function LuxuryRestaurantMenu({
                         </div>
                       )}
 
-                      {/* Control compacto - 0 + cuando el modo Pedido & Pago Directo está activo */}
-                      {habilitarPedidos && (!item.preciosVariados || item.preciosVariados.length === 0) && (
+                      {/* Control compacto - 0 + para selección de platos */}
+                      {(!item.preciosVariados || item.preciosVariados.length === 0) && (
                         <div
                           style={{
                             marginTop: "0.6rem",
@@ -2409,6 +2411,121 @@ export function LuxuryRestaurantMenu({
                 <span>{t.hacerPedido}</span>
               </button>
             </div>
+          </div>
+        ) : !habilitarPedidos && totalItems > 0 ? (
+          <div
+            style={{
+              maxWidth: "36rem",
+              margin: "0 auto",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "0.6rem",
+              width: "100%",
+              flexWrap: "wrap",
+            }}
+          >
+            <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+              <span
+                style={{
+                  fontSize: "0.74rem",
+                  color: th.text,
+                  fontWeight: 700,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {totalItems} {totalItems === 1 ? t.platoSingular : t.platoPlural} · {t.totalEstLabel}{" "}
+                <span style={{ color: th.accent, fontFamily: "monospace" }}>
+                  {formatearPrecio(totalCop)}
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setCarrito({})}
+                style={{
+                  alignSelf: "flex-start",
+                  background: "transparent",
+                  border: "none",
+                  padding: 0,
+                  marginTop: "2px",
+                  fontSize: "0.7rem",
+                  color: th.textMuted,
+                  textDecoration: "underline",
+                  cursor: "pointer",
+                }}
+              >
+                {t.limpiarLabel}
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                const rawNumber = menu.whatsapp || "573218507204";
+                const telefono = rawNumber.replace(/\D/g, "");
+                const lineas = itemsCarrito.map((entry) => {
+                  const nombre = getNombrePlato(entry.item, idioma);
+                  const varTxt = entry.variante ? ` (${entry.variante})` : "";
+                  return `• ${entry.cantidad}x ${nombre}${varTxt} (${formatearPrecio(
+                    entry.precio * entry.cantidad
+                  )})`;
+                });
+                const intro =
+                  idioma === "en"
+                    ? `Hello ${menu.negocioNombre}, I saw your menu on PaDónde and would like to check availability / order:`
+                    : idioma === "fr"
+                    ? `Bonjour ${menu.negocioNombre}, j'ai vu votre carte sur PaDónde et j'aimerais vérifier la disponibilité / commander :`
+                    : idioma === "de"
+                    ? `Hallo ${menu.negocioNombre}, ich habe Ihre Speisekarte auf PaDónde gesehen und möchte Verfügbarkeit anfragen / bestellen:`
+                    : `Hola ${menu.negocioNombre}, vi su carta en PaDónde y me gustaría consultar disponibilidad / pedir:`;
+                const totalTxt =
+                  idioma === "en"
+                    ? `Estimated total: ${formatearPrecio(totalCop)}`
+                    : idioma === "fr"
+                    ? `Total estimé : ${formatearPrecio(totalCop)}`
+                    : idioma === "de"
+                    ? `Geschätzter Gesamtbetrag: ${formatearPrecio(totalCop)}`
+                    : `Total estimado: ${formatearPrecio(totalCop)}`;
+
+                const mensaje = `${intro}\n${lineas.join("\n")}\n\n${totalTxt}`;
+
+                trackWhatsAppClick({
+                  aliado_nombre: menu.negocioNombre,
+                  tipo_categoria: "comida",
+                  seccion_origen: "carta_digital",
+                  region_destino: zonaSlug,
+                  eventoId: eventoId || menu.id,
+                  eventoTitulo: `Carta Digital — ${menu.negocioNombre}`,
+                  negocioNombre: menu.negocioNombre,
+                  precio: totalCop,
+                  detalles: {
+                    items: totalItems,
+                    codigoRef: generarCodigoRefPaDonde(),
+                    esPruebaAdmin: isAdminDevice(),
+                    origenLabel: "Carta Digital Interactiva",
+                  },
+                });
+
+                const urlWa = `https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`;
+                window.open(urlWa, "_blank", "noopener,noreferrer");
+              }}
+              className="luxury-btn-gold"
+              style={{
+                padding: "0.7rem 1.05rem",
+                fontSize: "0.82rem",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "0.4rem",
+                whiteSpace: "nowrap",
+                fontWeight: 800,
+                minHeight: "44px",
+                cursor: "pointer",
+              }}
+            >
+              <span>📲</span>
+              <span>{t.consultarSeleccion}</span>
+            </button>
           </div>
         ) : (
           <div
