@@ -313,6 +313,49 @@ export function LuxuryRestaurantMenu({
 
   const categoryRefs = useRef<Record<string, HTMLElement | null>>({});
   const originalBgRef = useRef<string | null>(null);
+  const verListaNotificadoRef = useRef<boolean>(false);
+
+  const abrirModalLista = () => {
+    setMostrarModalLista(true);
+    if (!verListaNotificadoRef.current && !isAdminDevice()) {
+      verListaNotificadoRef.current = true;
+      const resumenItems = itemsCarrito
+        .slice(0, 8)
+        .map(
+          (entry) =>
+            `${entry.cantidad}x ${getNombrePlato(entry.item, "es")}${
+              entry.variante ? ` (${entry.variante})` : ""
+            }`
+        )
+        .join(", ");
+      const resumenSeleccion =
+        itemsCarrito.length > 8
+          ? `${resumenItems} (+${itemsCarrito.length - 8} más)`
+          : resumenItems;
+
+      try {
+        fetch("/api/analytics/click-whatsapp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          keepalive: true,
+          body: JSON.stringify({
+            eventoId: eventoId || menu.id,
+            ubicacion: "ver_lista_mesa",
+            aliado_nombre: menu.negocioNombre,
+            tipo_categoria: "comida",
+            region_destino: zonaSlug,
+            precio: habilitarPedidos ? totalFinalCop : totalCop,
+            detalles: {
+              resumenSeleccion,
+              items: totalItems,
+            },
+          }),
+        }).catch(() => {});
+      } catch {
+        // Silencioso para no bloquear la UI
+      }
+    }
+  };
 
   // Detectar scroll para mostrar el botón de volver arriba
   useEffect(() => {
@@ -2460,7 +2503,7 @@ export function LuxuryRestaurantMenu({
 
               <button
                 type="button"
-                onClick={() => setMostrarModalLista(true)}
+                onClick={abrirModalLista}
                 style={{
                   padding: "0.68rem 0.75rem",
                   fontSize: "0.78rem",
@@ -2559,7 +2602,7 @@ export function LuxuryRestaurantMenu({
             <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
               <button
                 type="button"
-                onClick={() => setMostrarModalLista(true)}
+                onClick={abrirModalLista}
                 style={{
                   padding: "0.68rem 0.75rem",
                   fontSize: "0.78rem",

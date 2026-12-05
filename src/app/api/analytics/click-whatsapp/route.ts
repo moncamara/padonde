@@ -123,9 +123,9 @@ export async function POST(request: NextRequest) {
         ? Math.round(rawPrecioInsert)
         : null;
 
-    // 3. Insertar en la tabla de clics_whatsapp (omitir si es prueba admin)
+    // 3. Insertar en la tabla de clics_whatsapp (omitir si es prueba admin o vista en mesa sin WhatsApp)
     let insertError: any = null;
-    if (!esAdmin) {
+    if (!esAdmin && ubicacion !== "ver_lista_mesa") {
       const baseInsert = {
         evento_id: eventoIdUuid,
         negocio_id: finalNegocioUuid,
@@ -191,6 +191,19 @@ export async function POST(request: NextRequest) {
         ];
         if (resolvedTitulo) lines.push(`📌 <b>Detalle:</b> ${resolvedTitulo}`);
         lines.push(`🔗 <b>Origen:</b> Directorio de Servicios Esenciales`);
+      } else if (ubicacion === "ver_lista_mesa") {
+        const seleccionTxt =
+          typeof detalles?.resumenSeleccion === "string" && detalles.resumenSeleccion.trim()
+            ? detalles.resumenSeleccion.trim()
+            : "Selección en carta";
+        const totalEst = Number(precio || 0);
+        lines = [
+          `🍽️ <b>Cliente armó orden en mesa (Ver Lista)</b>`,
+          `🏪 <b>Restaurante:</b> ${resolvedAliado || "Restaurante PaDónde"}`,
+          `🧾 <b>Selección:</b> ${seleccionTxt}`,
+          `💰 <b>Total est.:</b> $${Math.round(totalEst).toLocaleString("es-CO")} COP`,
+          `📍 <b>Origen:</b> En mesa (Mostrando pantalla al mesero)`,
+        ];
       } else if (ubicacion === "carta_digital") {
         const tipoOrigenCliente = esAdmin ? "🧪 Prueba Admin" : "✅ Cliente Real";
         lines = [
