@@ -122,6 +122,7 @@ export function LuxuryRestaurantMenu({
   const [carrito, setCarrito] = useState<Record<string, CartEntry>>({});
   const [mostrarModalPedido, setMostrarModalPedido] = useState<boolean>(false);
   const [mostrarModalDatosPago, setMostrarModalDatosPago] = useState<boolean>(false);
+  const [mostrarModalLista, setMostrarModalLista] = useState<boolean>(false);
   const [ubicacionPedido, setUbicacionPedido] = useState<string>("");
   const [notasPedido, setNotasPedido] = useState<string>("");
   const [modoPropina, setModoPropina] = useState<"ninguna" | "sugerida" | "libre">("ninguna");
@@ -158,6 +159,56 @@ export function LuxuryRestaurantMenu({
     ? propinaLibreCop
     : 0;
   const totalFinalCop = totalCop + propinaCop;
+
+  const enviarConsultaSeleccionWhatsApp = () => {
+    const rawNumber = menu.whatsapp || "573218507204";
+    const telefono = rawNumber.replace(/\D/g, "");
+    const lineas = itemsCarrito.map((entry) => {
+      const nombre = getNombrePlato(entry.item, idioma);
+      const varTxt = entry.variante ? ` (${entry.variante})` : "";
+      return `• ${entry.cantidad}x ${nombre}${varTxt} (${formatearPrecio(
+        entry.precio * entry.cantidad
+      )})`;
+    });
+    const intro =
+      idioma === "en"
+        ? `Hello ${menu.negocioNombre}, I saw your menu on PaDónde and would like to check availability / order:`
+        : idioma === "fr"
+        ? `Bonjour ${menu.negocioNombre}, j'ai vu votre carte sur PaDónde et j'aimerais vérifier la disponibilité / commander :`
+        : idioma === "de"
+        ? `Hallo ${menu.negocioNombre}, ich habe Ihre Speisekarte auf PaDónde gesehen und möchte Verfügbarkeit anfragen / bestellen:`
+        : `Hola ${menu.negocioNombre}, vi su carta en PaDónde y me gustaría consultar disponibilidad / pedir:`;
+    const totalTxt =
+      idioma === "en"
+        ? `Estimated total: ${formatearPrecio(totalCop)}`
+        : idioma === "fr"
+        ? `Total estimé : ${formatearPrecio(totalCop)}`
+        : idioma === "de"
+        ? `Geschätzter Gesamtbetrag: ${formatearPrecio(totalCop)}`
+        : `Total estimado: ${formatearPrecio(totalCop)}`;
+
+    const mensaje = `${intro}\n${lineas.join("\n")}\n\n${totalTxt}`;
+
+    trackWhatsAppClick({
+      aliado_nombre: menu.negocioNombre,
+      tipo_categoria: "comida",
+      seccion_origen: "carta_digital",
+      region_destino: zonaSlug,
+      eventoId: eventoId || menu.id,
+      eventoTitulo: `Carta Digital — ${menu.negocioNombre}`,
+      negocioNombre: menu.negocioNombre,
+      precio: totalCop,
+      detalles: {
+        items: totalItems,
+        codigoRef: generarCodigoRefPaDonde(),
+        esPruebaAdmin: isAdminDevice(),
+        origenLabel: "Carta Digital Interactiva",
+      },
+    });
+
+    const urlWa = `https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`;
+    window.open(urlWa, "_blank", "noopener,noreferrer");
+  };
 
   const actualizarCantidad = (
     key: string,
@@ -241,7 +292,7 @@ export function LuxuryRestaurantMenu({
 
   // Bloquear scroll de la página y escuchar tecla Escape cuando algún modal esté abierto
   useEffect(() => {
-    if (fotoModal || mostrarModalPedido || mostrarModalDatosPago) {
+    if (fotoModal || mostrarModalPedido || mostrarModalDatosPago || mostrarModalLista) {
       const prevOverflow = document.body.style.overflow;
       document.body.style.overflow = "hidden";
       const handleKeyDown = (e: KeyboardEvent) => {
@@ -249,6 +300,7 @@ export function LuxuryRestaurantMenu({
           setFotoModal(null);
           setMostrarModalPedido(false);
           setMostrarModalDatosPago(false);
+          setMostrarModalLista(false);
         }
       };
       window.addEventListener("keydown", handleKeyDown);
@@ -257,7 +309,7 @@ export function LuxuryRestaurantMenu({
         window.removeEventListener("keydown", handleKeyDown);
       };
     }
-  }, [fotoModal, mostrarModalPedido, mostrarModalDatosPago]);
+  }, [fotoModal, mostrarModalPedido, mostrarModalDatosPago, mostrarModalLista]);
 
   const categoryRefs = useRef<Record<string, HTMLElement | null>>({});
   const originalBgRef = useRef<string | null>(null);
@@ -416,6 +468,10 @@ export function LuxuryRestaurantMenu({
       platoPlural: "platos",
       totalEstLabel: "Total est.",
       limpiarLabel: "Limpiar",
+      verLista: "Ver lista",
+      miListaTitulo: "Mi Selección / Orden",
+      miListaSub: "Muestra esta pantalla al mesero para pedir en tu mesa",
+      seguirEligiendo: "Seguir eligiendo",
     },
     en: {
       volver: eventoId ? `← Back to ${menu.negocioNombre}` : "← Back to Live Board",
@@ -483,6 +539,10 @@ export function LuxuryRestaurantMenu({
       platoPlural: "dishes",
       totalEstLabel: "Est. total",
       limpiarLabel: "Clear",
+      verLista: "View list",
+      miListaTitulo: "My Selection / Order",
+      miListaSub: "Show this screen to your server to order at your table",
+      seguirEligiendo: "Keep browsing",
     },
     fr: {
       volver: eventoId ? `← Retour à ${menu.negocioNombre}` : "← Retour à l'Agenda",
@@ -550,6 +610,10 @@ export function LuxuryRestaurantMenu({
       platoPlural: "plats",
       totalEstLabel: "Total est.",
       limpiarLabel: "Effacer",
+      verLista: "Voir la liste",
+      miListaTitulo: "Ma Sélection / Commande",
+      miListaSub: "Montrez cet écran au serveur pour commander à votre table",
+      seguirEligiendo: "Continuer",
     },
     de: {
       volver: eventoId ? `← Zurück zu ${menu.negocioNombre}` : "← Zurück zur Übersicht",
@@ -617,6 +681,10 @@ export function LuxuryRestaurantMenu({
       platoPlural: "Gerichte",
       totalEstLabel: "Gesch. Gesamt",
       limpiarLabel: "Leeren",
+      verLista: "Liste ansehen",
+      miListaTitulo: "Meine Auswahl / Bestellung",
+      miListaSub: "Zeigen Sie diesen Bildschirm der Bedienung am Tisch",
+      seguirEligiendo: "Weiter stöbern",
     },
   }[idioma];
 
@@ -2392,6 +2460,36 @@ export function LuxuryRestaurantMenu({
 
               <button
                 type="button"
+                onClick={() => setMostrarModalLista(true)}
+                style={{
+                  padding: "0.68rem 0.75rem",
+                  fontSize: "0.78rem",
+                  borderRadius: "0.85rem",
+                  backgroundColor: th.secondaryBg,
+                  border: `1px solid ${th.secondaryBorder}`,
+                  color: th.secondaryText,
+                  fontWeight: 700,
+                  minHeight: "44px",
+                  cursor: "pointer",
+                  whiteSpace: "nowrap",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "0.35rem",
+                }}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+                  <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                  <path d="M12 11h4" />
+                  <path d="M12 16h4" />
+                  <path d="M8 11h.01" />
+                  <path d="M8 16h.01" />
+                </svg>
+                <span>{t.verLista}</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setMostrarModalPedido(true)}
                 className="luxury-btn-gold"
                 style={{
@@ -2458,74 +2556,58 @@ export function LuxuryRestaurantMenu({
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                const rawNumber = menu.whatsapp || "573218507204";
-                const telefono = rawNumber.replace(/\D/g, "");
-                const lineas = itemsCarrito.map((entry) => {
-                  const nombre = getNombrePlato(entry.item, idioma);
-                  const varTxt = entry.variante ? ` (${entry.variante})` : "";
-                  return `• ${entry.cantidad}x ${nombre}${varTxt} (${formatearPrecio(
-                    entry.precio * entry.cantidad
-                  )})`;
-                });
-                const intro =
-                  idioma === "en"
-                    ? `Hello ${menu.negocioNombre}, I saw your menu on PaDónde and would like to check availability / order:`
-                    : idioma === "fr"
-                    ? `Bonjour ${menu.negocioNombre}, j'ai vu votre carte sur PaDónde et j'aimerais vérifier la disponibilité / commander :`
-                    : idioma === "de"
-                    ? `Hallo ${menu.negocioNombre}, ich habe Ihre Speisekarte auf PaDónde gesehen und möchte Verfügbarkeit anfragen / bestellen:`
-                    : `Hola ${menu.negocioNombre}, vi su carta en PaDónde y me gustaría consultar disponibilidad / pedir:`;
-                const totalTxt =
-                  idioma === "en"
-                    ? `Estimated total: ${formatearPrecio(totalCop)}`
-                    : idioma === "fr"
-                    ? `Total estimé : ${formatearPrecio(totalCop)}`
-                    : idioma === "de"
-                    ? `Geschätzter Gesamtbetrag: ${formatearPrecio(totalCop)}`
-                    : `Total estimado: ${formatearPrecio(totalCop)}`;
+            <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
+              <button
+                type="button"
+                onClick={() => setMostrarModalLista(true)}
+                style={{
+                  padding: "0.68rem 0.75rem",
+                  fontSize: "0.78rem",
+                  borderRadius: "0.85rem",
+                  backgroundColor: th.secondaryBg,
+                  border: `1px solid ${th.secondaryBorder}`,
+                  color: th.secondaryText,
+                  fontWeight: 700,
+                  minHeight: "44px",
+                  cursor: "pointer",
+                  whiteSpace: "nowrap",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "0.35rem",
+                }}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+                  <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                  <path d="M12 11h4" />
+                  <path d="M12 16h4" />
+                  <path d="M8 11h.01" />
+                  <path d="M8 16h.01" />
+                </svg>
+                <span>{t.verLista}</span>
+              </button>
 
-                const mensaje = `${intro}\n${lineas.join("\n")}\n\n${totalTxt}`;
-
-                trackWhatsAppClick({
-                  aliado_nombre: menu.negocioNombre,
-                  tipo_categoria: "comida",
-                  seccion_origen: "carta_digital",
-                  region_destino: zonaSlug,
-                  eventoId: eventoId || menu.id,
-                  eventoTitulo: `Carta Digital — ${menu.negocioNombre}`,
-                  negocioNombre: menu.negocioNombre,
-                  precio: totalCop,
-                  detalles: {
-                    items: totalItems,
-                    codigoRef: generarCodigoRefPaDonde(),
-                    esPruebaAdmin: isAdminDevice(),
-                    origenLabel: "Carta Digital Interactiva",
-                  },
-                });
-
-                const urlWa = `https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`;
-                window.open(urlWa, "_blank", "noopener,noreferrer");
-              }}
-              className="luxury-btn-gold"
-              style={{
-                padding: "0.7rem 1.05rem",
-                fontSize: "0.82rem",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "0.4rem",
-                whiteSpace: "nowrap",
-                fontWeight: 800,
-                minHeight: "44px",
-                cursor: "pointer",
-              }}
-            >
-              <span>📲</span>
-              <span>{t.consultarSeleccion}</span>
-            </button>
+              <button
+                type="button"
+                onClick={enviarConsultaSeleccionWhatsApp}
+                className="luxury-btn-gold"
+                style={{
+                  padding: "0.7rem 0.95rem",
+                  fontSize: "0.8rem",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "0.4rem",
+                  whiteSpace: "nowrap",
+                  fontWeight: 800,
+                  minHeight: "44px",
+                  cursor: "pointer",
+                }}
+              >
+                <span>📲</span>
+                <span>{t.consultarSeleccion}</span>
+              </button>
+            </div>
           </div>
         ) : (
           <div
@@ -2924,6 +3006,182 @@ export function LuxuryRestaurantMenu({
                     🔍 {idioma === "en" ? "HD photo preview" : "Fotografía en alta definición"}
                   </span>
                 </div>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* ─── MODAL: MI SELECCIÓN PARA EL MESERO (ALTO CONTRASTE) ─── */}
+      {mounted &&
+        mostrarModalLista &&
+        createPortal(
+          <div
+            onClick={() => setMostrarModalLista(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t.miListaTitulo}
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: 10000,
+              backgroundColor: "rgba(0, 0, 0, 0.8)",
+              backdropFilter: "blur(8px)",
+              WebkitBackdropFilter: "blur(8px)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: "1rem",
+            }}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: "100%",
+                maxWidth: "30rem",
+                maxHeight: "90vh",
+                overflowY: "auto",
+                borderRadius: "1.5rem",
+                backgroundColor: "#FFFFFF",
+                color: "#0F172A",
+                padding: "1.35rem",
+                boxShadow: "0 24px 64px rgba(0, 0, 0, 0.5)",
+                display: "flex",
+                flexDirection: "column",
+                gap: "1rem",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "0.75rem", borderBottom: "1px solid #E2E8F0", paddingBottom: "0.85rem" }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: "1.2rem", fontWeight: 800, color: "#0F172A", fontFamily: "var(--font-playfair), Georgia, serif" }}>
+                    🧾 {t.miListaTitulo}
+                  </h3>
+                  <p style={{ margin: "0.2rem 0 0", fontSize: "0.82rem", fontWeight: 700, color: "#334155" }}>
+                    {menu.negocioNombre}
+                  </p>
+                  <p style={{ margin: "0.2rem 0 0", fontSize: "0.74rem", color: "#64748B" }}>
+                    {t.miListaSub}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMostrarModalLista(false)}
+                  aria-label="Cerrar"
+                  style={{
+                    width: "34px",
+                    height: "34px",
+                    borderRadius: "9999px",
+                    border: "1px solid #CBD5E1",
+                    backgroundColor: "#F8FAFC",
+                    color: "#0F172A",
+                    fontSize: "1rem",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    shrink: 0,
+                  } as React.CSSProperties}
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
+                {itemsCarrito.map((entry) => {
+                  const nombreActivo = getNombrePlato(entry.item, idioma);
+                  const nombreEs = getNombrePlato(entry.item, "es");
+                  const mostrarNombreEs = idioma !== "es" && nombreEs && nombreEs !== nombreActivo;
+                  return (
+                    <div
+                      key={entry.key}
+                      style={{
+                        display: "flex",
+                        alignItems: "flex-start",
+                        justifyContent: "space-between",
+                        gap: "0.75rem",
+                        padding: "0.7rem 0.85rem",
+                        borderRadius: "0.95rem",
+                        backgroundColor: "#F8FAFC",
+                        border: "1px solid #E2E8F0",
+                      }}
+                    >
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: "1rem", fontWeight: 700, color: "#0F172A", lineHeight: 1.3 }}>
+                          <span style={{ color: "#047857", fontFamily: "monospace", marginRight: "0.4rem" }}>
+                            {entry.cantidad}x
+                          </span>
+                          <span>{nombreActivo}</span>
+                          {entry.variante ? (
+                            <span style={{ fontSize: "0.82rem", fontWeight: 600, color: "#475569" }}>
+                              {" "}({entry.variante})
+                            </span>
+                          ) : null}
+                        </div>
+                        {mostrarNombreEs && (
+                          <p style={{ margin: "0.2rem 0 0", fontSize: "0.78rem", color: "#64748B", fontWeight: 500 }}>
+                            🇪🇸 {nombreEs}
+                          </p>
+                        )}
+                      </div>
+                      <span style={{ fontSize: "0.95rem", fontWeight: 700, fontFamily: "monospace", color: "#0F172A", whiteSpace: "nowrap" }}>
+                        {formatearPrecio(entry.precio * entry.cantidad)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: "0.75rem", borderTop: "2px solid #E2E8F0" }}>
+                <span style={{ fontSize: "0.95rem", fontWeight: 700, color: "#334155" }}>
+                  Total ({totalItems} {totalItems === 1 ? t.platoSingular : t.platoPlural})
+                </span>
+                <span style={{ fontSize: "1.35rem", fontWeight: 900, fontFamily: "monospace", color: "#0F172A" }}>
+                  {formatearPrecio(habilitarPedidos ? totalFinalCop : totalCop)}
+                </span>
+              </div>
+
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem", paddingTop: "0.25rem" }}>
+                <button
+                  type="button"
+                  onClick={() => setMostrarModalLista(false)}
+                  style={{
+                    flex: "1 1 120px",
+                    padding: "0.78rem 1rem",
+                    borderRadius: "0.95rem",
+                    border: "1px solid #CBD5E1",
+                    backgroundColor: "#F1F5F9",
+                    color: "#0F172A",
+                    fontSize: "0.85rem",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    minHeight: "44px",
+                  }}
+                >
+                  {t.seguirEligiendo}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMostrarModalLista(false);
+                    if (habilitarPedidos) {
+                      setMostrarModalPedido(true);
+                    } else {
+                      enviarConsultaSeleccionWhatsApp();
+                    }
+                  }}
+                  style={{
+                    flex: "1.3 1 180px",
+                    padding: "0.78rem 1rem",
+                    borderRadius: "0.95rem",
+                    border: "none",
+                    backgroundColor: "#16A34A",
+                    color: "#FFFFFF",
+                    fontSize: "0.85rem",
+                    fontWeight: 800,
+                    cursor: "pointer",
+                    minHeight: "44px",
+                  }}
+                >
+                  📲 {habilitarPedidos ? t.enviarWhatsapp : t.consultarSeleccion}
+                </button>
               </div>
             </div>
           </div>,
