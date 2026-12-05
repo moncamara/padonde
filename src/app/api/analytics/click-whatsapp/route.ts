@@ -39,7 +39,8 @@ export async function POST(request: NextRequest) {
     }
 
     const esAdmin = isAdminCookie || isAuthAdmin || esPruebaAdmin;
-    const permitirAlertaPruebaCarta = esAdmin && ubicacion === "carta_digital";
+    const permitirAlertaPruebaCarta =
+      esAdmin && (ubicacion === "carta_digital" || ubicacion === "ver_lista_mesa");
 
     if (esAdmin && !permitirAlertaPruebaCarta) {
       return NextResponse.json({
@@ -202,7 +203,8 @@ export async function POST(request: NextRequest) {
           `🏪 <b>Restaurante:</b> ${resolvedAliado || "Restaurante PaDónde"}`,
           `🧾 <b>Selección:</b> ${seleccionTxt}`,
           `💰 <b>Total est.:</b> $${Math.round(totalEst).toLocaleString("es-CO")} COP`,
-          `📍 <b>Origen:</b> En mesa (Mostrando pantalla al mesero)`,
+          `📍 <b>Vista:</b> En mesa (Mostrando pantalla al mesero)`,
+          `🧪 <b>Origen:</b> ${esAdmin ? "Prueba Admin" : "Cliente Real"}`,
         ];
       } else if (ubicacion === "carta_digital") {
         const tipoOrigenCliente = esAdmin ? "🧪 Prueba Admin" : "✅ Cliente Real";

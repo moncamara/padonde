@@ -317,8 +317,9 @@ export function LuxuryRestaurantMenu({
 
   const abrirModalLista = () => {
     setMostrarModalLista(true);
-    if (!verListaNotificadoRef.current && !isAdminDevice()) {
+    if (!verListaNotificadoRef.current) {
       verListaNotificadoRef.current = true;
+      const esPruebaAdmin = isAdminDevice();
       const resumenItems = itemsCarrito
         .slice(0, 8)
         .map(
@@ -345,9 +346,11 @@ export function LuxuryRestaurantMenu({
             tipo_categoria: "comida",
             region_destino: zonaSlug,
             precio: habilitarPedidos ? totalFinalCop : totalCop,
+            esPruebaAdmin,
             detalles: {
               resumenSeleccion,
               items: totalItems,
+              esPruebaAdmin,
             },
           }),
         }).catch(() => {});
