@@ -160,34 +160,42 @@ export function LuxuryRestaurantMenu({
         : 0;
   const totalFinalCop = totalCop + propinaCop;
 
+  const etiquetaIdiomaCliente =
+    idioma === "en"
+      ? "Inglés (EN)"
+      : idioma === "fr"
+        ? "Francés (FR)"
+        : idioma === "de"
+          ? "Alemán (DE)"
+          : null;
+
+  const formatearItemWhatsApp = (entry: CartEntry, bullet = "•") => {
+    const nombreEs = getNombrePlato(entry.item, "es");
+    const nombreCliente = getNombrePlato(entry.item, idioma);
+    const varTxt = entry.variante ? ` (${entry.variante})` : "";
+    const tradTxt =
+      idioma !== "es" && nombreCliente && nombreCliente !== nombreEs
+        ? ` _(${nombreCliente})_`
+        : "";
+    return `${bullet} ${entry.cantidad}x ${nombreEs}${varTxt}${tradTxt} — ${formatearPrecio(
+      entry.precio * entry.cantidad
+    )}`;
+  };
+
   const enviarConsultaSeleccionWhatsApp = () => {
     const rawNumber = menu.whatsapp || "573218507204";
     const telefono = rawNumber.replace(/\D/g, "");
-    const lineas = itemsCarrito.map((entry) => {
-      const nombre = getNombrePlato(entry.item, idioma);
-      const varTxt = entry.variante ? ` (${entry.variante})` : "";
-      return `• ${entry.cantidad}x ${nombre}${varTxt} (${formatearPrecio(
-        entry.precio * entry.cantidad
-      )})`;
-    });
-    const intro =
-      idioma === "en"
-        ? `Hello ${menu.negocioNombre}, I saw your menu on PaDónde and would like to check availability / order:`
-        : idioma === "fr"
-          ? `Bonjour ${menu.negocioNombre}, j'ai vu votre carte sur PaDónde et j'aimerais vérifier la disponibilité / commander :`
-          : idioma === "de"
-            ? `Hallo ${menu.negocioNombre}, ich habe Ihre Speisekarte auf PaDónde gesehen und möchte Verfügbarkeit anfragen / bestellen:`
-            : `Hola ${menu.negocioNombre}, vi su carta en PaDónde y me gustaría consultar disponibilidad / pedir:`;
-    const totalTxt =
-      idioma === "en"
-        ? `Estimated total: ${formatearPrecio(totalCop)}`
-        : idioma === "fr"
-          ? `Total estimé : ${formatearPrecio(totalCop)}`
-          : idioma === "de"
-            ? `Geschätzter Gesamtbetrag: ${formatearPrecio(totalCop)}`
-            : `Total estimado: ${formatearPrecio(totalCop)}`;
+    const lineas = itemsCarrito.map((entry) => formatearItemWhatsApp(entry, "•"));
+    const partes = [
+      `Hola ${menu.negocioNombre}, vi su carta en PaDónde y me gustaría consultar disponibilidad / pedir:`,
+      ...(etiquetaIdiomaCliente ? [`🌐 *Idioma del cliente:* ${etiquetaIdiomaCliente}`] : []),
+      "",
+      ...lineas,
+      "",
+      `💰 *Total estimado:* ${formatearPrecio(totalCop)}`,
+    ];
 
-    const mensaje = `${intro}\n${lineas.join("\n")}\n\n${totalTxt}`;
+    const mensaje = partes.join("\n");
 
     trackWhatsAppClick({
       aliado_nombre: menu.negocioNombre,
@@ -3962,16 +3970,21 @@ export function LuxuryRestaurantMenu({
                   const rawNumber = menu.whatsapp || "573218507204";
                   const telefono = rawNumber.replace(/\D/g, "");
                   const lineasItems = itemsCarrito
-                    .map((entry) => {
-                      const nombre = getNombrePlato(entry.item, idioma);
-                      const varTxt = entry.variante ? ` (${entry.variante})` : "";
-                      return `- ${entry.cantidad}x ${nombre}${varTxt} — ${formatearPrecio(
-                        entry.precio * entry.cantidad
-                      )}`;
-                    })
+                    .map((entry) => formatearItemWhatsApp(entry, "-"))
                     .join("\n");
 
-                  const textoMetodo =
+                  const metodoEs =
+                    metodoPago === "nequi"
+                      ? "Transferencia Nequi / Llave"
+                      : metodoPago === "efectivo"
+                        ? "Efectivo al recibir"
+                        : metodoPago === "datafono"
+                          ? "Datáfono en mesa / entrega"
+                          : metodoPago === "tarjeta_online"
+                            ? "Pago con tarjeta online"
+                            : "Pagar al final en mesa";
+
+                  const metodoCliente =
                     metodoPago === "nequi"
                       ? t.pagoNequi
                       : metodoPago === "efectivo"
@@ -3982,11 +3995,16 @@ export function LuxuryRestaurantMenu({
                             ? t.pagoTarjetaOnline
                             : t.pagoFinalMesa;
 
+                  const textoMetodo =
+                    idioma !== "es" && metodoCliente && metodoCliente !== metodoEs
+                      ? `${metodoEs} _(${metodoCliente})_`
+                      : metodoEs;
+
                   const lineasTotales =
                     propinaCop > 0
                       ? [
-                        `🧾 *${t.subtotalLabel}:* ${formatearPrecio(totalCop)}`,
-                        `🤝 *${t.propinaLabel}:* ${formatearPrecio(propinaCop)}`,
+                        `🧾 *Subtotal:* ${formatearPrecio(totalCop)}`,
+                        `🤝 *Propina voluntaria:* ${formatearPrecio(propinaCop)}`,
                         `💰 *Total:* ${formatearPrecio(totalFinalCop)}`,
                       ]
                       : [`💰 *Total:* ${formatearPrecio(totalCop)}`];
@@ -3994,6 +4012,7 @@ export function LuxuryRestaurantMenu({
                   const partes = [
                     `🛎️ *NUEVO PEDIDO — ${menu.negocioNombre}*`,
                     `📍 *Ubicación:* ${ubicacionLimpia}`,
+                    ...(etiquetaIdiomaCliente ? [`🌐 *Idioma del cliente:* ${etiquetaIdiomaCliente}`] : []),
                     "",
                     lineasItems,
                     "",
@@ -4008,7 +4027,7 @@ export function LuxuryRestaurantMenu({
                   if (metodoPago === "nequi") {
                     partes.push("", "📎 *(Adjunto comprobante de transferencia)*");
                   } else if (metodoPago === "tarjeta_online") {
-                    partes.push("", t.notaComprobanteTarjeta);
+                    partes.push("", "📎 *(Pago realizado con tarjeta online — adjunto pantallazo)*");
                   }
                   trackWhatsAppClick({
                     aliado_nombre: menu.negocioNombre,
