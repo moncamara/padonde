@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { routing } from "@/i18n/routing";
 
 const DEMO_URL =
-  "https://padonde.lat/es/minca/menu-demo?eventoId=08e4bfe7-8b1c-45a0-9efb-9cb0932b8d09";
+  "https://padonde.lat/es/minca/menu-demo?eventoId=bb5952fb-3173-4698-a7cb-81ee0b076be7";
 const WHATSAPP_ACTIVATE_URL =
   "https://wa.me/573013010194?text=Hola%2C%20quiero%20activar%20mi%20Carta%20Digital%20en%204%20idiomas%20hoy%20mismo";
 
