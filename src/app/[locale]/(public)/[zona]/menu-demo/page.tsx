@@ -118,6 +118,7 @@ export default async function MenuDemoPage({
   let temaAsignado: TemaMenuId | undefined = undefined;
   let menuData = LAZY_CAT_MENU;
   let pedidosConfig = undefined as import("@/lib/types").PedidosMenuConfig | undefined;
+  let esSoloMenu = false;
   let targetEventoId = search.eventoId || "a9cb4306-82f5-4784-b6d3-546b6d10f5ec";
   let targetZonaSlug = zona || "minca";
 
@@ -128,6 +129,9 @@ export default async function MenuDemoPage({
     const isMamo =
       search.eventoId === "379566b8-036e-4b39-aaad-7a9fb8b7ae8e";
     const evento = await getEventoById(search.eventoId);
+    if (evento?.metadata_hospedaje?.solo_menu) {
+      esSoloMenu = true;
+    }
     const rawPedidos = evento?.metadata_hospedaje?.pedidos_config;
     const linkTarjetaMeta = evento?.metadata_hospedaje?.link_pago_tarjeta;
     pedidosConfig = rawPedidos
@@ -233,6 +237,7 @@ export default async function MenuDemoPage({
         tema={temaFinal}
         mostrarSelectorTema={!esEmbebido && mostrarSelector}
         embebido={esEmbebido}
+        soloMenu={esSoloMenu}
         zonaSlug={targetZonaSlug}
         eventoId={targetEventoId}
         pedidosConfig={pedidosConfig}

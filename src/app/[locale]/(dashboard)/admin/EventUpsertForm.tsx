@@ -601,6 +601,10 @@ export function EventUpsertForm({
     return isLazyCat || isSilocibe || isMamo;
   });
 
+  const [soloMenu, setSoloMenu] = useState<boolean>(
+    Boolean(initialEvento?.metadata_hospedaje?.solo_menu)
+  );
+
   const [menuTema, setMenuTema] = useState<"fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | "perla_seda" | "origen_mural">(() => {
     return (
       (initialEvento?.metadata_hospedaje?.menu_tema as any) ||
@@ -1381,6 +1385,7 @@ export function EventUpsertForm({
           menuFotos: menuFotos.length > 0 ? menuFotos : undefined,
           googleReviewUrl: reviewUrlFinal,
           menuInteractivo,
+          soloMenu: Boolean(menuInteractivo && soloMenu),
           menuTema,
           menuData: parsedMenuData,
           pedidosConfig: pedidosConfigPayload,
@@ -1446,6 +1451,7 @@ export function EventUpsertForm({
           menuFotos: menuFotos.length > 0 ? menuFotos : undefined,
           menuUrl: menuUrl.trim() || undefined,
           menuInteractivo,
+          soloMenu: Boolean(menuInteractivo && soloMenu),
           menuTema,
           menuData: parsedMenuData,
           pedidosConfig: pedidosConfigPayload,
@@ -2580,6 +2586,23 @@ export function EventUpsertForm({
               )}
             </div>
 
+            {menuInteractivo && (
+              <div className="pt-2 border-t border-forest/15">
+                <label className="text-xs font-bold text-forest flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={soloMenu}
+                    onChange={(e) => setSoloMenu(e.target.checked)}
+                    className="rounded text-forest focus:ring-forest w-4 h-4 cursor-pointer"
+                  />
+                  <span>🏪 Solo Carta Digital (No mostrar en cartelera turística)</span>
+                </label>
+                <p className="text-[11px] text-stone ml-6 mt-0.5">
+                  Modo SaaS Marca Blanca: oculta este negocio de Minca/Mendihuaca/Tayrona y genera su enlace independiente <code className="font-mono">/es/carta/...</code> sin navegación a PaDónde.
+                </p>
+              </div>
+            )}
+
             {/* Editor de JSON de la Carta Digital */}
             {menuInteractivo && (
               <div className="pt-3 border-t border-forest/15 space-y-2.5">
@@ -2678,10 +2701,16 @@ export function EventUpsertForm({
                       <span>Ver Vista Previa Interactiva</span>
                     </button>
 
-                    {initialEvento?.id && (
+                    {initialEvento?.id && (() => {
+                      const segmentoCarta = initialEvento.slug || initialEvento.id;
+                      const pathCartaPublica = soloMenu
+                        ? `/es/carta/${segmentoCarta}`
+                        : `/es/${zonaSlug || "minca"}/menu-demo?eventoId=${initialEvento.id}`;
+                      const urlCartaPublica = `https://padonde.lat${pathCartaPublica}`;
+                      return (
                       <>
                         <a
-                          href={`/es/${zonaSlug || "minca"}/menu-demo?eventoId=${initialEvento.id}`}
+                          href={pathCartaPublica}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="bg-white hover:bg-stone-50 text-forest border border-stone-300 font-semibold text-xs py-2 px-3 rounded-xl shadow-2xs flex items-center gap-1.5 transition-all"
@@ -2694,9 +2723,8 @@ export function EventUpsertForm({
                         <button
                           type="button"
                           onClick={async () => {
-                            const url = `https://padonde.lat/es/${zonaSlug || "minca"}/menu-demo?eventoId=${initialEvento.id}`;
                             try {
-                              await navigator.clipboard.writeText(url);
+                              await navigator.clipboard.writeText(urlCartaPublica);
                               setCopiadoLinkCarta(true);
                               setTimeout(() => setCopiadoLinkCarta(false), 2200);
                             } catch {
@@ -2732,7 +2760,8 @@ export function EventUpsertForm({
                           <span>QR Mesa</span>
                         </button>
                       </>
-                    )}
+                      );
+                    })()}
                   </div>
 
                   {/* Modo Pedido & Pago Directo (Opcional, apagado por defecto) */}
@@ -3370,7 +3399,10 @@ export function EventUpsertForm({
               .replace(/[^a-z0-9]+/g, "_")
               .replace(/^_+|_+$/g, "") || "restaurante";
           const slugKebab = slugLimpiado.replace(/_/g, "-");
-          const urlPublicaQrMesa = `https://padonde.lat/es/${zonaSlug || "minca"}/menu-demo?eventoId=${initialEvento.id}&tema=${menuTema}&utm_source=mesa&utm_medium=qr_${slugLimpiado}`;
+          const segmentoCarta = initialEvento.slug || initialEvento.id;
+          const urlPublicaQrMesa = soloMenu
+            ? `https://padonde.lat/es/carta/${segmentoCarta}?utm_source=mesa&utm_medium=qr_${slugLimpiado}`
+            : `https://padonde.lat/es/${zonaSlug || "minca"}/menu-demo?eventoId=${initialEvento.id}&tema=${menuTema}&utm_source=mesa&utm_medium=qr_${slugLimpiado}`;
           const qrHighResUrl = `https://api.qrserver.com/v1/create-qr-code/?size=800x800&margin=12&data=${encodeURIComponent(
             urlPublicaQrMesa
           )}`;

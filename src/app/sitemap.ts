@@ -119,9 +119,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         : (getMockEventos() as any[]);
 
     for (const ev of eventosAProcesar) {
-      // Descartar si el evento o su negocio están inactivos
+      // Descartar si el evento o su negocio están inactivos, o si es carta SaaS marca blanca (solo_menu)
       if (ev.activo === false) continue;
       if (ev.negocio && ev.negocio.activo === false) continue;
+      if (ev.metadata_hospedaje?.solo_menu === true) continue;
 
       const zonaSlug =
         (ev.zonas as any)?.slug ||

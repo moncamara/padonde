@@ -32,6 +32,8 @@ interface LuxuryRestaurantMenuProps {
   eventoId?: string;
   /** Configuración opcional de Pedido & Pago Directo (apagado por defecto). */
   pedidosConfig?: PedidosMenuConfig;
+  /** Modo SaaS Marca Blanca: oculta navegación a carteleras de PaDónde. */
+  soloMenu?: boolean;
 }
 
 
@@ -44,6 +46,7 @@ export function LuxuryRestaurantMenu({
   zonaSlug = "minca",
   eventoId,
   pedidosConfig,
+  soloMenu = false,
 }: LuxuryRestaurantMenuProps) {
   // Idioma activo: soporta ES, EN, FR, DE
   const [idioma, setIdioma] = useState<IdiomaCodigo>(() => {
@@ -1020,11 +1023,11 @@ export function LuxuryRestaurantMenu({
             margin: "0 auto",
             display: "flex",
             alignItems: "center",
-            justifyContent: embebido ? "flex-end" : "space-between",
+            justifyContent: embebido || soloMenu ? "flex-end" : "space-between",
             gap: "0.75rem",
           }}
         >
-          {!embebido && (
+          {!embebido && !soloMenu && (
             <Link
               href={urlVolver}
               style={{
@@ -2382,7 +2385,7 @@ export function LuxuryRestaurantMenu({
               margin: 0,
             }}
           >
-            {t.hechoPor}
+            {soloMenu ? "Carta Digital impulsada por PaDónde" : t.hechoPor}
           </p>
         </div>
       </main>

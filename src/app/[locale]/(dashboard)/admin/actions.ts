@@ -70,6 +70,7 @@ export interface AdminPublishInput {
   menuFotos?: string[];
   googleReviewUrl?: string;
   menuInteractivo?: boolean;
+  soloMenu?: boolean;
   menuTema?: "fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | "perla_seda" | "origen_mural";
   menuData?: any;
   pedidosConfig?: import("@/lib/types").PedidosMenuConfig;
@@ -307,6 +308,7 @@ export async function adminPublishEventAction(
           ? { google_review_url: extraerGoogleReviewUrl(input.googleReputacion.maps_url) || undefined }
           : {}),
         ...(input.menuInteractivo !== undefined ? { menu_interactivo: Boolean(input.menuInteractivo) } : {}),
+        ...(input.soloMenu ? { solo_menu: true } : {}),
         ...(input.menuTema ? { menu_tema: input.menuTema } : {}),
         ...(input.pedidosConfig ? { pedidos_config: input.pedidosConfig } : {}),
         ...(input.pedidosConfig?.linkPagoTarjeta ? { link_pago_tarjeta: input.pedidosConfig.linkPagoTarjeta.trim() } : {}),
@@ -1022,6 +1024,7 @@ export interface EditarEventoAdminInput {
   menuFotos?: string[] | null;
   menuUrl?: string | null;
   menuInteractivo?: boolean;
+  soloMenu?: boolean;
   menuTema?: "fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | "perla_seda" | "origen_mural";
   menuData?: any;
   pedidosConfig?: import("@/lib/types").PedidosMenuConfig;
@@ -1355,6 +1358,14 @@ export async function editarEventoAdminAction(input: EditarEventoAdminInput) {
       }
     }
 
+    if (input.soloMenu !== undefined) {
+      if (input.soloMenu) {
+        currentMeta.solo_menu = true;
+      } else {
+        delete currentMeta.solo_menu;
+      }
+    }
+
     if (
       currentMeta.menu_tema &&
       currentMeta.menu_data &&
@@ -1496,6 +1507,10 @@ export async function editarEventoAdminAction(input: EditarEventoAdminInput) {
         revalidatePath(`/${loc}/${zSlug}/${slugRevalidar}`);
       }
       revalidatePath(`/${loc}/${zSlug}/menu-demo`);
+      revalidatePath(`/${loc}/carta/${input.eventoId}`);
+      if (slugRevalidar && slugRevalidar !== input.eventoId) {
+        revalidatePath(`/${loc}/carta/${slugRevalidar}`);
+      }
     }
     revalidatePath("/[locale]/admin", "page");
     revalidatePath("/[locale]/admin/aliados", "page");

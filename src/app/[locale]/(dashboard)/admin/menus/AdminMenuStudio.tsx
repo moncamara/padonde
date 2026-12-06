@@ -24,6 +24,7 @@ export function AdminMenuStudio({ locale }: AdminMenuStudioProps) {
   const [guardando, setGuardando] = useState(false);
   const [mensajeExito, setMensajeExito] = useState<string | null>(null);
   const [copiadoLink, setCopiadoLink] = useState(false);
+  const [soloMenuPreview, setSoloMenuPreview] = useState(false);
 
   const temaInfo = TEMAS_MENU[temaActivo];
 
@@ -75,10 +76,22 @@ export function AdminMenuStudio({ locale }: AdminMenuStudioProps) {
             <span>{guardando ? "⏳ Guardando..." : `💾 Asignar "${temaInfo.nombre}" a Lazy Cat`}</span>
           </button>
 
+          <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white text-forest border border-stone-light cursor-pointer">
+            <input
+              type="checkbox"
+              checked={soloMenuPreview}
+              onChange={(e) => setSoloMenuPreview(e.target.checked)}
+              className="rounded text-forest focus:ring-forest w-3.5 h-3.5 cursor-pointer"
+            />
+            <span>🏪 Solo Carta Digital</span>
+          </label>
+
           <button
             type="button"
             onClick={async () => {
-              const url = `https://padonde.lat/${locale}/minca/menu-demo?tema=${temaActivo}`;
+              const url = soloMenuPreview
+                ? `https://padonde.lat/${locale}/carta/a9cb4306-82f5-4784-b6d3-546b6d10f5ec`
+                : `https://padonde.lat/${locale}/minca/menu-demo?tema=${temaActivo}`;
               try {
                 await navigator.clipboard.writeText(url);
                 setCopiadoLink(true);
@@ -104,7 +117,11 @@ export function AdminMenuStudio({ locale }: AdminMenuStudioProps) {
           </button>
 
           <Link
-            href={`/minca/menu-demo?tema=${temaActivo}`}
+            href={
+              soloMenuPreview
+                ? `/carta/a9cb4306-82f5-4784-b6d3-546b6d10f5ec`
+                : `/minca/menu-demo?tema=${temaActivo}`
+            }
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-forest text-white hover:bg-forest/90 transition-all shadow-xs"

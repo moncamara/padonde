@@ -191,9 +191,13 @@ export async function getEventosByZona(
     }
 
     const lista = (eventosData as unknown as (EventoConNegocio & { negocio?: { activo?: boolean } | null })[]) || [];
-    // Solo eventos activos cuyo negocio exista y esté activo (nunca borradores inactivos de /sumate)
+    // Solo eventos activos cuyo negocio exista y esté activo, excluyendo cartas SaaS marca blanca (solo_menu)
     const filtrados = lista.filter(
-      (e) => e.activo !== false && Boolean(e.negocio) && e.negocio?.activo !== false
+      (e) =>
+        e.activo !== false &&
+        Boolean(e.negocio) &&
+        e.negocio?.activo !== false &&
+        e.metadata_hospedaje?.solo_menu !== true
     );
 
     if (filtrados.length === 0) {
