@@ -74,10 +74,10 @@ export default async function CartaDigitalLandingPage({
         </h1>
 
         <p className="mt-3.5 text-sm sm:text-base text-[#1B382B]/80 leading-relaxed">
-          Olvídate de PDFs pesados que nadie puede leer ni cartas impresas que
-          toca reimprimir cada vez que subes un precio. Tus clientes escanean el
-          QR en la mesa o abren tu enlace en Instagram y envían su pedido directo
-          a tu WhatsApp en Español, Inglés, Francés o Alemán.
+          Olvídate de PDFs pesados o cartas impresas que toca reimprimir cada
+          vez que subes un precio. Tus clientes escanean el QR en la mesa o
+          abren tu enlace por WhatsApp y envían su pedido directo en Español,
+          Inglés, Francés o Alemán.
         </p>
 
         <div className="mt-6 flex flex-col sm:flex-row gap-3">
@@ -108,7 +108,7 @@ export default async function CartaDigitalLandingPage({
             id="beneficios-heading"
             className="font-serif text-xl sm:text-2xl font-bold text-[#1B382B]"
           >
-            Diseñada para vender más en mesa e Instagram
+            Diseñada para vender más en mesa y WhatsApp
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -126,12 +126,12 @@ export default async function CartaDigitalLandingPage({
             <article className="bg-white rounded-2xl border border-[#1B382B]/12 p-4 shadow-2xs space-y-1.5">
               <div className="text-xl">🔗</div>
               <h3 className="font-bold text-sm text-[#1B382B]">
-                Para Mesa y Redes Sociales
+                Para Mesa y WhatsApp
               </h3>
               <p className="text-xs text-[#1B382B]/75 leading-relaxed">
                 Incluye Código QR en alta resolución para habladores/stickers y
-                enlace directo para tu bio de Instagram y respuestas rápidas de
-                WhatsApp.
+                enlace directo para responder en 1 segundo cuando un cliente
+                pida tu carta por WhatsApp.
               </p>
             </article>
 
@@ -255,7 +255,7 @@ export default async function CartaDigitalLandingPage({
                 <li className="flex items-start gap-2">
                   <span className="text-emerald-700 font-bold">✓</span>
                   <span>
-                    Enlace compartible para Instagram/WhatsApp +{" "}
+                    Enlace compartible por WhatsApp +{" "}
                     <strong>Código QR en alta resolución</strong> + botón
                     directo a reseñas en Google.
                   </span>
