@@ -18,6 +18,7 @@ export interface ItemMenu {
   };
   etiquetas?: ("angus" | "vegetariano" | "chef" | "happy_hour" | "fines_de_semana" | string)[];
   maridaje?: Record<IdiomaCodigo, string>;
+  sugerencia?: Record<IdiomaCodigo, string>;
   imagenUrl?: string | null;
 }
 
@@ -50,6 +51,8 @@ export interface MenuRestaurante {
   };
   pedidosConfig?: PedidosMenuConfig;
   notaPie?: Partial<Record<IdiomaCodigo, string>>;
+  reelActivo?: boolean;
+  videoUrl?: string | null;
   categorias: CategoriaMenu[];
 }
 

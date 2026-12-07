@@ -604,6 +604,17 @@ export function EventUpsertForm({
   const [soloMenu, setSoloMenu] = useState<boolean>(
     Boolean(initialEvento?.metadata_hospedaje?.solo_menu)
   );
+  const [reelActivo, setReelActivo] = useState<boolean>(
+    Boolean(
+      (initialEvento?.metadata_hospedaje?.menu_data as any)?.reelActivo ??
+        initialEvento?.metadata_hospedaje?.reel_activo
+    )
+  );
+  const [menuVideoUrl, setMenuVideoUrl] = useState<string>(
+    String((initialEvento?.metadata_hospedaje?.menu_data as any)?.videoUrl || "")
+  );
+  const [subiendoReelMenu, setSubiendoReelMenu] = useState<boolean>(false);
+  const [errorReelMenu, setErrorReelMenu] = useState<string | null>(null);
 
   const [menuTema, setMenuTema] = useState<"fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | "perla_seda" | "origen_mural">(() => {
     return (
@@ -959,6 +970,55 @@ export function EventUpsertForm({
       alert("Error al subir QR de pago: " + (err?.message || "intenta de nuevo"));
     } finally {
       setSubiendoQrPago(false);
+      e.target.value = "";
+    }
+  }
+
+  async function handleSubirReelMenu(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    setErrorReelMenu(null);
+
+    const esFormatoValido =
+      f.type === "video/mp4" ||
+      f.type === "video/webm" ||
+      /\.(mp4|webm)$/i.test(f.name);
+    if (!esFormatoValido) {
+      setErrorReelMenu("Formato no soportado. Usa un archivo .mp4 o .webm.");
+      e.target.value = "";
+      return;
+    }
+
+    const maxBytes = 5 * 1024 * 1024;
+    if (f.size > maxBytes) {
+      setErrorReelMenu("El video supera el máximo permitido de 5 MB. Comprímelo antes de subir.");
+      e.target.value = "";
+      return;
+    }
+
+    setSubiendoReelMenu(true);
+    try {
+      const url = await uploadEventVideo(f);
+      if (!url) {
+        setErrorReelMenu("No se pudo subir el video a Supabase Storage.");
+        return;
+      }
+      setMenuVideoUrl(url);
+      setReelActivo(true);
+      if (menuDataJson.trim()) {
+        try {
+          const parsed = JSON.parse(menuDataJson);
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+            parsed.videoUrl = url;
+            parsed.reelActivo = true;
+            setMenuDataJson(JSON.stringify(parsed, null, 2));
+          }
+        } catch {}
+      }
+    } catch (err: any) {
+      setErrorReelMenu("Error al subir el reel: " + (err?.message || "intenta de nuevo"));
+    } finally {
+      setSubiendoReelMenu(false);
       e.target.value = "";
     }
   }
@@ -1330,6 +1390,14 @@ export function EventUpsertForm({
       if (menuInteractivo && menuDataJson.trim()) {
         try {
           parsedMenuData = JSON.parse(menuDataJson);
+          if (parsedMenuData && typeof parsedMenuData === "object" && !Array.isArray(parsedMenuData)) {
+            parsedMenuData.reelActivo = Boolean(reelActivo);
+            if (menuVideoUrl.trim()) {
+              parsedMenuData.videoUrl = menuVideoUrl.trim();
+            } else {
+              delete parsedMenuData.videoUrl;
+            }
+          }
         } catch (e: any) {
           setError("El JSON de la carta digital tiene un error de sintaxis: " + (e?.message || ""));
           setLoading(false);
@@ -1386,6 +1454,8 @@ export function EventUpsertForm({
           googleReviewUrl: reviewUrlFinal,
           menuInteractivo,
           soloMenu: Boolean(menuInteractivo && soloMenu),
+          reelActivo: Boolean(menuInteractivo && reelActivo),
+          menuVideoUrl: menuVideoUrl.trim() || null,
           menuTema,
           menuData: parsedMenuData,
           pedidosConfig: pedidosConfigPayload,
@@ -1452,6 +1522,8 @@ export function EventUpsertForm({
           menuUrl: menuUrl.trim() || undefined,
           menuInteractivo,
           soloMenu: Boolean(menuInteractivo && soloMenu),
+          reelActivo: Boolean(menuInteractivo && reelActivo),
+          menuVideoUrl: menuVideoUrl.trim() || null,
           menuTema,
           menuData: parsedMenuData,
           pedidosConfig: pedidosConfigPayload,
@@ -2587,6 +2659,7 @@ export function EventUpsertForm({
             </div>
 
             {menuInteractivo && (
+              <>
               <div className="pt-2 border-t border-forest/15">
                 <label className="text-xs font-bold text-forest flex items-center gap-2 cursor-pointer">
                   <input
@@ -2601,6 +2674,81 @@ export function EventUpsertForm({
                   Modo SaaS Marca Blanca: oculta este negocio de Minca/Mendihuaca/Tayrona y genera su enlace independiente <code className="font-mono">/es/carta/...</code> sin navegación a PaDónde.
                 </p>
               </div>
+
+              {/* Bloque: Reel / Video Corto en Vivo del Menú */}
+              <div className="mt-2 p-3.5 bg-white rounded-2xl border border-forest/20 space-y-2.5 shadow-2xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs font-bold text-forest flex items-center gap-1.5">
+                      <span>🎬</span>
+                      <span>Reel / Video Corto en Vivo del Menú</span>
+                    </h4>
+                    <p className="text-[11px] text-stone mt-0.5">
+                      Carga diferida (0 KB al abrir la carta; solo se descarga si el comensal toca la píldora de video).
+                    </p>
+                  </div>
+
+                  <label className="text-xs font-bold text-forest flex items-center gap-2 cursor-pointer shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={reelActivo}
+                      onChange={(e) => setReelActivo(e.target.checked)}
+                      className="rounded text-forest focus:ring-forest w-4 h-4 cursor-pointer"
+                    />
+                    <span>Activar Reel en Vivo en la cabecera de la carta</span>
+                  </label>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <label className="px-3 py-2 rounded-xl border border-dashed border-forest/35 bg-forest/5 hover:bg-forest/10 text-forest text-[11px] font-semibold cursor-pointer transition-colors">
+                    <span>
+                      {subiendoReelMenu
+                        ? "⏳ Subiendo video..."
+                        : menuVideoUrl
+                        ? "🔄 Reemplazar video (.mp4 / .webm)"
+                        : "📤 Subir video corto (.mp4 / .webm · máx 5 MB)"}
+                    </span>
+                    <input
+                      type="file"
+                      accept="video/mp4,video/webm,.mp4,.webm"
+                      disabled={subiendoReelMenu}
+                      onChange={handleSubirReelMenu}
+                      className="hidden"
+                    />
+                  </label>
+
+                  {menuVideoUrl && (
+                    <>
+                      <a
+                        href={menuVideoUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-forest text-[11px] font-semibold border border-stone-300"
+                      >
+                        ▶ Ver video cargado ↗
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuVideoUrl("");
+                          setReelActivo(false);
+                          setErrorReelMenu(null);
+                        }}
+                        className="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-[11px] font-semibold border border-red-200 cursor-pointer"
+                      >
+                        🗑️ Eliminar video
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {errorReelMenu && (
+                  <p className="text-[11px] font-semibold text-red-600">
+                    ⚠️ {errorReelMenu}
+                  </p>
+                )}
+              </div>
+              </>
             )}
 
             {/* Editor de JSON de la Carta Digital */}

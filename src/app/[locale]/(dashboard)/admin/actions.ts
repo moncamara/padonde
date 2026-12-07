@@ -71,6 +71,8 @@ export interface AdminPublishInput {
   googleReviewUrl?: string;
   menuInteractivo?: boolean;
   soloMenu?: boolean;
+  reelActivo?: boolean;
+  menuVideoUrl?: string | null;
   menuTema?: "fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | "perla_seda" | "origen_mural";
   menuData?: any;
   pedidosConfig?: import("@/lib/types").PedidosMenuConfig;
@@ -309,6 +311,7 @@ export async function adminPublishEventAction(
           : {}),
         ...(input.menuInteractivo !== undefined ? { menu_interactivo: Boolean(input.menuInteractivo) } : {}),
         ...(input.soloMenu ? { solo_menu: true } : {}),
+        ...(input.reelActivo !== undefined ? { reel_activo: Boolean(input.reelActivo) } : {}),
         ...(input.menuTema ? { menu_tema: input.menuTema } : {}),
         ...(input.pedidosConfig ? { pedidos_config: input.pedidosConfig } : {}),
         ...(input.pedidosConfig?.linkPagoTarjeta ? { link_pago_tarjeta: input.pedidosConfig.linkPagoTarjeta.trim() } : {}),
@@ -1025,6 +1028,8 @@ export interface EditarEventoAdminInput {
   menuUrl?: string | null;
   menuInteractivo?: boolean;
   soloMenu?: boolean;
+  reelActivo?: boolean;
+  menuVideoUrl?: string | null;
   menuTema?: "fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | "perla_seda" | "origen_mural";
   menuData?: any;
   pedidosConfig?: import("@/lib/types").PedidosMenuConfig;
@@ -1363,6 +1368,27 @@ export async function editarEventoAdminAction(input: EditarEventoAdminInput) {
         currentMeta.solo_menu = true;
       } else {
         delete currentMeta.solo_menu;
+      }
+    }
+
+    if (input.reelActivo !== undefined) {
+      currentMeta.reel_activo = Boolean(input.reelActivo);
+    }
+
+    if (
+      currentMeta.menu_data &&
+      typeof currentMeta.menu_data === "object" &&
+      !Array.isArray(currentMeta.menu_data)
+    ) {
+      if (input.reelActivo !== undefined) {
+        currentMeta.menu_data.reelActivo = Boolean(input.reelActivo);
+      }
+      if (input.menuVideoUrl !== undefined) {
+        if (input.menuVideoUrl) {
+          currentMeta.menu_data.videoUrl = input.menuVideoUrl.trim();
+        } else {
+          delete currentMeta.menu_data.videoUrl;
+        }
       }
     }
 

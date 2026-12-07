@@ -126,6 +126,8 @@ export function LuxuryRestaurantMenu({
   const [mostrarModalPedido, setMostrarModalPedido] = useState<boolean>(false);
   const [mostrarModalDatosPago, setMostrarModalDatosPago] = useState<boolean>(false);
   const [mostrarModalLista, setMostrarModalLista] = useState<boolean>(false);
+  const [mostrarReelModal, setMostrarReelModal] = useState<boolean>(false);
+  const [reelMuted, setReelMuted] = useState<boolean>(true);
   const [ubicacionPedido, setUbicacionPedido] = useState<string>("");
   const [notasPedido, setNotasPedido] = useState<string>("");
   const [modoPropina, setModoPropina] = useState<"ninguna" | "sugerida" | "libre">("ninguna");
@@ -302,7 +304,7 @@ export function LuxuryRestaurantMenu({
 
   // Bloquear scroll de la página y escuchar tecla Escape cuando algún modal esté abierto
   useEffect(() => {
-    if (fotoModal || mostrarModalPedido || mostrarModalDatosPago || mostrarModalLista) {
+    if (fotoModal || mostrarModalPedido || mostrarModalDatosPago || mostrarModalLista || mostrarReelModal) {
       const prevOverflow = document.body.style.overflow;
       document.body.style.overflow = "hidden";
       const handleKeyDown = (e: KeyboardEvent) => {
@@ -311,6 +313,7 @@ export function LuxuryRestaurantMenu({
           setMostrarModalPedido(false);
           setMostrarModalDatosPago(false);
           setMostrarModalLista(false);
+          setMostrarReelModal(false);
         }
       };
       window.addEventListener("keydown", handleKeyDown);
@@ -319,7 +322,7 @@ export function LuxuryRestaurantMenu({
         window.removeEventListener("keydown", handleKeyDown);
       };
     }
-  }, [fotoModal, mostrarModalPedido, mostrarModalDatosPago, mostrarModalLista]);
+  }, [fotoModal, mostrarModalPedido, mostrarModalDatosPago, mostrarModalLista, mostrarReelModal]);
 
   const categoryRefs = useRef<Record<string, HTMLElement | null>>({});
   const originalBgRef = useRef<string | null>(null);
@@ -457,8 +460,10 @@ export function LuxuryRestaurantMenu({
     es: {
       volver: eventoId ? `← Volver a ${menu.negocioNombre}` : "← Volver a la Cartelera",
       buscarPlato: "Buscar plato o ingrediente...",
-      soloVeggie: "🌱 Solo Vegetarianos",
-      soloChef: "⭐ Favoritos del Chef",
+      soloVeggie: "🌱 Veggie / Vegano",
+      soloChef: "⭐ Destacados",
+      filtroTodos: "Todos",
+      verReel: "Ver cocina en vivo",
       happyHourTitulo: "Happy Hour Diario",
       happyHourHorario: "5:00 PM – 7:00 PM",
       enCurso: "En curso",
@@ -528,8 +533,10 @@ export function LuxuryRestaurantMenu({
     en: {
       volver: eventoId ? `← Back to ${menu.negocioNombre}` : "← Back to Live Board",
       buscarPlato: "Search dishes or ingredients...",
-      soloVeggie: "🌱 Vegetarian Only",
-      soloChef: "⭐ Chef's Favorites",
+      soloVeggie: "🌱 Veggie / Vegan",
+      soloChef: "⭐ Top Picks",
+      filtroTodos: "All",
+      verReel: "Watch kitchen reel",
       happyHourTitulo: "Daily Happy Hour",
       happyHourHorario: "5:00 PM – 7:00 PM",
       enCurso: "Active now",
@@ -599,8 +606,10 @@ export function LuxuryRestaurantMenu({
     fr: {
       volver: eventoId ? `← Retour à ${menu.negocioNombre}` : "← Retour à l'Agenda",
       buscarPlato: "Rechercher un plat ou ingrédient...",
-      soloVeggie: "🌱 Végétarien Uniquement",
-      soloChef: "⭐ Coups de Cœur du Chef",
+      soloVeggie: "🌱 Végé / Végan",
+      soloChef: "⭐ Coups de cœur",
+      filtroTodos: "Tous",
+      verReel: "Voir en vidéo",
       happyHourTitulo: "Happy Hour Quotidien",
       happyHourHorario: "17h00 – 19h00",
       enCurso: "En cours",
@@ -670,8 +679,10 @@ export function LuxuryRestaurantMenu({
     de: {
       volver: eventoId ? `← Zurück zu ${menu.negocioNombre}` : "← Zurück zur Übersicht",
       buscarPlato: "Gericht oder Zutat suchen...",
-      soloVeggie: "🌱 Nur Vegetarisch",
-      soloChef: "⭐ Empfehlungen des Chefs",
+      soloVeggie: "🌱 Veggie / Vegan",
+      soloChef: "⭐ Empfehlungen",
+      filtroTodos: "Alle",
+      verReel: "Live-Einblick",
       happyHourTitulo: "Tägliche Happy Hour",
       happyHourHorario: "17:00 – 19:00 Uhr",
       enCurso: "Jetzt aktiv",
@@ -870,7 +881,12 @@ export function LuxuryRestaurantMenu({
     return menu.categorias.some((cat) =>
       cat.items?.some((i) => {
         const et = (i.etiquetas as string[]) || [];
-        return et.includes("chef") || et.includes("favorito") || et.includes("recomendado");
+        return (
+          et.includes("chef") ||
+          et.includes("favorito") ||
+          et.includes("recomendado") ||
+          et.includes("especialidad")
+        );
       })
     );
   }, [menu]);
@@ -902,7 +918,8 @@ export function LuxuryRestaurantMenu({
           filtroEspecial === "chef" &&
           !itemEts.includes("chef") &&
           !itemEts.includes("favorito") &&
-          !itemEts.includes("recomendado")
+          !itemEts.includes("recomendado") &&
+          !itemEts.includes("especialidad")
         ) {
           return false;
         }
@@ -1330,6 +1347,35 @@ export function LuxuryRestaurantMenu({
           {menu.subtitulo[idioma]}
         </p>
 
+        {Boolean(menu.reelActivo ?? (menu as any).reel_activo) && Boolean(menu.videoUrl?.trim()) && (
+          <div style={{ margin: "0 auto 0.75rem", display: "flex", justifyContent: "center" }}>
+            <button
+              type="button"
+              onClick={() => {
+                setReelMuted(true);
+                setMostrarReelModal(true);
+              }}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.4rem",
+                padding: "0.38rem 0.9rem",
+                borderRadius: "9999px",
+                background: th.secondaryBg,
+                border: `1px solid ${th.borderStrong}`,
+                color: th.accent,
+                fontSize: "0.76rem",
+                fontWeight: 700,
+                cursor: "pointer",
+                boxShadow: "0 2px 10px rgba(0, 0, 0, 0.14)",
+              }}
+            >
+              <span style={{ fontSize: "0.7rem" }}>▶</span>
+              <span>{t.verReel}</span>
+            </button>
+          </div>
+        )}
+
         {/* Ornamento central de olas y perla + Silueta vectorial de olas oceánicas en la base */}
         {temaId === "oceano_plata" && (
           <>
@@ -1528,24 +1574,19 @@ export function LuxuryRestaurantMenu({
           </div>
 
           {(tienePlatosVeggie || tienePlatosChef) && (
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-              {tienePlatosVeggie && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setFiltroEspecial(filtroEspecial === "veggie" ? "ninguno" : "veggie")
-                  }
-                  style={filtroBtn(
-                    filtroEspecial === "veggie",
-                    "#10B981",
-                    "rgba(16, 185, 129, 0.16)",
-                    "#34D399"
-                  )}
-                >
-                  <span>{filtroEspecial === "veggie" ? "✓" : "🌱"}</span>
-                  <span>{t.soloVeggie.replace(/^🌱\s*/, "")}</span>
-                </button>
-              )}
+            <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", flexWrap: "wrap" }}>
+              <button
+                type="button"
+                onClick={() => setFiltroEspecial("ninguno")}
+                style={filtroBtn(
+                  filtroEspecial === "ninguno",
+                  th.accent,
+                  th.secondaryBg,
+                  th.text
+                )}
+              >
+                <span>{t.filtroTodos}</span>
+              </button>
               {tienePlatosChef && (
                 <button
                   type="button"
@@ -1561,6 +1602,23 @@ export function LuxuryRestaurantMenu({
                 >
                   <span>{filtroEspecial === "chef" ? "✓" : "⭐"}</span>
                   <span>{t.soloChef.replace(/^⭐\s*/, "")}</span>
+                </button>
+              )}
+              {tienePlatosVeggie && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFiltroEspecial(filtroEspecial === "veggie" ? "ninguno" : "veggie")
+                  }
+                  style={filtroBtn(
+                    filtroEspecial === "veggie",
+                    "#10B981",
+                    "rgba(16, 185, 129, 0.16)",
+                    "#34D399"
+                  )}
+                >
+                  <span>{filtroEspecial === "veggie" ? "✓" : "🌱"}</span>
+                  <span>{t.soloVeggie.replace(/^🌱\s*/, "")}</span>
                 </button>
               )}
             </div>
@@ -2127,6 +2185,23 @@ export function LuxuryRestaurantMenu({
                           }}
                         >
                           {getDescripcionPlato(item, idioma)}
+                        </p>
+                      )}
+
+                      {(item.sugerencia?.[idioma] || item.sugerencia?.es) && (
+                        <p
+                          style={{
+                            margin: "0.3rem 0 0",
+                            fontSize: "0.72rem",
+                            fontStyle: "italic",
+                            color: th.accentMuted,
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "0.3rem",
+                          }}
+                        >
+                          <span>✨</span>
+                          <span>{item.sugerencia?.[idioma] || item.sugerencia?.es}</span>
                         </p>
                       )}
 
@@ -2972,6 +3047,54 @@ export function LuxuryRestaurantMenu({
                     🔍 {idioma === "en" ? "HD photo preview" : "Fotografía en alta definición"}
                   </span>
                 </div>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* ─── MODAL: REEL EN VIVO BAJO DEMANDA (0 KB HASTA TOCAR) ─── */}
+      {mounted &&
+        mostrarReelModal &&
+        menu.videoUrl?.trim() &&
+        createPortal(
+          <div
+            onClick={() => setMostrarReelModal(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t.verReel}
+            className="fixed inset-0 z-[10000] bg-black/85 backdrop-blur-md flex items-center justify-center p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-[360px] aspect-[9/16] max-h-[82vh] rounded-2xl overflow-hidden bg-black shadow-2xl border border-white/15"
+            >
+              <video
+                src={menu.videoUrl.trim()}
+                autoPlay
+                muted={reelMuted}
+                playsInline
+                loop
+                className="w-full h-full object-cover"
+              />
+
+              <div className="absolute top-3 right-3 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setReelMuted((m) => !m)}
+                  aria-label={reelMuted ? "Activar sonido" : "Silenciar"}
+                  className="w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 text-white border border-white/20 flex items-center justify-center text-sm cursor-pointer"
+                >
+                  {reelMuted ? "🔇" : "🔊"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMostrarReelModal(false)}
+                  aria-label="Cerrar video"
+                  className="w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 text-white border border-white/20 flex items-center justify-center text-sm font-bold cursor-pointer"
+                >
+                  ✕
+                </button>
               </div>
             </div>
           </div>,
