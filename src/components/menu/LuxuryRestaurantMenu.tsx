@@ -955,7 +955,7 @@ export function LuxuryRestaurantMenu({
   return (
     <div
       key={temaId}
-      className={`luxury-menu-wrapper theme-${temaId}`}
+      className={`luxury-menu-wrapper theme-${temaId} pb-32 sm:pb-28`}
       style={{
         ...cssVars,
         backgroundColor: th.bg,
@@ -965,7 +965,6 @@ export function LuxuryRestaurantMenu({
             : undefined,
         color: th.text,
         minHeight: "100vh",
-        paddingBottom: "6.5rem",
         transition: "background-color 0.3s ease, color 0.3s ease",
       }}
     >
@@ -2453,57 +2452,35 @@ export function LuxuryRestaurantMenu({
         }}
       >
         {habilitarPedidos && totalItems > 0 ? (
-          <div
-            style={{
-              maxWidth: "36rem",
-              margin: "0 auto",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: "0.6rem",
-              width: "100%",
-            }}
-          >
-            <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+          <div className="max-w-xl mx-auto w-full flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3">
+            {/* Fila 1: Resumen superior limpio en 1 línea horizontal en móvil */}
+            <div className="flex items-center justify-between w-full sm:w-auto sm:flex-col sm:items-start gap-2 sm:gap-0.5 min-w-0">
               <span
-                style={{
-                  fontSize: "0.7rem",
-                  color: th.textMuted,
-                  fontWeight: 600,
-                }}
+                className="text-xs font-semibold whitespace-nowrap"
+                style={{ color: th.textMuted }}
               >
                 🛒 {totalItems} {totalItems === 1 ? t.itemSingular : t.itemPlural}
               </span>
               <span
-                style={{
-                  fontSize: "1rem",
-                  fontWeight: 800,
-                  fontFamily: "monospace",
-                  color: th.accent,
-                  whiteSpace: "nowrap",
-                }}
+                className="text-base font-extrabold font-mono whitespace-nowrap"
+                style={{ color: th.accent }}
               >
                 {formatearPrecio(totalFinalCop)}
               </span>
             </div>
 
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            {/* Fila 2: Botones táctiles con aire y sin saltos de línea */}
+            <div className="flex items-center gap-2 w-full sm:w-auto">
               {tieneDatosPago && (
                 <button
                   type="button"
                   onClick={() => setMostrarModalDatosPago(true)}
                   title={t.datosPago}
+                  className="shrink-0 py-2.5 px-3 text-xs rounded-xl font-bold min-h-[42px] cursor-pointer whitespace-nowrap"
                   style={{
-                    padding: "0.68rem 0.75rem",
-                    fontSize: "0.8rem",
-                    borderRadius: "0.85rem",
                     backgroundColor: th.secondaryBg,
                     border: `1px solid ${th.secondaryBorder}`,
                     color: th.secondaryText,
-                    fontWeight: 700,
-                    minHeight: "44px",
-                    cursor: "pointer",
-                    whiteSpace: "nowrap",
                   }}
                 >
                   💳
@@ -2513,20 +2490,11 @@ export function LuxuryRestaurantMenu({
               <button
                 type="button"
                 onClick={abrirModalLista}
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 py-2.5 px-3.5 text-xs rounded-xl font-bold min-h-[42px] cursor-pointer whitespace-nowrap"
                 style={{
-                  padding: "0.68rem 0.75rem",
-                  fontSize: "0.78rem",
-                  borderRadius: "0.85rem",
                   backgroundColor: th.secondaryBg,
                   border: `1px solid ${th.secondaryBorder}`,
                   color: th.secondaryText,
-                  fontWeight: 700,
-                  minHeight: "44px",
-                  cursor: "pointer",
-                  whiteSpace: "nowrap",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "0.35rem",
                 }}
               >
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -2543,19 +2511,7 @@ export function LuxuryRestaurantMenu({
               <button
                 type="button"
                 onClick={() => setMostrarModalPedido(true)}
-                className="luxury-btn-gold"
-                style={{
-                  padding: "0.7rem 1.15rem",
-                  fontSize: "0.85rem",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "0.45rem",
-                  whiteSpace: "nowrap",
-                  fontWeight: 800,
-                  minHeight: "44px",
-                  cursor: "pointer",
-                }}
+                className="luxury-btn-gold flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 py-2.5 px-3.5 text-xs sm:text-sm font-extrabold min-h-[42px] cursor-pointer whitespace-nowrap"
               >
                 <span>📲</span>
                 <span>{t.hacerPedido}</span>
@@ -2563,69 +2519,40 @@ export function LuxuryRestaurantMenu({
             </div>
           </div>
         ) : !habilitarPedidos && totalItems > 0 ? (
-          <div
-            style={{
-              maxWidth: "36rem",
-              margin: "0 auto",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: "0.6rem",
-              width: "100%",
-              flexWrap: "wrap",
-            }}
-          >
-            <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-              <span
-                style={{
-                  fontSize: "0.74rem",
-                  color: th.text,
-                  fontWeight: 700,
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {totalItems} {totalItems === 1 ? t.platoSingular : t.platoPlural} · {t.totalEstLabel}{" "}
-                <span style={{ color: th.accent, fontFamily: "monospace" }}>
-                  {formatearPrecio(totalCop)}
+          <div className="max-w-xl mx-auto w-full flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3">
+            {/* Fila 1: Resumen superior limpio */}
+            <div className="flex items-center justify-between w-full sm:w-auto sm:flex-col sm:items-start gap-2 sm:gap-0.5 min-w-0">
+              <div className="flex items-center gap-2 whitespace-nowrap">
+                <span className="text-xs font-bold" style={{ color: th.text }}>
+                  {totalItems} {totalItems === 1 ? t.platoSingular : t.platoPlural}
                 </span>
-              </span>
-              <button
-                type="button"
-                onClick={() => setCarrito({})}
-                style={{
-                  alignSelf: "flex-start",
-                  background: "transparent",
-                  border: "none",
-                  padding: 0,
-                  marginTop: "2px",
-                  fontSize: "0.7rem",
-                  color: th.textMuted,
-                  textDecoration: "underline",
-                  cursor: "pointer",
-                }}
+                <button
+                  type="button"
+                  onClick={() => setCarrito({})}
+                  className="bg-transparent border-0 p-0 text-[11px] underline cursor-pointer"
+                  style={{ color: th.textMuted }}
+                >
+                  {t.limpiarLabel}
+                </button>
+              </div>
+              <span
+                className="text-base font-extrabold font-mono whitespace-nowrap"
+                style={{ color: th.accent }}
               >
-                {t.limpiarLabel}
-              </button>
+                {formatearPrecio(totalCop)}
+              </span>
             </div>
 
-            <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
+            {/* Fila 2: Botones táctiles con aire */}
+            <div className="flex items-center gap-2 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={abrirModalLista}
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 py-2.5 px-3.5 text-xs rounded-xl font-bold min-h-[42px] cursor-pointer whitespace-nowrap"
                 style={{
-                  padding: "0.68rem 0.75rem",
-                  fontSize: "0.78rem",
-                  borderRadius: "0.85rem",
                   backgroundColor: th.secondaryBg,
                   border: `1px solid ${th.secondaryBorder}`,
                   color: th.secondaryText,
-                  fontWeight: 700,
-                  minHeight: "44px",
-                  cursor: "pointer",
-                  whiteSpace: "nowrap",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "0.35rem",
                 }}
               >
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -2642,19 +2569,7 @@ export function LuxuryRestaurantMenu({
               <button
                 type="button"
                 onClick={enviarConsultaSeleccionWhatsApp}
-                className="luxury-btn-gold"
-                style={{
-                  padding: "0.7rem 0.95rem",
-                  fontSize: "0.8rem",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "0.4rem",
-                  whiteSpace: "nowrap",
-                  fontWeight: 800,
-                  minHeight: "44px",
-                  cursor: "pointer",
-                }}
+                className="luxury-btn-gold flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 py-2.5 px-3.5 text-xs sm:text-sm font-extrabold min-h-[42px] cursor-pointer whitespace-nowrap"
               >
                 <span>📲</span>
                 <span>{t.consultarSeleccion}</span>
