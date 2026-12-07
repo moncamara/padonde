@@ -37,6 +37,236 @@ interface LuxuryRestaurantMenuProps {
 }
 
 
+function CategoriaPortadaSlider({
+  portadas,
+  titulo,
+  subtitulo,
+  conteoTexto,
+  borderColor,
+  surfaceBg,
+  fontTitle,
+  accent,
+  idioma,
+  onOpenFoto,
+}: {
+  portadas: string[];
+  titulo: string;
+  subtitulo: string;
+  conteoTexto: string;
+  borderColor: string;
+  surfaceBg: string;
+  fontTitle: string;
+  accent: string;
+  idioma: IdiomaCodigo;
+  onOpenFoto: (url: string) => void;
+}) {
+  const [activeIdx, setActiveIdx] = useState(0);
+
+  if (portadas.length === 0) return null;
+
+  if (portadas.length === 1) {
+    return (
+      <div
+        onClick={() => onOpenFoto(portadas[0])}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onOpenFoto(portadas[0]);
+          }
+        }}
+        aria-label={`Ver foto completa de ${titulo}`}
+        className="relative w-full overflow-hidden rounded-2xl group h-36 sm:h-44 aspect-[16/9] shadow-md border cursor-pointer select-none"
+        style={{ borderColor, backgroundColor: surfaceBg }}
+      >
+        <img
+          src={portadas[0]}
+          alt={titulo}
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 select-none"
+          loading="lazy"
+        />
+        <div
+          style={{
+            position: "absolute",
+            top: "0.65rem",
+            right: "0.65rem",
+            zIndex: 2,
+            padding: "4px 10px",
+            borderRadius: "9999px",
+            backgroundColor: "rgba(0,0,0,0.65)",
+            backdropFilter: "blur(8px)",
+            WebkitBackdropFilter: "blur(8px)",
+            border: "1px solid rgba(255, 255, 255, 0.25)",
+            color: "#FFFFFF",
+            fontSize: "0.68rem",
+            fontWeight: 600,
+            display: "flex",
+            alignItems: "center",
+            gap: "0.3rem",
+            boxShadow: "0 2px 8px rgba(0,0,0,0.4)",
+            pointerEvents: "none",
+          }}
+        >
+          <span>🔍</span>
+          <span>
+            {idioma === "en"
+              ? "Tap to expand"
+              : idioma === "fr"
+                ? "Agrandir"
+                : idioma === "de"
+                  ? "Vergrößern"
+                  : "Toca para ampliar"}
+          </span>
+        </div>
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: "linear-gradient(to top, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.15) 50%, transparent 100%)",
+            pointerEvents: "none",
+            display: "flex",
+            alignItems: "flex-end",
+            padding: "0.85rem 1rem",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
+            <span
+              style={{
+                fontFamily: fontTitle,
+                fontSize: "0.95rem",
+                fontWeight: 700,
+                color: "#FFFFFF",
+                textShadow: "0 2px 6px rgba(0,0,0,0.8)",
+              }}
+            >
+              {subtitulo}
+            </span>
+            <span
+              style={{
+                fontSize: "0.68rem",
+                fontFamily: "monospace",
+                fontWeight: 700,
+                padding: "0.2rem 0.55rem",
+                borderRadius: "9999px",
+                backgroundColor: "rgba(0,0,0,0.6)",
+                backdropFilter: "blur(6px)",
+                color: accent,
+                border: `1px solid ${borderColor}`,
+              }}
+            >
+              {conteoTexto}
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="relative w-full overflow-hidden rounded-2xl h-36 sm:h-44 aspect-[16/9] shadow-md border select-none"
+      style={{ borderColor, backgroundColor: surfaceBg }}
+    >
+      <div
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          if (el.clientWidth > 0) {
+            const nextIdx = Math.min(
+              portadas.length - 1,
+              Math.max(0, Math.round(el.scrollLeft / el.clientWidth))
+            );
+            if (nextIdx !== activeIdx) setActiveIdx(nextIdx);
+          }
+        }}
+        className="flex overflow-x-auto snap-x snap-mandatory scrollbar-none w-full h-full"
+      >
+        {portadas.map((url, idx) => (
+          <img
+            key={`${url}-${idx}`}
+            src={url}
+            alt={`${titulo} ${idx + 1}`}
+            loading={idx === 0 ? "eager" : "lazy"}
+            onClick={() => onOpenFoto(url)}
+            className="snap-center shrink-0 w-full h-full object-cover cursor-pointer select-none"
+          />
+        ))}
+      </div>
+
+      {/* Badge contador superior derecha */}
+      <div
+        className="pointer-events-none absolute top-2.5 right-2.5 z-[2] px-2.5 py-1 rounded-full text-[11px] font-mono font-bold text-white flex items-center gap-1 border border-white/25"
+        style={{
+          backgroundColor: "rgba(0,0,0,0.65)",
+          backdropFilter: "blur(8px)",
+          WebkitBackdropFilter: "blur(8px)",
+        }}
+      >
+        <span>📷</span>
+        <span>
+          {activeIdx + 1}/{portadas.length}
+        </span>
+      </div>
+
+      {/* Gradiente fijo con título, conteo de platos y dots centrales */}
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          background: "linear-gradient(to top, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.12) 52%, transparent 100%)",
+          pointerEvents: "none",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "flex-end",
+          padding: "0.75rem 1rem 0.65rem",
+          gap: "0.35rem",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
+          <span
+            style={{
+              fontFamily: fontTitle,
+              fontSize: "0.95rem",
+              fontWeight: 700,
+              color: "#FFFFFF",
+              textShadow: "0 2px 6px rgba(0,0,0,0.8)",
+            }}
+          >
+            {subtitulo}
+          </span>
+          <span
+            style={{
+              fontSize: "0.68rem",
+              fontFamily: "monospace",
+              fontWeight: 700,
+              padding: "0.2rem 0.55rem",
+              borderRadius: "9999px",
+              backgroundColor: "rgba(0,0,0,0.6)",
+              backdropFilter: "blur(6px)",
+              color: accent,
+              border: `1px solid ${borderColor}`,
+            }}
+          >
+            {conteoTexto}
+          </span>
+        </div>
+
+        {/* Dots indicadores */}
+        <div className="flex items-center justify-center gap-1.5">
+          {portadas.map((_, i) => (
+            <span
+              key={i}
+              className={`h-1.5 rounded-full transition-all ${
+                i === activeIdx ? "w-4 bg-white" : "w-1.5 bg-white/45"
+              }`}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function LuxuryRestaurantMenu({
   initialLocale = "es",
   menu = LAZY_CAT_MENU,
@@ -1887,118 +2117,40 @@ export function LuxuryRestaurantMenu({
                 </span>
               </div>
 
-              {/* Banner Destacado de Categoría (Visual Appetite Appeal) */}
-              {cat.imagenPortada && (
-                <div
-                  onClick={() =>
-                    setFotoModal({
-                      url: cat.imagenPortada!,
-                      titulo: cat.titulos[idioma] || cat.titulos.es,
-                      subtitulo: cat.subtitulos?.[idioma] || cat.titulos[idioma],
-                    })
-                  }
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
+              {/* Banner Destacado de Categoría (Único o Slider CSS Scroll-Snap) */}
+              {(() => {
+                const portadas = cat.imagenesPortada?.length
+                  ? cat.imagenesPortada
+                  : cat.imagenPortada
+                    ? [cat.imagenPortada]
+                    : [];
+                if (portadas.length === 0) return null;
+                const catTitulo = cat.titulos[idioma] || cat.titulos.es;
+                const catSub = cat.subtitulos?.[idioma] || cat.titulos[idioma];
+                const conteoTexto = `${itemsFiltrados.length} ${
+                  itemsFiltrados.length === 1 ? t.opcion : t.opciones
+                }`;
+                return (
+                  <CategoriaPortadaSlider
+                    portadas={portadas}
+                    titulo={catTitulo}
+                    subtitulo={catSub}
+                    conteoTexto={conteoTexto}
+                    borderColor={th.border}
+                    surfaceBg={th.surface}
+                    fontTitle={th.fontTitle}
+                    accent={th.accent}
+                    idioma={idioma}
+                    onOpenFoto={(url) =>
                       setFotoModal({
-                        url: cat.imagenPortada!,
-                        titulo: cat.titulos[idioma] || cat.titulos.es,
-                        subtitulo: cat.subtitulos?.[idioma] || cat.titulos[idioma],
-                      });
+                        url,
+                        titulo: catTitulo,
+                        subtitulo: catSub,
+                      })
                     }
-                  }}
-                  aria-label={`Ver foto completa de ${cat.titulos[idioma] || cat.titulos.es}`}
-                  className="relative w-full overflow-hidden rounded-2xl group h-36 sm:h-44 aspect-[16/9] shadow-md border cursor-pointer select-none"
-                  style={{
-                    borderColor: th.border,
-                    backgroundColor: th.surface,
-                  }}
-                >
-                  <img
-                    src={cat.imagenPortada}
-                    alt={cat.titulos[idioma] || cat.titulos.es}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 select-none"
-                    loading="lazy"
                   />
-                  {/* Badge flotante: Toca para ver completa */}
-                  <div
-                    style={{
-                      position: "absolute",
-                      top: "0.65rem",
-                      right: "0.65rem",
-                      zIndex: 2,
-                      padding: "4px 10px",
-                      borderRadius: "9999px",
-                      backgroundColor: "rgba(0,0,0,0.65)",
-                      backdropFilter: "blur(8px)",
-                      WebkitBackdropFilter: "blur(8px)",
-                      border: "1px solid rgba(255, 255, 255, 0.25)",
-                      color: "#FFFFFF",
-                      fontSize: "0.68rem",
-                      fontWeight: 600,
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "0.3rem",
-                      boxShadow: "0 2px 8px rgba(0,0,0,0.4)",
-                      pointerEvents: "none",
-                    }}
-                  >
-                    <span>🔍</span>
-                    <span>
-                      {idioma === "en"
-                        ? "Tap to expand"
-                        : idioma === "fr"
-                          ? "Agrandir"
-                          : idioma === "de"
-                            ? "Vergrößern"
-                            : "Toca para ampliar"}
-                    </span>
-                  </div>
-                  {/* Gradiente protector para contraste y toque editorial */}
-                  <div
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      background: "linear-gradient(to top, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.15) 50%, transparent 100%)",
-                      pointerEvents: "none",
-                      display: "flex",
-                      alignItems: "flex-end",
-                      padding: "0.85rem 1rem",
-                    }}
-                  >
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
-                      <span
-                        style={{
-                          fontFamily: th.fontTitle,
-                          fontSize: "0.95rem",
-                          fontWeight: 700,
-                          color: "#FFFFFF",
-                          textShadow: "0 2px 6px rgba(0,0,0,0.8)",
-                        }}
-                      >
-                        {cat.subtitulos?.[idioma] || cat.titulos[idioma]}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: "0.68rem",
-                          fontFamily: "monospace",
-                          fontWeight: 700,
-                          padding: "0.2rem 0.55rem",
-                          borderRadius: "9999px",
-                          backgroundColor: "rgba(0,0,0,0.6)",
-                          backdropFilter: "blur(6px)",
-                          color: th.accent,
-                          border: `1px solid ${th.border}`,
-                        }}
-                      >
-                        {itemsFiltrados.length} {itemsFiltrados.length === 1 ? t.opcion : t.opciones}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              )}
+                );
+              })()}
 
               {/* Tarjetas editoriales (sin carrito de compras) */}
               <div

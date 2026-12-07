@@ -28,6 +28,7 @@ export interface CategoriaMenu {
   titulos: Record<IdiomaCodigo, string>;
   subtitulos?: Record<IdiomaCodigo, string>;
   imagenPortada?: string;
+  imagenesPortada?: string[];
   items: ItemMenu[];
 }
 
