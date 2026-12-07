@@ -696,7 +696,9 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
 
             const meta = evento.metadata_hospedaje;
             const tieneMenuInteractivo =
-              isSilocibe || isLazyCat || Boolean(meta?.menu_interactivo);
+              meta?.menu_interactivo !== undefined
+                ? Boolean(meta.menu_interactivo)
+                : isSilocibe || isLazyCat;
 
             const menuTema =
               (meta?.menu_tema as "fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | "perla_seda" | "origen_mural") ||
