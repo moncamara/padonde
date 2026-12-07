@@ -61,6 +61,18 @@ function CategoriaPortadaSlider({
   onOpenFoto: (url: string) => void;
 }) {
   const [activeIdx, setActiveIdx] = useState(0);
+  const sliderRef = useRef<HTMLDivElement | null>(null);
+
+  const irAFoto = (idx: number) => {
+    const wrapped = (idx + portadas.length) % portadas.length;
+    setActiveIdx(wrapped);
+    if (sliderRef.current) {
+      sliderRef.current.scrollTo({
+        left: wrapped * sliderRef.current.clientWidth,
+        behavior: "smooth",
+      });
+    }
+  };
 
   if (portadas.length === 0) return null;
 
@@ -169,6 +181,7 @@ function CategoriaPortadaSlider({
       style={{ borderColor, backgroundColor: surfaceBg }}
     >
       <div
+        ref={sliderRef}
         onScroll={(e) => {
           const el = e.currentTarget;
           if (el.clientWidth > 0) {
@@ -192,6 +205,30 @@ function CategoriaPortadaSlider({
           />
         ))}
       </div>
+
+      {/* Flechas discretas Anterior / Siguiente para escritorio */}
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          irAFoto(activeIdx - 1);
+        }}
+        aria-label="Foto anterior"
+        className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/45 hover:bg-black/70 text-white backdrop-blur-xs rounded-full w-7 h-7 flex items-center justify-center z-20 cursor-pointer text-base leading-none transition-colors"
+      >
+        ‹
+      </button>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          irAFoto(activeIdx + 1);
+        }}
+        aria-label="Foto siguiente"
+        className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/45 hover:bg-black/70 text-white backdrop-blur-xs rounded-full w-7 h-7 flex items-center justify-center z-20 cursor-pointer text-base leading-none transition-colors"
+      >
+        ›
+      </button>
 
       {/* Badge contador superior derecha */}
       <div
@@ -251,13 +288,19 @@ function CategoriaPortadaSlider({
           </span>
         </div>
 
-        {/* Dots indicadores */}
-        <div className="flex items-center justify-center gap-1.5">
+        {/* Dots indicadores clicables */}
+        <div className="flex items-center justify-center gap-1.5 pointer-events-auto z-20">
           {portadas.map((_, i) => (
-            <span
+            <button
               key={i}
-              className={`h-1.5 rounded-full transition-all ${
-                i === activeIdx ? "w-4 bg-white" : "w-1.5 bg-white/45"
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                irAFoto(i);
+              }}
+              aria-label={`Ir a foto ${i + 1}`}
+              className={`h-1.5 rounded-full transition-all cursor-pointer border-0 p-0 ${
+                i === activeIdx ? "w-4 bg-white" : "w-1.5 bg-white/45 hover:bg-white/75"
               }`}
             />
           ))}
