@@ -718,6 +718,9 @@ export function EventUpsertForm({
     if (isMamo) {
       return JSON.stringify(MAMO_MENU, null, 2);
     }
+    if (isLazyCat) {
+      return JSON.stringify(LAZY_CAT_MENU, null, 2);
+    }
     return "";
   });
   const [jsonError, setJsonError] = useState<string | null>(null);
@@ -737,6 +740,9 @@ export function EventUpsertForm({
       if (!rawStr || rawStr.includes("olaclick.app") || rawStr.includes("ChIJjSNaqonx9I4RdLlrzzu3aBs")) {
         raw = MAMO_MENU;
       }
+    }
+    if (!raw && isLazyCat) {
+      raw = LAZY_CAT_MENU;
     }
     if (raw && typeof raw === "object") {
       const cats = Array.isArray(raw.categorias) ? raw.categorias.length : 0;
