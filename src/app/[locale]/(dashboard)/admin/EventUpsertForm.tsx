@@ -1581,9 +1581,16 @@ export function EventUpsertForm({
                 menu_url: menuUrl.trim() || undefined,
                 google_review_url: reviewUrlFinal,
                 menu_interactivo: menuInteractivo,
+                solo_menu: Boolean(menuInteractivo && soloMenu),
+                reel_activo: Boolean(menuInteractivo && reelActivo),
                 menu_tema: menuTema,
                 menu_data: parsedMenuData
-                  ? { ...parsedMenuData, tema: menuTema }
+                  ? {
+                      ...parsedMenuData,
+                      tema: menuTema,
+                      reelActivo: Boolean(menuInteractivo && reelActivo),
+                      ...(menuVideoUrl.trim() ? { videoUrl: menuVideoUrl.trim() } : {}),
+                    }
                   : initialEvento.metadata_hospedaje?.menu_data,
                 pedidos_config: pedidosConfigPayload,
                 tarifario_id: tarifarioId || undefined,
