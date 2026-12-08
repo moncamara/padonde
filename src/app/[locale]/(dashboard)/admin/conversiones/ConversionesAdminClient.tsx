@@ -15,6 +15,10 @@ export interface ConversionRow {
   planTitulo: string;
 }
 
+interface ConversionDisplayRow extends ConversionRow {
+  repeticiones: number;
+}
+
 interface ConversionesAdminClientProps {
   rows: ConversionRow[];
   desdeInicial: string;
@@ -49,6 +53,19 @@ function formatFechaColombia(iso: string): string {
   }
 }
 
+function getDiaColombia(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Bogota",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date(iso));
+  } catch {
+    return iso.slice(0, 10);
+  }
+}
+
 export function ConversionesAdminClient({
   rows,
   desdeInicial,
@@ -61,6 +78,7 @@ export function ConversionesAdminClient({
   const [filtroOrigen, setFiltroOrigen] = useState("todos");
   const [filtroDispositivo, setFiltroDispositivo] = useState("todos");
   const [busqueda, setBusqueda] = useState("");
+  const [agruparRepetidos, setAgruparRepetidos] = useState(true);
 
   const aliadosUnicos = useMemo(() => {
     const set = new Set<string>();
@@ -96,21 +114,41 @@ export function ConversionesAdminClient({
     });
   }, [rows, filtroAliado, filtroOrigen, filtroDispositivo, busqueda]);
 
+  const visibles = useMemo<ConversionDisplayRow[]>(() => {
+    if (!agruparRepetidos) {
+      return filtrados.map((r) => ({ ...r, repeticiones: 1 }));
+    }
+    const grouped = new Map<string, ConversionDisplayRow>();
+    for (const r of filtrados) {
+      // Sin ip_hash no podemos saber si es el mismo dispositivo; se conserva individual
+      const key = r.ip_hash
+        ? `${getDiaColombia(r.created_at)}|${r.ip_hash}|${r.dispositivo_tipo || ""}|${r.aliadoNombre}|${r.planTitulo}`
+        : r.id;
+      const existing = grouped.get(key);
+      if (existing) {
+        existing.repeticiones += 1;
+      } else {
+        grouped.set(key, { ...r, repeticiones: 1 });
+      }
+    }
+    return Array.from(grouped.values());
+  }, [filtrados, agruparRepetidos]);
+
   const kpis = useMemo(() => {
     const ips = new Set<string>();
     let valorTotal = 0;
-    for (const r of filtrados) {
+    for (const r of visibles) {
       if (r.ip_hash) ips.add(r.ip_hash);
       if (r.valor_estimado_cop && r.valor_estimado_cop > 0) {
         valorTotal += r.valor_estimado_cop;
       }
     }
     return {
-      totalClics: filtrados.length,
+      totalClics: visibles.length,
       turistasUnicos: ips.size,
       valorTotal,
     };
-  }, [filtrados]);
+  }, [visibles]);
 
   const handleConsultarFechas = (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,11 +165,12 @@ export function ConversionesAdminClient({
       "Origen",
       "Dispositivo",
       "IP_Hash",
+      "Repeticiones",
     ];
     const esc = (v: string | number | null | undefined) =>
       `"${String(v ?? "").replace(/"/g, '""')}"`;
 
-    const lines = filtrados.map((r) =>
+    const lines = visibles.map((r) =>
       [
         formatFechaColombia(r.created_at),
         r.aliadoNombre,
@@ -141,6 +180,7 @@ export function ConversionesAdminClient({
         ORIGEN_LABELS[r.ubicacion || ""] || r.ubicacion || "",
         r.dispositivo_tipo || "",
         r.ip_hash || "",
+        r.repeticiones,
       ]
         .map(esc)
         .join(",")
@@ -191,7 +231,7 @@ export function ConversionesAdminClient({
         <button
           type="button"
           onClick={handleDescargarCsv}
-          disabled={filtrados.length === 0}
+          disabled={visibles.length === 0}
           className="ml-auto px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 disabled:opacity-45 text-forest border border-stone-light text-xs font-semibold cursor-pointer"
         >
           📥 Descargar Excel (.csv)
@@ -201,8 +241,17 @@ export function ConversionesAdminClient({
       {/* KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="bg-white rounded-2xl border border-stone-light/80 p-3.5 shadow-2xs">
-          <p className="text-[11px] font-bold uppercase text-stone">Total alertas / clics</p>
-          <p className="text-2xl font-extrabold text-forest mt-0.5">{kpis.totalClics}</p>
+          <p className="text-[11px] font-bold uppercase text-stone">
+            {agruparRepetidos ? "Clics únicos (agrupados)" : "Total alertas / clics"}
+          </p>
+          <p className="text-2xl font-extrabold text-forest mt-0.5">
+            {kpis.totalClics}
+            {agruparRepetidos && filtrados.length > visibles.length && (
+              <span className="ml-1.5 text-xs font-semibold text-stone">
+                de {filtrados.length} brutos
+              </span>
+            )}
+          </p>
         </div>
         <div className="bg-white rounded-2xl border border-stone-light/80 p-3.5 shadow-2xs">
           <p className="text-[11px] font-bold uppercase text-stone">Turistas únicos (IP hash)</p>
@@ -264,16 +313,29 @@ export function ConversionesAdminClient({
           placeholder="Buscar plan, #PD-..., aliado..."
           className="text-xs px-3 py-2 rounded-xl border border-stone-light bg-cream text-forest placeholder:text-stone"
         />
+
+        <label className="sm:col-span-4 flex items-center gap-2 pt-1 text-xs text-forest font-semibold cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={agruparRepetidos}
+            onChange={(e) => setAgruparRepetidos(e.target.checked)}
+            className="w-4 h-4 accent-forest rounded cursor-pointer"
+          />
+          <span>Agrupar repetidos (1 por dispositivo/plan al día)</span>
+          <span className="text-[11px] font-normal text-stone">
+            — evita sumar múltiples clics seguidos del mismo ID en el mismo plan
+          </span>
+        </label>
       </div>
 
       {/* Listado */}
-      {filtrados.length === 0 ? (
+      {visibles.length === 0 ? (
         <div className="bg-white rounded-2xl border border-stone-light/80 p-8 text-center text-xs text-stone">
           No hay conversiones registradas para los filtros seleccionados.
         </div>
       ) : (
         <div className="space-y-2">
-          {filtrados.map((r) => (
+          {visibles.map((r) => (
             <article
               key={r.id}
               className="bg-white rounded-2xl border border-stone-light/80 p-3.5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
@@ -294,6 +356,14 @@ export function ConversionesAdminClient({
                   {r.dispositivo_tipo && (
                     <span className="px-2 py-0.5 rounded-full bg-cream text-stone border border-stone-light/80">
                       {r.dispositivo_tipo}
+                    </span>
+                  )}
+                  {r.repeticiones > 1 && (
+                    <span
+                      className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-bold"
+                      title="Clics repetidos del mismo dispositivo/IP en este plan el mismo día"
+                    >
+                      ×{r.repeticiones} clics
                     </span>
                   )}
                 </div>
