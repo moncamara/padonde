@@ -464,7 +464,7 @@ export function AdminEventList({
             <article
               key={ev.id}
               className={[
-                "rounded-2xl p-3.5 sm:p-4 border transition-all shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3",
+                "rounded-2xl p-3.5 sm:p-4 border transition-all shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3",
                 tabActiva === "pasados"
                   ? "bg-white/50 border-stone-light/50 opacity-80"
                   : "bg-white/80 border-stone-light/70",
@@ -473,7 +473,7 @@ export function AdminEventList({
               <div className="space-y-1.5 flex-1 min-w-0">
                 {/* Título y Badges */}
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <h3 className="font-serif text-base text-forest font-medium truncate">
+                  <h3 className="font-serif text-base text-forest font-medium leading-snug">
                     {ev.titulo}
                   </h3>
 
@@ -620,8 +620,8 @@ export function AdminEventList({
               </div>
 
               {/* Acciones Rápidas Optimizadas para Mobile y Desktop */}
-              <div className="w-full sm:w-auto pt-2.5 sm:pt-0 border-t border-stone-light/50 sm:border-0 flex items-center justify-between sm:justify-end gap-2 flex-wrap sm:flex-nowrap">
-                <div className="flex items-center gap-1.5">
+              <div className="w-full lg:w-auto lg:max-w-[55%] pt-2.5 lg:pt-0 border-t border-stone-light/50 lg:border-0 flex items-center justify-between lg:justify-end gap-2 flex-wrap">
+                <div className="flex items-center gap-1.5 flex-wrap">
                   <ToggleActivoButton eventoId={ev.id} activoInicial={ev.activo} />
                   <ToggleDestacadoButton
                     eventoId={ev.id}
@@ -634,7 +634,7 @@ export function AdminEventList({
                   />
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+                <div className="flex items-center gap-1.5 flex-wrap lg:justify-end">
                   {negocio?.whatsapp && (
                     <button
                       type="button"
