@@ -28,6 +28,7 @@ export function AdminNav({ userEmail }: AdminNavProps) {
   const isCobros = pathname.includes("/admin/cobros");
   const isTarifas = pathname.includes("/admin/tarifas");
   const isMenus = pathname.includes("/admin/menus");
+  const isConversiones = pathname.includes("/admin/conversiones");
   const isPuntosQR = pathname.includes("/admin/puntos-qr");
   const isEsenciales = pathname.includes("/admin/esenciales");
   const isRegiones = pathname.includes("/admin/regiones");
@@ -165,6 +166,19 @@ export function AdminNav({ userEmail }: AdminNavProps) {
             >
               <span>🍽️</span>
               <span>Cartas & Temas</span>
+            </Link>
+
+            <Link
+              href="/admin/conversiones"
+              className={[
+                "py-1.5 px-2 xl:px-2.5 rounded-xl font-sans text-[11px] font-medium transition-all text-center flex items-center justify-center gap-1 shrink-0 whitespace-nowrap",
+                isConversiones
+                  ? "bg-white text-forest shadow-xs font-semibold"
+                  : "text-stone hover:text-forest",
+              ].join(" ")}
+            >
+              <span>📊</span>
+              <span>Conversiones</span>
             </Link>
 
             <Link
