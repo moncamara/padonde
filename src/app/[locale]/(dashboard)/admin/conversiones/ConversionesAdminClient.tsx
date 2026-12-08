@@ -33,6 +33,7 @@ const ORIGEN_LABELS: Record<string, string> = {
   cotizador_hospedaje: "Cotizador hospedaje",
   carta_digital: "Carta digital",
   carta_pedido: "Pedido carta digital",
+  ver_lista_mesa: "En mesa (Ver lista)",
   tarifario_oficial: "Tarifario transporte",
   servicios_esenciales: "Servicios esenciales",
 };

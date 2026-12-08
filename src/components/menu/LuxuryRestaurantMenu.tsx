@@ -618,27 +618,20 @@ export function LuxuryRestaurantMenu({
           ? `${resumenItems} (+${itemsCarrito.length - 8} más)`
           : resumenItems;
 
-      try {
-        fetch("/api/analytics/click-whatsapp", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          keepalive: true,
-          body: JSON.stringify({
-            eventoId: eventoId || menu.id,
-            ubicacion: "ver_lista_mesa",
-            aliado_nombre: menu.negocioNombre,
-            tipo_categoria: "comida",
-            region_destino: zonaSlug,
-            precio: habilitarPedidos ? totalFinalCop : totalCop,
-            detalles: {
-              resumenSeleccion,
-              items: totalItems,
-            },
-          }),
-        }).catch(() => { });
-      } catch {
-        // Silencioso para no bloquear la UI
-      }
+      trackWhatsAppClick({
+        aliado_nombre: menu.negocioNombre,
+        tipo_categoria: "comida",
+        seccion_origen: "ver_lista_mesa",
+        region_destino: zonaSlug,
+        eventoId: eventoId || menu.id,
+        eventoTitulo: `Carta Digital (Mesa) — ${menu.negocioNombre}`,
+        negocioNombre: menu.negocioNombre,
+        precio: habilitarPedidos ? totalFinalCop : totalCop,
+        detalles: {
+          resumenSeleccion,
+          items: totalItems,
+        },
+      });
     }
   };
 

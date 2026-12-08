@@ -122,9 +122,9 @@ export async function POST(request: NextRequest) {
         ? Math.round(rawPrecioInsert)
         : null;
 
-    // 3. Insertar en la tabla de clics_whatsapp (omitir si es prueba admin o vista en mesa sin WhatsApp)
+    // 3. Insertar en la tabla de clics_whatsapp (omitir solo si es prueba admin)
     let insertError: any = null;
-    if (!esAdmin && ubicacion !== "ver_lista_mesa") {
+    if (!esAdmin) {
       const baseInsert = {
         evento_id: eventoIdUuid,
         negocio_id: finalNegocioUuid,
