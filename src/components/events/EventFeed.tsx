@@ -311,8 +311,9 @@ export function EventFeed({ eventos, zona, configTerritorial }: EventFeedProps) 
       }
     }
 
-    const esHospedajeItem = (e: EventoConNegocio) =>
-      e.categorias?.length ? e.categorias.includes("hospedaje") : e.tipo === "hospedaje";
+    // Solo las fichas cuyo tipo principal es "hospedaje" pertenecen al bloque de Hospedajes al final de "Todos";
+    // eventos de música/cultura/rumba que también etiqueten "hospedaje" siguen ordenándose en Eventos.
+    const esHospedajeItem = (e: EventoConNegocio) => e.tipo === "hospedaje";
 
     const getNivelJerarquia4 = (e: EventoConNegocio): number => {
       const negId = e.negocio_id || "";
