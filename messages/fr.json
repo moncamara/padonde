@@ -27,7 +27,8 @@
     "seeMore": "En savoir plus",
     "featured": "En vedette",
     "perPerson": "Par personne",
-    "recommendedByLocals": "Recommandé par les locaux"
+    "recommendedByLocals": "Recommandé par les locaux",
+    "travelersViewedToday": "{count, plural, one {# voyageur a consulté ce plan aujourd'hui} other {# voyageurs ont consulté ce plan aujourd'hui}}"
   },
   "eventDetail": {
     "back": "Retour",

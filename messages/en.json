@@ -28,7 +28,8 @@
     "seeMore": "See More",
     "featured": "Featured",
     "perPerson": "Per person",
-    "recommendedByLocals": "Recommended by locals"
+    "recommendedByLocals": "Recommended by locals",
+    "travelersViewedToday": "{count, plural, one {# traveler checked this plan today} other {# travelers checked this plan today}}"
   },
   "eventDetail": {
     "back": "Back",

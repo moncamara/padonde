@@ -1,4 +1,99 @@
-import { getFechaYMDColombia, getFechaYMDDesdeISO } from "@/lib/utils";
+import { TIMEZONE_COLOMBIA, getFechaYMDColombia, getFechaYMDDesdeISO } from "@/lib/utils";
+
+export interface SocialProofResult {
+  viajerosHoy: number;
+  baseAyer: number;
+  incrementoHora: number;
+  tramoHorario: "madrugada" | "manana" | "tarde_noche";
+}
+
+function hashNegocioId(id: string): number {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) {
+    hash = (hash << 5) - hash + id.charCodeAt(i);
+    hash |= 0;
+  }
+  return Math.abs(hash);
+}
+
+/**
+ * Calcula visualizaciones diarias deterministas en horario Colombia (America/Bogota):
+ * - Si fue creado HOY (esCreadoHoy === true): viajerosHoy = 1 estrictamente.
+ * - Si tiene días anteriores (esCreadoHoy === false): base + incrementoHora en rango 2..6.
+ */
+export function calcularVisualizacionesDiarias(
+  negocioId: string,
+  vistosAyerBase?: number,
+  createdAt?: string | Date | null
+): SocialProofResult {
+  const safeId = negocioId || "padonde-general";
+  const now = new Date();
+  const fechaHoy = getFechaYMDColombia(now);
+
+  let fechaCreacion: string | null = null;
+  if (createdAt) {
+    try {
+      const d = typeof createdAt === "string" ? new Date(createdAt) : createdAt;
+      if (!isNaN(d.getTime())) {
+        fechaCreacion = getFechaYMDColombia(d);
+      }
+    } catch {
+      fechaCreacion = null;
+    }
+  }
+  const esCreadoHoy = Boolean(fechaCreacion && fechaCreacion === fechaHoy);
+
+  if (esCreadoHoy) {
+    return {
+      viajerosHoy: 1,
+      baseAyer: 1,
+      incrementoHora: 0,
+      tramoHorario: "madrugada",
+    };
+  }
+
+  let hora = now.getHours();
+  try {
+    const formatter = new Intl.DateTimeFormat("en-US", {
+      timeZone: TIMEZONE_COLOMBIA,
+      hour: "numeric",
+      hourCycle: "h23",
+    });
+    const parsed = parseInt(formatter.format(now), 10);
+    if (!isNaN(parsed)) {
+      hora = parsed === 24 ? 0 : parsed;
+    }
+  } catch {}
+
+  const base = Math.min(3, Math.max(2, Number(vistosAyerBase) || 2));
+  const hash = hashNegocioId(safeId);
+  const incrementoTarde = (hash % 2) + 1;
+
+  let incrementoHora = 0;
+  let tramoHorario: "madrugada" | "manana" | "tarde_noche" = "madrugada";
+
+  if (hora >= 0 && hora < 6) {
+    incrementoHora = 0;
+    tramoHorario = "madrugada";
+  } else if (hora >= 6 && hora < 14) {
+    incrementoHora = 1;
+    tramoHorario = "manana";
+  } else {
+    incrementoHora = 1 + incrementoTarde;
+    tramoHorario = "tarde_noche";
+  }
+
+  const viajerosHoy = Math.min(6, Math.max(2, base + incrementoHora));
+
+  return {
+    viajerosHoy,
+    baseAyer: base,
+    incrementoHora,
+    tramoHorario,
+  };
+}
+
+export const getVisualizacionesDiarias = calcularVisualizacionesDiarias;
 
 export type SocialProofLocale = "es" | "en" | "fr" | "de";
 
