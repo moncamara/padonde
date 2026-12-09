@@ -33,6 +33,7 @@ import { ZonaPersistence } from "@/components/layout/ZonaPersistence";
 import { EventHeroGallery } from "@/components/events/EventHeroGallery";
 import { RestaurantMenuSection } from "@/components/events/RestaurantMenuSection";
 import { SeccionTarifarioEvento } from "@/components/events/SeccionTarifarioEvento";
+import { SocialProofBadge } from "@/components/ui/SocialProofBadge";
 import { getTarifarioPorId } from "@/data/tarifas";
 import { SILOCIBE_FOTOS_MENU } from "@/data/menus/silocibeMenu";
 import type { ZonaSlug } from "@/lib/types";
@@ -531,6 +532,18 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
             <h1 className="font-serif text-2xl sm:text-3xl text-forest leading-tight tracking-tight">
               {evento.titulo}
             </h1>
+
+            <SocialProofBadge
+              locale={locale}
+              realInteractions={(evento as any).clicsCount ?? (evento as any).realInteractions ?? 0}
+              tipo={evento.tipo}
+              categorias={evento.categorias}
+              esRecurrente={Boolean(evento.es_recurrente ?? rec.esRecurrente)}
+              fechaInicio={evento.fecha_inicio}
+              fechaFin={evento.fecha_fin}
+              createdAt={(evento as any).fecha_creacion || evento.created_at}
+              className="mt-2 inline-flex items-center gap-1.5 text-xs text-stone-dark font-sans font-medium"
+            />
 
             {/* Info del negocio / anfitrión */}
             <div className="mt-3 flex items-center justify-between p-3 rounded-2xl bg-stone-light/50 border border-stone-light">

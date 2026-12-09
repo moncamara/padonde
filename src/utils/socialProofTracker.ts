@@ -1,120 +1,185 @@
-/**
- * Helper Determinista de Visualizaciones Diarias (Social Proof)
- *
- * REGLAS DE BLINDAJE ESTRICTO:
- * - 0 consultas a Google Analytics o endpoints intermedios.
- * - 0 peticiones SQL o REST a Supabase.
- * - 0 consumo de CPU en Vercel: Ejecutado 100% en el cliente (Browser).
- * - Determinista: Sin parpadeo o cambios aleatorios al recargar la página.
- */
+import { getFechaYMDColombia, getFechaYMDDesdeISO } from "@/lib/utils";
 
-import { TIMEZONE_COLOMBIA, getFechaYMDColombia } from "@/lib/utils";
+export type SocialProofLocale = "es" | "en" | "fr" | "de";
 
-export interface SocialProofResult {
-  viajerosHoy: number;
-  baseAyer: number;
-  incrementoHora: number;
-  tramoHorario: "madrugada" | "manana" | "tarde_noche";
-  debugInfo: string;
+export interface SocialProofBadgeInput {
+  locale?: string | null;
+  realInteractions?: number | null;
+  tipo?: string | null;
+  categoria?: string | null;
+  categorias?: string[] | null;
+  esRecurrente?: boolean;
+  fechaInicio?: string | Date | null;
+  fechaFin?: string | Date | null;
+  createdAt?: string | Date | null;
+  now?: Date;
 }
 
-/**
- * Calcula un hash numérico entero y determinista a partir de un string
- */
-function hashNegocioId(id: string): number {
-  let hash = 0;
-  for (let i = 0; i < id.length; i++) {
-    hash = (hash << 5) - hash + id.charCodeAt(i);
-    hash |= 0;
-  }
-  return Math.abs(hash);
+export interface SocialProofBadgeResult {
+  kind: "interactions" | "today" | "tomorrow" | "upcoming" | "new";
+  label: string;
 }
 
-/**
- * Retorna las visualizaciones estimadas de hoy con progresión horaria natural.
- * 
- * Reglas:
- * 1. Detección de creación en el día actual (America/Bogota, UTC-5):
- *    - Si esCreadoHoy === true: baseAyer = 1 estrictamente (ayer no existía).
- *    - Si esCreadoHoy === false: base = Math.max(1, vistosAyerBase || 1).
- * 2. 00:00 - 05:59: base (incremento = 0)
- * 3. 06:00 - 13:59: base + 1 (incremento = 1)
- * 4. 14:00 - 23:59: base + 1 + incrementoTarde (1 o 2 según hash del negocioId)
- */
-export function calcularVisualizacionesDiarias(
-  negocioId: string,
-  vistosAyerBase?: number,
-  createdAt?: string | Date | null
-): SocialProofResult {
-  const safeId = negocioId || "padonde-general";
-  const now = new Date();
+const PERMANENT_TYPES = new Set([
+  "hospedaje",
+  "comida",
+  "restaurante",
+  "restaurantes",
+  "tour",
+  "tours",
+  "artesanias",
+  "servicio_esencial",
+]);
 
-  // 1. Detección de Fecha de Creación bajo la zona horaria legal de Colombia (America/Bogota)
-  const fechaHoy = getFechaYMDColombia(now);
-  let fechaCreacion: string | null = null;
-  if (createdAt) {
-    try {
-      const d = typeof createdAt === "string" ? new Date(createdAt) : createdAt;
-      if (!isNaN(d.getTime())) {
-        fechaCreacion = getFechaYMDColombia(d);
-      }
-    } catch {
-      fechaCreacion = null;
-    }
+const LOCALE_COPY: Record<
+  SocialProofLocale,
+  {
+    inquired: (count: number) => string;
+    today: string;
+    tomorrow: string;
+    upcoming: string;
+    newListing: string;
   }
-  const esCreadoHoy = Boolean(fechaCreacion && fechaCreacion === fechaHoy);
+> = {
+  es: {
+    inquired: (c) => `🔥 ${c} viajeros consultaron`,
+    today: "🔥 Hoy en vivo",
+    tomorrow: "⏰ Mañana",
+    upcoming: "📅 Próximo evento",
+    newListing: "✨ Nuevo en PaDónde",
+  },
+  en: {
+    inquired: (c) => `🔥 ${c} travelers inquired`,
+    today: "🔥 Happening today",
+    tomorrow: "⏰ Tomorrow",
+    upcoming: "📅 Upcoming event",
+    newListing: "✨ New on PaDónde",
+  },
+  fr: {
+    inquired: (c) => `🔥 ${c} voyageurs ont consulté`,
+    today: "🔥 Aujourd'hui",
+    tomorrow: "⏰ Demain",
+    upcoming: "📅 Événement à venir",
+    newListing: "✨ Nouveau sur PaDónde",
+  },
+  de: {
+    inquired: (c) => `🔥 ${c} Reisende haben angefragt`,
+    today: "🔥 Heute live",
+    tomorrow: "⏰ Morgen",
+    upcoming: "📅 Kommendes Event",
+    newListing: "✨ Neu auf PaDónde",
+  },
+};
 
-  // 2. Lógica de Base:
-  // Si fue creado hoy, ayer no existía y su base arranca estrictamente en 1.
-  // Si ya tiene días de publicado, mantiene su cálculo con la base acumulada previa que le corresponda.
-  const base = esCreadoHoy ? 1 : Math.max(1, vistosAyerBase || 1);
+function normalizeLocale(locale?: string | null): SocialProofLocale {
+  const short = (locale || "es").toLowerCase().slice(0, 2);
+  if (short === "en" || short === "fr" || short === "de") return short;
+  return "es";
+}
 
-  // 3. Progresión horaria calculada en horario legal de Colombia
-  let hora = now.getHours();
+function parseTimestamp(value?: string | Date | null): number | null {
+  if (!value) return null;
   try {
-    const formatter = new Intl.DateTimeFormat("en-US", {
-      timeZone: TIMEZONE_COLOMBIA,
-      hour: "numeric",
-      hourCycle: "h23",
-    });
-    const parsed = parseInt(formatter.format(now), 10);
-    if (!isNaN(parsed)) {
-      hora = parsed === 24 ? 0 : parsed;
-    }
-  } catch {}
-
-  // incrementoTarde: 1 o 2 determinista
-  const hash = hashNegocioId(safeId);
-  const incrementoTarde = (hash % 2) + 1;
-
-  let incrementoHora = 0;
-  let tramoHorario: "madrugada" | "manana" | "tarde_noche" = "madrugada";
-
-  if (hora >= 0 && hora < 6) {
-    // Madrugada: 00:00 a 05:59
-    incrementoHora = 0;
-    tramoHorario = "madrugada";
-  } else if (hora >= 6 && hora < 14) {
-    // Mañana: 06:00 a 13:59
-    incrementoHora = 1;
-    tramoHorario = "manana";
-  } else {
-    // Tarde/Noche: 14:00 a 23:59
-    incrementoHora = 1 + incrementoTarde;
-    tramoHorario = "tarde_noche";
+    const ms = value instanceof Date ? value.getTime() : new Date(value).getTime();
+    return Number.isFinite(ms) ? ms : null;
+  } catch {
+    return null;
   }
-
-  const viajerosHoy = base + incrementoHora;
-  const debugInfo = `[Debug: Base Ayer: ${base} | Incremento Hora: ${incrementoHora}${esCreadoHoy ? " | Creado Hoy: SI" : ""}]`;
-
-  return {
-    viajerosHoy,
-    baseAyer: base,
-    incrementoHora,
-    tramoHorario,
-    debugInfo,
-  };
 }
 
-// Alias de conveniencia
-export const getVisualizacionesDiarias = calcularVisualizacionesDiarias;
+function toYmdColombia(value: string | Date): string | null {
+  try {
+    if (typeof value === "string") {
+      const ymd = getFechaYMDDesdeISO(value);
+      return /^\d{4}-\d{2}-\d{2}$/.test(ymd) ? ymd : null;
+    }
+    return getFechaYMDColombia(value);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Helper único de prueba social y vigencia real (0 conteos artificiales).
+ * Orden estricto:
+ * 1. realInteractions >= 5 -> conteo real exacto
+ * 2. Evento con fechaInicio válida y < 5 interacciones -> Hoy en vivo / Mañana / Próximo evento (2-7 días) / null
+ * 3. Ficha permanente con < 5 interacciones -> Nuevo en PaDónde (< 7 días) / null
+ */
+export function getSocialProofBadge(
+  input: SocialProofBadgeInput
+): SocialProofBadgeResult | null {
+  const copy = LOCALE_COPY[normalizeLocale(input.locale)];
+  const now = input.now ?? new Date();
+  const nowMs = now.getTime();
+
+  const rawCount = Number(input.realInteractions ?? 0);
+  const realInteractions =
+    Number.isFinite(rawCount) && rawCount > 0 ? Math.floor(rawCount) : 0;
+
+  // 1. Conteo real únicamente cuando alcanza el umbral mínimo de 5 interacciones
+  if (realInteractions >= 5) {
+    return {
+      kind: "interactions",
+      label: copy.inquired(realInteractions),
+    };
+  }
+
+  const tipoNorm = (input.tipo || "").toLowerCase().trim();
+  const catNorm = (input.categoria || "").toLowerCase().trim();
+  const isExplicitEvent = tipoNorm === "evento" || catNorm === "eventos";
+  const isPermanent =
+    !isExplicitEvent &&
+    (Boolean(input.esRecurrente) ||
+      PERMANENT_TYPES.has(tipoNorm) ||
+      PERMANENT_TYPES.has(catNorm));
+
+  const startMs = parseTimestamp(input.fechaInicio);
+  const endMs = parseTimestamp(input.fechaFin);
+
+  // 2. Evento (explícito o con fechaInicio válida y no permanente)
+  if ((isExplicitEvent || !isPermanent) && startMs !== null && input.fechaInicio) {
+    // Si ya finalizó respecto a fechaFin, no mostrar badge
+    if (endMs !== null && nowMs > endMs) {
+      return null;
+    }
+
+    const hoyYMD = getFechaYMDColombia(now);
+    const inicioYMD = toYmdColombia(input.fechaInicio);
+    if (!inicioYMD) return null;
+
+    const finYMD = input.fechaFin && endMs !== null ? toYmdColombia(input.fechaFin) : null;
+
+    // Ocurriendo hoy en America/Bogota (antes de fechaFin si existe)
+    if (
+      inicioYMD === hoyYMD ||
+      (finYMD !== null && hoyYMD >= inicioYMD && hoyYMD <= finYMD)
+    ) {
+      return { kind: "today", label: copy.today };
+    }
+
+    const hoyNoon = new Date(`${hoyYMD}T12:00:00-05:00`).getTime();
+    const inicioNoon = new Date(`${inicioYMD}T12:00:00-05:00`).getTime();
+    const diffDays = Math.round((inicioNoon - hoyNoon) / 86_400_000);
+
+    if (diffDays === 1) {
+      return { kind: "tomorrow", label: copy.tomorrow };
+    }
+    if (diffDays >= 2 && diffDays <= 7) {
+      return { kind: "upcoming", label: copy.upcoming };
+    }
+
+    return null;
+  }
+
+  // 3. Ficha permanente (< 7 días desde su creación)
+  const createdMs = parseTimestamp(input.createdAt);
+  if (createdMs === null) return null;
+
+  const ageMs = nowMs - createdMs;
+  if (ageMs >= 0 && ageMs < 7 * 86_400_000) {
+    return { kind: "new", label: copy.newListing };
+  }
+
+  return null;
+}

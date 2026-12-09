@@ -28,8 +28,7 @@
     "seeMore": "See More",
     "featured": "Featured",
     "perPerson": "Per person",
-    "recommendedByLocals": "Recommended by locals",
-    "travelersViewedToday": "{count} travelers checked this plan today"
+    "recommendedByLocals": "Recommended by locals"
   },
   "eventDetail": {
     "back": "Back",
@@ -151,7 +150,6 @@
     "infoUtil": "Essential Info",
     "openNow": "Open today",
     "officialPoint": "Official Point",
-    "travelersViewedToday": "{count} travelers checked today",
     "availableServices": "Available services:",
     "addressTitle": "Location:",
     "openInMaps": "Open in Maps ↗",

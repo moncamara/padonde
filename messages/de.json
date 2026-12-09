@@ -28,8 +28,7 @@
     "seeMore": "Mehr erfahren",
     "featured": "Empfohlen",
     "perPerson": "Pro Person",
-    "recommendedByLocals": "Von Einheimischen empfohlen",
-    "travelersViewedToday": "{count} Reisende haben diesen Plan heute angesehen"
+    "recommendedByLocals": "Von Einheimischen empfohlen"
   },
   "eventDetail": {
     "back": "Zurück",
@@ -151,7 +150,6 @@
     "infoUtil": "Nützliche Infos",
     "openNow": "Heute geöffnet",
     "officialPoint": "Offizieller Punkt",
-    "travelersViewedToday": "{count} Reisende haben heute nachgesehen",
     "availableServices": "Verfügbare Dienste:",
     "addressTitle": "Standort:",
     "openInMaps": "In Maps öffnen ↗",

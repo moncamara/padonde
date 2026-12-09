@@ -16,55 +16,12 @@ import { EmergenciasModal } from "@/components/services/EmergenciasModal";
 import { EMERGENCIAS_TEXTOS, resolverLocaleEmergencias } from "@/data/emergencias";
 import { getTarifarioPorId } from "@/data/tarifas";
 import type { TarifarioTransporte } from "@/data/tarifas/types";
-import {
-  calcularVisualizacionesDiarias,
-  type SocialProofResult,
-} from "@/utils/socialProofTracker";
+import { SocialProofBadge } from "@/components/ui/SocialProofBadge";
 
 interface ServiciosListProps {
   servicios: ServicioEsencial[];
   zonaNombre: string;
   zonaSlug?: string;
-}
-
-/**
- * Micro-indicador determinista de prueba social para fichas de servicios
- */
-function ServicioSocialProofIndicator({
-  servicioId,
-  vistosAyerBase,
-  createdAt,
-}: {
-  servicioId: string;
-  vistosAyerBase?: number;
-  createdAt?: string | null;
-}) {
-  const t = useTranslations("essentialServices");
-  const [proof, setProof] = useState<SocialProofResult | null>(null);
-
-  useEffect(() => {
-    setProof(calcularVisualizacionesDiarias(servicioId, vistosAyerBase, createdAt));
-  }, [servicioId, vistosAyerBase, createdAt]);
-
-  if (!proof) {
-    return (
-      <div className="h-5 flex items-center select-none invisible" aria-hidden="true">
-        &nbsp;
-      </div>
-    );
-  }
-
-  return (
-    <div
-      className="h-5 flex items-center font-sans text-xs text-stone"
-      aria-live="polite"
-    >
-      <span className="inline-flex items-center gap-1.5 text-stone/85 text-[11px] font-sans">
-        <span className="text-xs">👁️</span>
-        <span>{t("travelersViewedToday", { count: proof.viajerosHoy })}</span>
-      </span>
-    </div>
-  );
 }
 
 const CATEGORIAS_CONFIG: Array<{
@@ -428,11 +385,12 @@ export function ServiciosList({ servicios, zonaNombre, zonaSlug }: ServiciosList
                       {servicio.nombre_comercial}
                     </h3>
 
-                    {/* Micro-indicador de visualizaciones diarias (Social Proof determinista) */}
-                    <ServicioSocialProofIndicator
-                      servicioId={servicio.id}
-                      vistosAyerBase={((servicio.id.charCodeAt(0) || 1) % 3) + 2}
+                    <SocialProofBadge
+                      locale={locale}
+                      realInteractions={(servicio as any).clicsCount ?? (servicio as any).realInteractions ?? 0}
+                      tipo="servicio_esencial"
                       createdAt={(servicio as any).fecha_creacion || servicio.created_at}
+                      className="text-[11px] text-stone/85 font-sans flex items-center gap-1.5 pt-0.5"
                     />
                   </div>
 
