@@ -29,7 +29,7 @@ export function ModalRegistrarPago({
   onSuccess,
 }: ModalRegistrarPagoProps) {
   const [concepto, setConcepto] = useState<ConceptoCobro>("cartelera");
-  const [extenderAnualMenu, setExtenderAnualMenu] = useState<boolean>(true);
+  const [extenderAnualMenu, setExtenderAnualMenu] = useState<boolean>(false);
   const [metodoPago, setMetodoPago] = useState<string>("nequi");
   const [monto, setMonto] = useState<number>(125000);
   const [fechaPago, setFechaPago] = useState<string>("");
@@ -40,7 +40,7 @@ export function ModalRegistrarPago({
   useEffect(() => {
     if (aliado && isOpen) {
       setConcepto("cartelera");
-      setExtenderAnualMenu(true);
+      setExtenderAnualMenu(false);
       setMonto(Number(aliado.tarifa_pactada_cop) || 125000);
       setFechaPago(getHoyColombia());
       setMetodoPago("nequi");
@@ -216,7 +216,9 @@ export function ModalRegistrarPago({
               </span>
             </div>
             <div className="pt-2 border-t border-stone-light/40 flex justify-between items-center text-forest font-bold">
-              <span>Nueva fecha próximo cobro:</span>
+              <span>
+                {mesesASumar === 0 ? "Próximo cobro Cartelera (intacto):" : "Nueva fecha próximo cobro:"}
+              </span>
               <span className="bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full text-xs font-mono">
                 📅 {nuevaFechaCobro}
               </span>

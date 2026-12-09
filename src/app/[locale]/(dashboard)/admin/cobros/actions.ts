@@ -497,7 +497,7 @@ export async function registrarRenovacionPagoAction(
     const { data: acuerdoActualizado, error: updateError } = await supabase
       .from("acuerdos_comerciales")
       .update({
-        estado_pago: "al_dia",
+        estado_pago: mesesASumar > 0 ? "al_dia" : acuerdoActual.estado_pago,
         proximo_cobro: nuevoProximoCobro,
         notas_acuerdo: notasActualizadas,
         updated_at: new Date().toISOString(),
