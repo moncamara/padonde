@@ -5,6 +5,7 @@ export interface SocialProofResult {
   baseAyer: number;
   incrementoHora: number;
   tramoHorario: "madrugada" | "manana" | "tarde_noche";
+  esNuevoBadge: boolean;
 }
 
 function hashNegocioId(id: string): number {
@@ -18,37 +19,53 @@ function hashNegocioId(id: string): number {
 
 /**
  * Calcula visualizaciones diarias deterministas en horario Colombia (America/Bogota):
- * - Si fue creado HOY (esCreadoHoy === true): viajerosHoy = 1 estrictamente.
- * - Si tiene días anteriores (esCreadoHoy === false): base + incrementoHora en rango 2..6.
+ * - Si tiene <= 48h de creado o es un evento futuro no recurrente (hasta el día del evento): esNuevoBadge = true ("✨ Nuevo en PaDónde").
+ * - Superadas las 48h y sin ser evento futuro pendiente: base + incrementoHora en rango realista 2..6.
  */
 export function calcularVisualizacionesDiarias(
   negocioId: string,
   vistosAyerBase?: number,
-  createdAt?: string | Date | null
+  createdAt?: string | Date | null,
+  options?: {
+    esRecurrente?: boolean;
+    fechaInicio?: string | Date | null;
+  }
 ): SocialProofResult {
   const safeId = negocioId || "padonde-general";
   const now = new Date();
+  const nowMs = now.getTime();
   const fechaHoy = getFechaYMDColombia(now);
 
-  let fechaCreacion: string | null = null;
+  let horasDesdeCreacion: number | null = null;
   if (createdAt) {
     try {
       const d = typeof createdAt === "string" ? new Date(createdAt) : createdAt;
       if (!isNaN(d.getTime())) {
-        fechaCreacion = getFechaYMDColombia(d);
+        horasDesdeCreacion = (nowMs - d.getTime()) / (1000 * 60 * 60);
       }
     } catch {
-      fechaCreacion = null;
+      horasDesdeCreacion = null;
     }
   }
-  const esCreadoHoy = Boolean(fechaCreacion && fechaCreacion === fechaHoy);
 
-  if (esCreadoHoy) {
+  const esReciente48h =
+    horasDesdeCreacion !== null && horasDesdeCreacion >= 0 && horasDesdeCreacion <= 48;
+
+  let esEventoFuturo = false;
+  if (options?.esRecurrente === false && options?.fechaInicio) {
+    const inicioYMD = toYmdColombia(options.fechaInicio);
+    if (inicioYMD && inicioYMD > fechaHoy) {
+      esEventoFuturo = true;
+    }
+  }
+
+  if (esReciente48h || esEventoFuturo) {
     return {
       viajerosHoy: 1,
       baseAyer: 1,
       incrementoHora: 0,
       tramoHorario: "madrugada",
+      esNuevoBadge: true,
     };
   }
 
@@ -90,6 +107,7 @@ export function calcularVisualizacionesDiarias(
     baseAyer: base,
     incrementoHora,
     tramoHorario,
+    esNuevoBadge: false,
   };
 }
 

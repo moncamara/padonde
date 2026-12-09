@@ -28,6 +28,7 @@
     "featured": "En vedette",
     "perPerson": "Par personne",
     "recommendedByLocals": "Recommandé par les locaux",
+    "newOnPadonde": "Nouveau sur PaDónde",
     "travelersViewedToday": "{count, plural, one {# voyageur a consulté ce plan aujourd'hui} other {# voyageurs ont consulté ce plan aujourd'hui}}"
   },
   "eventDetail": {

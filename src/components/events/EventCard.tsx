@@ -10,6 +10,7 @@ import {
   getEtiquetaHorario,
   obtenerFotoPortada,
   extraerGoogleReviewUrl,
+  extraerRecurrencia,
 } from "@/lib/utils";
 import { getEventoTraducido } from "@/lib/translations/eventosTraducciones";
 import type { EventoConNegocio } from "@/lib/types";
@@ -84,13 +85,25 @@ export function EventCard({ evento: rawEvento, zona, priority = false }: EventCa
       }))
   );
 
+  const rec = extraerRecurrencia(
+    evento.descripcion,
+    evento.metadata_hospedaje,
+    evento.dias_recurrentes
+  );
+  const esRecurrente = Boolean(evento.es_recurrente ?? rec.esRecurrente);
+
   const [socialProof, setSocialProof] = useState<SocialProofResult | null>(null);
 
   useEffect(() => {
     const baseAyer = ((evento.id?.charCodeAt(0) || 1) % 2) + 2;
     const createdAt = (evento as any).fecha_creacion || evento.created_at;
-    setSocialProof(calcularVisualizacionesDiarias(evento.id, baseAyer, createdAt));
-  }, [evento.id, evento.created_at]);
+    setSocialProof(
+      calcularVisualizacionesDiarias(evento.id, baseAyer, createdAt, {
+        esRecurrente,
+        fechaInicio: evento.fecha_inicio,
+      })
+    );
+  }, [evento.id, evento.created_at, esRecurrente, evento.fecha_inicio]);
 
   return (
     <article
@@ -241,13 +254,20 @@ export function EventCard({ evento: rawEvento, zona, priority = false }: EventCa
             {evento.titulo}
           </h2>
 
-          {/* Micro-indicador de prueba social determinista (Blindaje de Layout CLS = 0) */}
+          {/* Micro-indicador de prueba social / Nuevo en PaDónde (Blindaje de Layout CLS = 0) */}
           <div className="h-5 flex items-center" aria-live="polite">
             {socialProof !== null ? (
-              <p className="text-[11px] sm:text-xs text-stone/85 font-sans flex items-center gap-1.5">
-                <span className="text-xs">👁️</span>
-                <span>{tCard("travelersViewedToday", { count: socialProof.viajerosHoy })}</span>
-              </p>
+              socialProof.esNuevoBadge ? (
+                <p className="text-[11px] sm:text-xs text-forest/90 font-sans font-medium flex items-center gap-1.5">
+                  <span className="text-xs">✨</span>
+                  <span>{tCard("newOnPadonde")}</span>
+                </p>
+              ) : (
+                <p className="text-[11px] sm:text-xs text-stone/85 font-sans flex items-center gap-1.5">
+                  <span className="text-xs">👁️</span>
+                  <span>{tCard("travelersViewedToday", { count: socialProof.viajerosHoy })}</span>
+                </p>
+              )
             ) : (
               <span className="invisible text-[11px] select-none" aria-hidden="true">
                 &nbsp;
