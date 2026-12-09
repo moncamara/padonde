@@ -180,6 +180,8 @@ export function AdminMenuStudio({ locale }: AdminMenuStudioProps) {
                         ? "Seda Malva · Cacao & Perla"
                         : t.id === "origen_mural"
                         ? "Espresso · Oro Ocre & Índigo"
+                        : t.id === "hacienda_caoba"
+                        ? "Pergamino Marfil · Tinta Caoba"
                         : "Fondo Oscuro Luxury"}
                     </span>
                   </div>
@@ -212,6 +214,8 @@ export function AdminMenuStudio({ locale }: AdminMenuStudioProps) {
                         ? "#AA7B74"
                         : t.id === "origen_mural"
                         ? "#E5A93B"
+                        : t.id === "hacienda_caoba"
+                        ? "#7E2F23"
                         : t.id === "caribe"
                         ? "#38BDF8"
                         : "#34D399",

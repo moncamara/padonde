@@ -616,7 +616,7 @@ export function EventUpsertForm({
   const [subiendoReelMenu, setSubiendoReelMenu] = useState<boolean>(false);
   const [errorReelMenu, setErrorReelMenu] = useState<string | null>(null);
 
-  const [menuTema, setMenuTema] = useState<"fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | "perla_seda" | "origen_mural">(() => {
+  const [menuTema, setMenuTema] = useState<"fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | "perla_seda" | "origen_mural" | "hacienda_caoba">(() => {
     return (
       (initialEvento?.metadata_hospedaje?.menu_tema as any) ||
       (initialEvento?.metadata_hospedaje?.menu_data as any)?.tema ||
@@ -2666,6 +2666,7 @@ export function EventUpsertForm({
                     <option value="velvet_crema">🍨 Velvet & Crema</option>
                     <option value="perla_seda">🦪 Seda & Perla</option>
                     <option value="origen_mural">☕ Origen & Mural</option>
+                    <option value="hacienda_caoba">🏛️ Hacienda & Caoba</option>
                   </select>
                 </div>
               )}

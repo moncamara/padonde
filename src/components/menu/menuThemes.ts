@@ -7,7 +7,7 @@
  * identidad real del lugar, no según cuánto paga.
  */
 
-export type TemaMenuId = "sierra" | "fogon" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | "perla_seda" | "origen_mural";
+export type TemaMenuId = "sierra" | "fogon" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | "perla_seda" | "origen_mural" | "hacienda_caoba";
 
 export interface TemaMenu {
   id: TemaMenuId;
@@ -480,6 +480,56 @@ export const TEMAS_MENU: Record<TemaMenuId, TemaMenu> = {
     halo1: "rgba(229, 169, 59, 0.22)",
     halo2: "rgba(42, 92, 143, 0.2)",
   },
+
+  hacienda_caoba: {
+    id: "hacienda_caoba",
+    nombre: "Hacienda & Caoba",
+    emoji: "🏛️",
+    paraQuien: "Cocina tradicional caribeña, asadores clásicos, marisquerías y restaurantes de autor",
+    descripcion: "Pergamino marfil cálido con tinta caoba profundo, filetes terracota bruñido y acentos en madera noble.",
+    isDark: false,
+    bg: "#F6EFE5",
+    text: "#2A1610",
+    textMuted: "rgba(92, 67, 56, 0.86)",
+    textSoft: "#4B2E24",
+    heading: "#7E2F23",
+    dishTitle: "#2A1610",
+    accent: "#8C3426",
+    accentMuted: "#B87A4B",
+    border: "rgba(126, 47, 35, 0.20)",
+    borderStrong: "rgba(126, 47, 35, 0.52)",
+    fontTitle: SERIF,
+    cardFrom: "#FFFDF9",
+    cardTo: "#F4EBDD",
+    cardShadow: "0 8px 24px rgba(42, 22, 16, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.92)",
+    cardHoverShadow: "0 12px 30px rgba(126, 47, 35, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.96)",
+    imageBg: "#EFE4D4",
+    surface: "rgba(255, 253, 249, 0.94)",
+    inputBg: "#FFFDF9",
+    inputText: "#2A1610",
+    navBg: "rgba(246, 239, 229, 0.96)",
+    titleGradient: "linear-gradient(180deg, #2A1610 0%, #6A251B 75%, #8C3426 100%)",
+    priceGradient: "linear-gradient(180deg, #6A251B 0%, #8C3426 100%)",
+    btnGradient: "linear-gradient(135deg, #9A4332 0%, #7E2F23 55%, #5E2017 100%)",
+    btnText: "#FAF3E8",
+    btnShadow: "0 6px 20px rgba(126, 47, 35, 0.28)",
+    secondaryBg: "rgba(184, 122, 75, 0.14)",
+    secondaryBorder: "rgba(126, 47, 35, 0.34)",
+    secondaryText: "#6A251B",
+    pillBg: "#EFE4D4",
+    pillText: "#3B1E16",
+    pillActiveGradient: "linear-gradient(135deg, #9A4332 0%, #7E2F23 55%, #5E2017 100%)",
+    pillActiveText: "#FAF3E8",
+    chipBg: "#EFE4D4",
+    chipText: "#3B1E16",
+    chipActiveBg: "#7E2F23",
+    chipActiveText: "#FAF3E8",
+    badgeBg: "linear-gradient(135deg, rgba(184, 122, 75, 0.16) 0%, rgba(255, 253, 249, 0.95) 100%)",
+    badgeBorder: "rgba(126, 47, 35, 0.36)",
+    badgeText: "#7E2F23",
+    halo1: "rgba(184, 122, 75, 0.16)",
+    halo2: "rgba(126, 47, 35, 0.10)",
+  },
 };
 
 export const LISTA_TEMAS: TemaMenu[] = [
@@ -491,6 +541,7 @@ export const LISTA_TEMAS: TemaMenu[] = [
   TEMAS_MENU.velvet_crema,
   TEMAS_MENU.perla_seda,
   TEMAS_MENU.origen_mural,
+  TEMAS_MENU.hacienda_caoba,
 ];
 
 export function esTemaValido(valor: unknown): valor is TemaMenuId {

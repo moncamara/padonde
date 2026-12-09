@@ -17,7 +17,7 @@ interface RestaurantMenuSectionProps {
   locale?: string;
   whatsappNumber?: string;
   luxuryMenuUrl?: string | null;
-  menuTema?: "fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | "perla_seda" | "origen_mural" | null;
+  menuTema?: "fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | "perla_seda" | "origen_mural" | "hacienda_caoba" | null;
 }
 
 const THEME_STYLES = {
@@ -124,6 +124,19 @@ const THEME_STYLES = {
     subtitleColor: "text-[#EFE0CA]",
     btnBg: "from-[#F8D882] via-[#E5A93B] to-[#C9821E] text-[#160B05]",
     btnIcon: "☕",
+  },
+  hacienda_caoba: {
+    emoji: "🏛️",
+    badge: "🏛️ Hacienda & Caoba",
+    titleEs: "Carta Digital Hacienda & Caoba",
+    titleEn: "Heritage & Coastal Cuisine Menu",
+    cardBg: "from-[#FFFDF9] via-[#F6EFE5] to-[#EDE0CE] border-[#7E2F23]/30 hover:border-[#7E2F23]/60 hover:shadow-lg hover:shadow-[#7E2F23]/10",
+    iconBg: "from-[#9A4332] via-[#7E2F23] to-[#5E2017] text-[#FAF3E8]",
+    titleColor: "text-[#2A1610] group-hover:text-[#7E2F23]",
+    badgeClass: "bg-[#7E2F23]/10 text-[#7E2F23] border-[#7E2F23]/25",
+    subtitleColor: "text-[#4B2E24]",
+    btnBg: "from-[#9A4332] via-[#7E2F23] to-[#5E2017] text-[#FAF3E8]",
+    btnIcon: "🏛️",
   },
 };
 

@@ -366,6 +366,53 @@ body.luxury-menu-active {
   border-color: rgba(245, 202, 105, 0.62);
 }
 
+/* ─── 🏛️ TEMA HACIENDA & CAOBA (Pergamino Marfil · Tinta Caoba · Terracota Bruñido) ─── */
+.theme-hacienda_caoba {
+  --lx-bg: #F6EFE5;
+  --lx-text: #2A1610;
+  --lx-text-muted: rgba(92, 67, 56, 0.86);
+  --lx-text-soft: #4B2E24;
+  --lx-heading: #7E2F23;
+  --lx-dish-title: #2A1610;
+  --lx-accent: #8C3426;
+  --lx-accent-muted: #B87A4B;
+  --lx-border: rgba(126, 47, 35, 0.20);
+  --lx-border-strong: rgba(126, 47, 35, 0.52);
+  --lx-font-title: var(--font-playfair), Georgia, serif;
+  --lx-card-from: #FFFDF9;
+  --lx-card-to: #F4EBDD;
+  --lx-card-shadow: 0 8px 24px rgba(42, 22, 16, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --lx-card-hover-shadow: 0 12px 30px rgba(126, 47, 35, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  --lx-image-bg: #EFE4D4;
+  --lx-surface: rgba(255, 253, 249, 0.94);
+  --lx-input-bg: #FFFDF9;
+  --lx-input-text: #2A1610;
+  --lx-nav-bg: rgba(246, 239, 229, 0.96);
+  --lx-title-gradient: linear-gradient(180deg, #2A1610 0%, #6A251B 75%, #8C3426 100%);
+  --lx-price-gradient: linear-gradient(180deg, #6A251B 0%, #8C3426 100%);
+  --lx-btn-gradient: linear-gradient(135deg, #9A4332 0%, #7E2F23 55%, #5E2017 100%);
+  --lx-btn-text: #FAF3E8;
+  --lx-btn-shadow: 0 6px 20px rgba(126, 47, 35, 0.28);
+  --lx-secondary-bg: rgba(184, 122, 75, 0.14);
+  --lx-secondary-border: rgba(126, 47, 35, 0.34);
+  --lx-secondary-text: #6A251B;
+  --lx-pill-bg: #EFE4D4;
+  --lx-pill-text: #3B1E16;
+  --lx-pill-active-gradient: linear-gradient(135deg, #9A4332 0%, #7E2F23 55%, #5E2017 100%);
+  --lx-pill-active-text: #FAF3E8;
+  --lx-chip-bg: #EFE4D4;
+  --lx-chip-text: #3B1E16;
+  --lx-chip-active-bg: #7E2F23;
+  --lx-chip-active-text: #FAF3E8;
+  --lx-badge-bg: linear-gradient(135deg, rgba(184, 122, 75, 0.16) 0%, rgba(255, 253, 249, 0.95) 100%);
+  --lx-badge-border: rgba(126, 47, 35, 0.36);
+  --lx-badge-text: #7E2F23;
+}
+
+.theme-hacienda_caoba .luxury-dish-card:hover {
+  border-color: rgba(126, 47, 35, 0.52);
+}
+
 /* ─── CONTENEDOR PRINCIPAL ─── */
 .luxury-menu-wrapper {
   background-color: var(--lx-bg) !important;
