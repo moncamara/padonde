@@ -110,6 +110,8 @@ export type RegistrarRenovacionInput = {
   montoCobrado?: number;
   notas?: string;
   fechaPago?: string;              // YYYY-MM-DD (por defecto hoy)
+  concepto?: string;               // ej: "Menú Digital Estándar (Anual)"
+  mesesVigencia?: number;          // ej: 12 para anual, 0 para no mover proximo_cobro
 };
 
 /** Respuesta estándar de operaciones de mutación de acuerdos */

@@ -464,13 +464,13 @@ export function AdminEventList({
             <article
               key={ev.id}
               className={[
-                "rounded-2xl p-3.5 sm:p-4 border transition-all shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3",
+                "rounded-2xl p-3.5 sm:p-4 border transition-all shadow-xs grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-center gap-3",
                 tabActiva === "pasados"
                   ? "bg-white/50 border-stone-light/50 opacity-80"
                   : "bg-white/80 border-stone-light/70",
               ].join(" ")}
             >
-              <div className="space-y-1.5 flex-1 min-w-0">
+              <div className="space-y-1.5 min-w-0">
                 {/* Título y Badges */}
                 <div className="flex flex-wrap items-center gap-1.5">
                   <h3 className="font-serif text-base text-forest font-medium leading-snug">
@@ -620,8 +620,8 @@ export function AdminEventList({
               </div>
 
               {/* Acciones Rápidas Optimizadas para Mobile y Desktop */}
-              <div className="w-full lg:w-auto lg:max-w-[55%] pt-2.5 lg:pt-0 border-t border-stone-light/50 lg:border-0 flex items-center justify-between lg:justify-end gap-2 flex-wrap">
-                <div className="flex items-center gap-1.5 flex-wrap">
+              <div className="w-full min-w-0 pt-2.5 lg:pt-0 border-t border-stone-light/50 lg:border-0 flex flex-col items-stretch lg:items-end gap-2">
+                <div className="flex items-center justify-between lg:justify-end gap-1.5 flex-wrap">
                   <ToggleActivoButton eventoId={ev.id} activoInicial={ev.activo} />
                   <ToggleDestacadoButton
                     eventoId={ev.id}

@@ -3,7 +3,12 @@
 import { useState, useEffect } from "react";
 import type { FilaCobroCalculada, ModalidadCobro, EstadoPago } from "@/lib/types";
 import { actualizarAcuerdoComercialAction } from "./actions";
-import { getHoyColombia } from "./cobrosUtils";
+import {
+  getHoyColombia,
+  extraerInfoMenuDeNotas,
+  aplicarTagMenuANotas,
+  type PlanMenuDigital,
+} from "./cobrosUtils";
 
 interface ModalAjustarAcuerdoProps {
   aliado: FilaCobroCalculada | null;
@@ -12,7 +17,7 @@ interface ModalAjustarAcuerdoProps {
   onSuccess: (mensaje: string) => void;
 }
 
-const TARIFAS_RAPIDAS = [90000, 125000, 150000, 200000, 250000];
+const TARIFAS_RAPIDAS = [90000, 125000, 150000, 200000, 250000, 350000];
 
 export function ModalAjustarAcuerdo({
   aliado,
@@ -27,6 +32,8 @@ export function ModalAjustarAcuerdo({
   const [proximoCobro, setProximoCobro] = useState<string>("");
   const [estadoPago, setEstadoPago] = useState<EstadoPago>("en_cortesia");
   const [negocioActivo, setNegocioActivo] = useState<boolean>(true);
+  const [tieneMenuDigital, setTieneMenuDigital] = useState<boolean>(false);
+  const [planMenuDigital, setPlanMenuDigital] = useState<PlanMenuDigital>("estandar");
   const [notas, setNotas] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -51,9 +58,12 @@ export function ModalAjustarAcuerdo({
         aliado.estado_pago === "cancelado" ||
         aliado.estado_calculado === "pausado";
 
+      const infoMenu = extraerInfoMenuDeNotas(aliado.notas_acuerdo);
       setNegocioActivo(!estaInactivo);
       setEstadoPago(aliado.estado_pago || (estaInactivo ? "pausado" : "en_cortesia"));
-      setNotas(aliado.notas_acuerdo || "");
+      setTieneMenuDigital(infoMenu.tieneMenu);
+      setPlanMenuDigital(infoMenu.planMenu || "estandar");
+      setNotas(infoMenu.notasLimpias);
       setErrorMsg(null);
     }
   }, [aliado, isOpen]);
@@ -77,6 +87,12 @@ export function ModalAjustarAcuerdo({
       setIsSubmitting(true);
       setErrorMsg(null);
 
+      const notasFinales = aplicarTagMenuANotas(
+        notas.trim() ? notas.trim() : null,
+        tieneMenuDigital,
+        planMenuDigital
+      );
+
       const res = await actualizarAcuerdoComercialAction({
         negocio_id: aliado.negocio_id,
         negocio_activo: negocioActivo,
@@ -86,7 +102,7 @@ export function ModalAjustarAcuerdo({
         fecha_primer_mensaje: fechaPrimerMensaje,
         proximo_cobro: proximoCobro || undefined,
         estado_pago: estadoPago,
-        notas_acuerdo: notas.trim() ? notas.trim() : null,
+        notas_acuerdo: notasFinales,
       });
 
       if (!res.success) {
@@ -314,6 +330,49 @@ export function ModalAjustarAcuerdo({
               <option value="pausado">⏸️ Pausado / No Aceptó</option>
               <option value="cancelado">✕ Cancelado</option>
             </select>
+          </div>
+
+          {/* Servicio de Menú Digital */}
+          <div className="p-3.5 rounded-2xl border border-amber-200/80 bg-amber-50/60 space-y-2.5">
+            <label className="flex items-center justify-between gap-2 cursor-pointer select-none">
+              <div>
+                <span className="text-xs font-bold text-forest block">
+                  🍽️ Tomó el Menú Digital Interactivo
+                </span>
+                <span className="text-[11px] text-stone font-sans">
+                  Marca este restaurante con insignia y filtro propio en Cobros
+                </span>
+              </div>
+              <input
+                type="checkbox"
+                checked={tieneMenuDigital}
+                onChange={(e) => setTieneMenuDigital(e.target.checked)}
+                className="w-4 h-4 accent-forest rounded cursor-pointer"
+              />
+            </label>
+
+            {tieneMenuDigital && (
+              <div className="grid grid-cols-3 gap-1.5 pt-1">
+                {[
+                  { id: "estandar" as PlanMenuDigital, label: "Estándar ($250k)" },
+                  { id: "pro" as PlanMenuDigital, label: "Pro ($350k)" },
+                  { id: "personalizado" as PlanMenuDigital, label: "Personalizado" },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setPlanMenuDigital(opt.id)}
+                    className={`px-2 py-1.5 rounded-xl border text-[11px] font-sans font-semibold transition-all cursor-pointer ${
+                      planMenuDigital === opt.id
+                        ? "bg-forest text-white border-forest shadow-2xs"
+                        : "bg-white text-stone-dark border-stone-light/70 hover:bg-stone-50"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Notas del Acuerdo */}

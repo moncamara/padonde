@@ -9,7 +9,7 @@ import type {
 } from "@/lib/types";
 import { obtenerCobrosAliadosAction, alternarEstadoActivoAliadoAction } from "./actions";
 import { normalizarTextoBusqueda } from "@/lib/utils/text";
-import { esAliadoPausadoOInactivo } from "./cobrosUtils";
+import { esAliadoPausadoOInactivo, extraerInfoMenuDeNotas } from "./cobrosUtils";
 import { ModalRegistrarPago } from "./ModalRegistrarPago";
 import { ModalAjustarAcuerdo } from "./ModalAjustarAcuerdo";
 import { ModalHistorialCobro, type HistorialAliadoCobro } from "./ModalHistorialCobro";
@@ -103,6 +103,7 @@ export function CobrosDashboardClient({
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [filtroEstado, setFiltroEstado] = useState<FiltroEstadoPildora>("todos");
   const [filtroZona, setFiltroZona] = useState<string>("todas");
+  const [soloMenuDigital, setSoloMenuDigital] = useState<boolean>(false);
 
   // Modales
   const [pagoAliado, setPagoAliado] = useState<FilaCobroCalculada | null>(null);
@@ -178,9 +179,17 @@ export function CobrosDashboardClient({
     return Array.from(setZonas).sort();
   }, [data.aliados]);
 
+  const totalConMenu = useMemo(() => {
+    return (data.aliados || []).filter((a) => extraerInfoMenuDeNotas(a.notas_acuerdo).tieneMenu).length;
+  }, [data.aliados]);
+
   // Filtrado de aliados
   const aliadosFiltrados = useMemo(() => {
     return (data.aliados || []).filter((a) => {
+      if (soloMenuDigital && !extraerInfoMenuDeNotas(a.notas_acuerdo).tieneMenu) {
+        return false;
+      }
+
       // 1. Separación Activos vs Pausados / No Aceptaron
       const pausado = esAliadoPausadoOInactivo(a);
       if (filtroEstado === "pausados") {
@@ -211,7 +220,7 @@ export function CobrosDashboardClient({
 
       return true;
     });
-  }, [data.aliados, filtroEstado, filtroZona, searchQuery]);
+  }, [data.aliados, filtroEstado, filtroZona, searchQuery, soloMenuDigital]);
 
   return (
     <div className="space-y-6">
@@ -503,6 +512,19 @@ export function CobrosDashboardClient({
             <span>⏸️</span>
             <span>Pausados / No Aceptaron ({kpis.aliadosPausados})</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => setSoloMenuDigital((prev) => !prev)}
+            className={`px-3 py-1.5 rounded-xl text-xs font-sans font-medium whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
+              soloMenuDigital
+                ? "bg-amber-600 text-white font-semibold shadow-xs"
+                : "bg-amber-50 text-amber-900 hover:bg-amber-100 border border-amber-300"
+            }`}
+          >
+            <span>🍽️</span>
+            <span>Con Menú Digital ({totalConMenu})</span>
+          </button>
         </div>
       </div>
 
@@ -522,6 +544,7 @@ export function CobrosDashboardClient({
               setSearchQuery("");
               setFiltroEstado("todos");
               setFiltroZona("todas");
+              setSoloMenuDigital(false);
             }}
             className="text-xs text-forest hover:underline font-medium cursor-pointer"
           >
@@ -549,6 +572,7 @@ export function CobrosDashboardClient({
                     ? aliado.proximo_cobro.split("T")[0]
                     : "N/D";
                   const waUrl = generarEnlaceWhatsApp(aliado);
+                  const infoMenu = extraerInfoMenuDeNotas(aliado.notas_acuerdo);
 
                   return (
                     <tr
@@ -557,8 +581,20 @@ export function CobrosDashboardClient({
                     >
                       {/* Aliado & Destino */}
                       <td className="py-4 px-4">
-                        <div className="font-bold text-forest text-sm">
-                          {aliado.negocio_nombre}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-bold text-forest text-sm">
+                            {aliado.negocio_nombre}
+                          </span>
+                          {infoMenu.tieneMenu && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                              🍽️ Menú Digital
+                              {infoMenu.planMenu === "pro"
+                                ? " · Pro"
+                                : infoMenu.planMenu === "estandar"
+                                ? " · Estándar"
+                                : ""}
+                            </span>
+                          )}
                         </div>
                         <div className="flex items-center gap-2 mt-0.5 text-stone text-[11px]">
                           <span className="bg-cream px-2 py-0.5 rounded-full border border-stone-light/60">
@@ -566,9 +602,9 @@ export function CobrosDashboardClient({
                           </span>
                           <span>WhatsApp: {aliado.whatsapp}</span>
                         </div>
-                        {aliado.notas_acuerdo && (
+                        {infoMenu.notasLimpias && (
                           <div className="mt-1 text-[11px] text-stone-500 italic line-clamp-1 max-w-xs">
-                            💬 {aliado.notas_acuerdo}
+                            💬 {infoMenu.notasLimpias}
                           </div>
                         )}
                       </td>
@@ -723,14 +759,23 @@ export function CobrosDashboardClient({
                 : "N/D";
               const waUrl = generarEnlaceWhatsApp(aliado);
 
+              const infoMenu = extraerInfoMenuDeNotas(aliado.notas_acuerdo);
+
               return (
                 <div key={aliado.negocio_id} className="p-4 space-y-3">
                   {/* Encabezado Tarjeta */}
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <h4 className="font-bold text-forest text-sm">
-                        {aliado.negocio_nombre}
-                      </h4>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <h4 className="font-bold text-forest text-sm">
+                          {aliado.negocio_nombre}
+                        </h4>
+                        {infoMenu.tieneMenu && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                            🍽️ Menú Digital
+                          </span>
+                        )}
+                      </div>
                       <div className="flex items-center gap-1.5 text-stone text-[11px] mt-0.5">
                         <span>📍 {aliado.zona_nombre || "Minca"}</span>
                         <span>•</span>

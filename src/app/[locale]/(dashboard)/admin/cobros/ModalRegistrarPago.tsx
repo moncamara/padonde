@@ -20,12 +20,16 @@ const METODOS_PAGO = [
   { id: "transferencia", label: "Transferencia", icono: "🏦" },
 ];
 
+type ConceptoCobro = "cartelera" | "menu_estandar" | "menu_pro" | "menu_otro";
+
 export function ModalRegistrarPago({
   aliado,
   isOpen,
   onClose,
   onSuccess,
 }: ModalRegistrarPagoProps) {
+  const [concepto, setConcepto] = useState<ConceptoCobro>("cartelera");
+  const [extenderAnualMenu, setExtenderAnualMenu] = useState<boolean>(true);
   const [metodoPago, setMetodoPago] = useState<string>("nequi");
   const [monto, setMonto] = useState<number>(125000);
   const [fechaPago, setFechaPago] = useState<string>("");
@@ -35,6 +39,8 @@ export function ModalRegistrarPago({
 
   useEffect(() => {
     if (aliado && isOpen) {
+      setConcepto("cartelera");
+      setExtenderAnualMenu(true);
       setMonto(Number(aliado.tarifa_pactada_cop) || 125000);
       setFechaPago(getHoyColombia());
       setMetodoPago("nequi");
@@ -46,13 +52,39 @@ export function ModalRegistrarPago({
   if (!isOpen || !aliado) return null;
 
   const modalidad = aliado.modalidad || "trimestral";
-  const mesesASumar = modalidad === "mensual" ? 1 : 3;
+  const esMenuDigital = concepto !== "cartelera";
+  const mesesASumar = esMenuDigital
+    ? extenderAnualMenu
+      ? 12
+      : 0
+    : modalidad === "mensual"
+    ? 1
+    : 3;
 
   // Proyección de la nueva fecha
   const hoy = fechaPago || getHoyColombia();
   const proximoCobroLimpio = aliado.proximo_cobro ? aliado.proximo_cobro.split("T")[0] : hoy;
   const fechaBase = proximoCobroLimpio > hoy ? proximoCobroLimpio : hoy;
-  const nuevaFechaCobro = sumarMesesAFecha(fechaBase, mesesASumar);
+  const nuevaFechaCobro =
+    mesesASumar > 0 ? sumarMesesAFecha(fechaBase, mesesASumar) : proximoCobroLimpio || hoy;
+
+  const handleSeleccionarConcepto = (nuevo: ConceptoCobro) => {
+    setConcepto(nuevo);
+    if (nuevo === "cartelera") {
+      setMonto(Number(aliado.tarifa_pactada_cop) || 125000);
+    } else if (nuevo === "menu_estandar") {
+      setMonto(250000);
+    } else if (nuevo === "menu_pro") {
+      setMonto(350000);
+    }
+  };
+
+  const getEtiquetaConcepto = (): string | undefined => {
+    if (concepto === "menu_estandar") return "Menú Digital Estándar (Anual)";
+    if (concepto === "menu_pro") return "Menú Digital Pro (Anual)";
+    if (concepto === "menu_otro") return "Menú Digital";
+    return undefined;
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -69,6 +101,8 @@ export function ModalRegistrarPago({
         montoCobrado: monto,
         fechaPago,
         notas: notas.trim() ? notas.trim() : undefined,
+        concepto: getEtiquetaConcepto(),
+        mesesVigencia: mesesASumar,
       });
 
       if (!res.success) {
@@ -126,12 +160,53 @@ export function ModalRegistrarPago({
             </div>
           )}
 
+          {/* Concepto del cobro: Cartelera o Menú Digital */}
+          <div>
+            <label className="block text-xs font-semibold text-forest mb-1.5">
+              Concepto del Cobro *
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { id: "cartelera" as ConceptoCobro, label: `🌿 Cartelera (${modalidad})` },
+                { id: "menu_estandar" as ConceptoCobro, label: "🍽️ Menú Estándar ($250k)" },
+                { id: "menu_pro" as ConceptoCobro, label: "🍽️ Menú Pro ($350k)" },
+                { id: "menu_otro" as ConceptoCobro, label: "🍽️ Menú (Otro valor)" },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handleSeleccionarConcepto(opt.id)}
+                  className={`p-2 rounded-xl border text-[11px] font-sans font-semibold transition-all cursor-pointer text-left ${
+                    concepto === opt.id
+                      ? "bg-forest text-white border-forest shadow-2xs"
+                      : "bg-white text-stone-dark border-stone-light/70 hover:bg-stone-50"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            {esMenuDigital && (
+              <label className="mt-2 flex items-center gap-2 text-[11px] text-forest font-medium cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={extenderAnualMenu}
+                  onChange={(e) => setExtenderAnualMenu(e.target.checked)}
+                  className="w-3.5 h-3.5 accent-forest rounded cursor-pointer"
+                />
+                <span>Extender vigencia 12 meses (Plan Anual)</span>
+              </label>
+            )}
+          </div>
+
           {/* Tarjeta de Resumen y Proyección */}
           <div className="bg-cream p-4 rounded-2xl border border-stone-light/60 space-y-2 text-xs font-sans">
             <div className="flex justify-between items-center text-stone">
-              <span>Modalidad pactada:</span>
+              <span>{esMenuDigital ? "Concepto:" : "Modalidad pactada:"}</span>
               <span className="font-semibold text-forest uppercase tracking-wider">
-                {modalidad} (+{mesesASumar} mes{mesesASumar > 1 ? "es" : ""})
+                {esMenuDigital
+                  ? `${getEtiquetaConcepto()} (${mesesASumar > 0 ? `+${mesesASumar} meses` : "sin mover fecha"})`
+                  : `${modalidad} (+${mesesASumar} mes${mesesASumar > 1 ? "es" : ""})`}
               </span>
             </div>
             <div className="flex justify-between items-center text-stone">

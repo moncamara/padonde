@@ -19,6 +19,8 @@ import {
   calcularEstadoCobroDinamico,
   esAliadoPausadoOInactivo,
   extraerTotalPagosDeNotas,
+  extraerInfoMenuDeNotas,
+  aplicarTagMenuANotas,
 } from "./cobrosUtils";
 import { sincronizarRankingPublicoAliados } from "../rankingSync";
 
@@ -451,7 +453,11 @@ export async function registrarRenovacionPagoAction(
     }
 
     const modalidad = acuerdoActual.modalidad || "trimestral";
-    const mesesASumar = modalidad === "mensual" ? 1 : 3;
+    const mesesPorDefecto = modalidad === "mensual" ? 1 : 3;
+    const mesesASumar =
+      input.mesesVigencia !== undefined && Number.isFinite(Number(input.mesesVigencia))
+        ? Math.max(0, Number(input.mesesVigencia))
+        : mesesPorDefecto;
 
     // 3. Determinar fecha base para el nuevo ciclo
     const hoy = getHoyColombia();
@@ -459,17 +465,33 @@ export async function registrarRenovacionPagoAction(
     const proximoCobroActual = acuerdoActual.proximo_cobro ? acuerdoActual.proximo_cobro.split("T")[0] : hoy;
 
     const fechaBase = proximoCobroActual > fechaPago ? proximoCobroActual : fechaPago;
-    const nuevoProximoCobro = sumarMesesAFecha(fechaBase, mesesASumar);
+    const nuevoProximoCobro =
+      mesesASumar > 0 ? sumarMesesAFecha(fechaBase, mesesASumar) : proximoCobroActual;
 
     // 4. Generar nota de auditoría del pago
     const monto = input.montoCobrado !== undefined ? input.montoCobrado : acuerdoActual.tarifa_pactada_cop;
-    const notaPago = `[Renovación ${fechaPago} | ${input.metodoPago.toUpperCase()} | $${Number(monto).toLocaleString("es-CO")} COP]${
+    const conceptoTag = input.concepto ? ` | ${input.concepto}` : "";
+    const notaPago = `[Renovación ${fechaPago} | ${input.metodoPago.toUpperCase()}${conceptoTag} | $${Number(monto).toLocaleString("es-CO")} COP]${
       input.notas ? ` - ${input.notas}` : ""
     }`;
 
-    const notasActualizadas = acuerdoActual.notas_acuerdo
+    let notasActualizadas = acuerdoActual.notas_acuerdo
       ? `${notaPago}\n${acuerdoActual.notas_acuerdo}`
       : notaPago;
+
+    // Si el pago corresponde a Menú Digital, aseguramos el tag [MENU_DIGITAL:...] en el acuerdo
+    if (input.concepto && /men[uú]\s*digital/i.test(input.concepto)) {
+      const infoActual = extraerInfoMenuDeNotas(notasActualizadas);
+      if (!infoActual.tieneMenu) {
+        const planDetectado = /pro/i.test(input.concepto)
+          ? "pro"
+          : /est[aá]ndar/i.test(input.concepto)
+          ? "estandar"
+          : "personalizado";
+        notasActualizadas =
+          aplicarTagMenuANotas(notasActualizadas, true, planDetectado) || notasActualizadas;
+      }
+    }
 
     // 5. Actualizar registro en acuerdos_comerciales y reactivar negocio si estaba inactivo
     const { data: acuerdoActualizado, error: updateError } = await supabase

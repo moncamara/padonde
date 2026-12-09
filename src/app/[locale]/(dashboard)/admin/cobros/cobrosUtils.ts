@@ -57,6 +57,50 @@ export function sumarMesesAFecha(fechaStr: string, meses: number): string {
   return finalDate.toISOString().split("T")[0];
 }
 
+export type PlanMenuDigital = "estandar" | "pro" | "personalizado";
+
+const MENU_TAG_REGEX = /\[MENU_DIGITAL:(estandar|pro|personalizado)\]\s*/gi;
+
+/**
+ * Extrae si el aliado contrató Menú Digital desde notas_acuerdo sin requerir migración SQL.
+ */
+export function extraerInfoMenuDeNotas(notas: string | null | undefined): {
+  tieneMenu: boolean;
+  planMenu: PlanMenuDigital | null;
+  notasLimpias: string;
+} {
+  if (!notas) {
+    return { tieneMenu: false, planMenu: null, notasLimpias: "" };
+  }
+  let planMenu: PlanMenuDigital | null = null;
+  const match = /\[MENU_DIGITAL:(estandar|pro|personalizado)\]/i.exec(notas);
+  if (match && match[1]) {
+    planMenu = match[1].toLowerCase() as PlanMenuDigital;
+  }
+  const notasLimpias = notas.replace(MENU_TAG_REGEX, "").trim();
+  return {
+    tieneMenu: planMenu !== null,
+    planMenu,
+    notasLimpias,
+  };
+}
+
+/**
+ * Inserta o remueve el marcador [MENU_DIGITAL:...] en notas_acuerdo preservando el resto de notas y pagos.
+ */
+export function aplicarTagMenuANotas(
+  notas: string | null | undefined,
+  tieneMenu: boolean,
+  planMenu: PlanMenuDigital = "estandar"
+): string | null {
+  const sinTag = (notas || "").replace(MENU_TAG_REGEX, "").trim();
+  if (!tieneMenu) {
+    return sinTag || null;
+  }
+  const tag = `[MENU_DIGITAL:${planMenu}]`;
+  return sinTag ? `${tag}\n${sinTag}` : tag;
+}
+
 /**
  * Extrae y suma los montos asentados en las notas de renovación (ej. "[Renovación ... | $125.000 COP]").
  */
