@@ -62,7 +62,10 @@ export default async function middleware(request: NextRequest) {
   if (!hasLocale && request.nextUrl.search) {
     const url = request.nextUrl.clone();
     const p = url.pathname.replace(/^\/+|\/+$/g, "");
-    url.pathname = `/es/${p || "minca"}`;
+    const zonaParam = url.searchParams.get("zona")?.toLowerCase();
+    const destinoFallback =
+      zonaParam === "minca" || zonaParam === "mendihuaca" ? zonaParam : "minca";
+    url.pathname = `/es/${p || destinoFallback}`;
     return NextResponse.redirect(url, 307);
   }
 

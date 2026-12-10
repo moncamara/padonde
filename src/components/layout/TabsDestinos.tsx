@@ -1,6 +1,7 @@
 "use client";
 
-import { Link } from "@/i18n/routing";
+import { useEffect } from "react";
+import { Link, useRouter } from "@/i18n/routing";
 import { ZONAS } from "@/constants";
 import { trackDestinationSwitch } from "@/lib/analytics";
 
@@ -61,13 +62,46 @@ const DESTINOS_TABS: DestinoTabConfig[] = [
 ];
 
 export function TabsDestinos({ zonaActiva, locale, className = "" }: TabsDestinosProps) {
+  const router = useRouter();
+
+  // Al montar en cliente: sincroniza ?zona=... con localStorage y restaura la última zona si aplica
+  useEffect(() => {
+    try {
+      const url = new URL(window.location.href);
+      const paramZona = url.searchParams.get("zona")?.trim().toLowerCase();
+
+      if (paramZona === "mendihuaca" || paramZona === "minca") {
+        localStorage.setItem("padonde_last_zone", paramZona);
+        localStorage.setItem("padonde_preferred_zone", paramZona);
+        localStorage.setItem("padonde_zona", paramZona);
+        if (paramZona !== zonaActiva) {
+          router.replace(`/${paramZona}?zona=${paramZona}`);
+        }
+        return;
+      }
+
+      const saved = localStorage.getItem("padonde_last_zone")?.trim().toLowerCase();
+      if (saved === "mendihuaca" || saved === "minca") {
+        url.searchParams.set("zona", zonaActiva);
+        window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+      }
+    } catch {
+      // Ignorar fallos de almacenamiento en modos restringidos
+    }
+  }, [zonaActiva, router]);
+
   const handleSelectZona = (targetSlug: string) => {
     if (targetSlug === zonaActiva) return;
     try {
+      localStorage.setItem("padonde_last_zone", targetSlug);
       localStorage.setItem("padonde_preferred_zone", targetSlug);
       localStorage.setItem("padonde_zona", targetSlug);
       document.cookie = `padonde_zona=${targetSlug}; path=/; max-age=31536000; SameSite=Lax`;
       sessionStorage.removeItem("padonde_filtro_categoria");
+
+      const url = new URL(window.location.href);
+      url.searchParams.set("zona", targetSlug);
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
     } catch {}
     trackDestinationSwitch(zonaActiva, targetSlug);
   };
