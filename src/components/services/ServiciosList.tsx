@@ -9,9 +9,9 @@ import { EventVideoPlayer } from "@/components/events/EventVideoPlayer";
 import { ShareButton } from "@/components/events/ShareButton";
 import {
   trackServicioEsencialWhatsAppClick,
-  trackServicioEsencialMapsClick,
 } from "@/lib/analytics";
 import { DrawerTarifarioTransporte } from "./DrawerTarifarioTransporte";
+import { ServicioDetalleModal } from "./ServicioDetalleModal";
 import { EmergenciasModal } from "@/components/services/EmergenciasModal";
 import { EMERGENCIAS_TEXTOS, resolverLocaleEmergencias } from "@/data/emergencias";
 import { getTarifarioPorId } from "@/data/tarifas";
@@ -22,6 +22,8 @@ interface ServiciosListProps {
   servicios: ServicioEsencial[];
   zonaNombre: string;
   zonaSlug?: string;
+  categoriaActiva?: string;
+  onCategoriaChange?: (categoria: string) => void;
 }
 
 const CATEGORIAS_CONFIG: Array<{
@@ -41,7 +43,7 @@ const CATEGORIAS_CONFIG: Array<{
  * Carrusel Táctil Ultraliviano para Fichas de Servicios
  * Utiliza CSS Scroll-Snap nativo sin librerías externas (0 dependencias)
  */
-function ServicePhotoCarousel({
+export function ServicePhotoCarousel({
   fotos,
   nombreComercial,
   videoUrl,
@@ -82,14 +84,14 @@ function ServicePhotoCarousel({
 
   if (fotos.length === 0) {
     return (
-      <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full rounded-2xl overflow-hidden bg-gradient-to-br from-forest/80 to-stone/80 flex items-center justify-center text-4xl border border-stone-light/60">
+      <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden bg-gradient-to-br from-forest/90 to-stone/80 flex items-center justify-center text-4xl">
         🌿
       </div>
     );
   }
 
   return (
-    <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full rounded-2xl overflow-hidden bg-stone-100 border border-stone-light/60 group select-none">
+    <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden bg-stone-100 group select-none">
       {/* Contenedor Scroll-Snap Nativo */}
       <div
         ref={scrollRef}
@@ -160,7 +162,10 @@ function ServicePhotoCarousel({
         <div className="absolute inset-0 flex items-center justify-center bg-black/25 pointer-events-none group-hover:bg-black/35 transition-colors z-10">
           <button
             type="button"
-            onClick={onPlayVideo}
+            onClick={(e) => {
+              e.stopPropagation();
+              onPlayVideo();
+            }}
             className="pointer-events-auto px-4 py-2 rounded-full bg-forest/90 hover:bg-forest text-cream text-xs font-semibold flex items-center gap-2 shadow-lg backdrop-blur-sm cursor-pointer active:scale-95 transition-all"
           >
             <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
@@ -197,11 +202,26 @@ function ServicePhotoCarousel({
   );
 }
 
-export function ServiciosList({ servicios, zonaNombre, zonaSlug }: ServiciosListProps) {
+export function ServiciosList({
+  servicios,
+  zonaNombre,
+  zonaSlug,
+  categoriaActiva: categoriaExterna,
+  onCategoriaChange,
+}: ServiciosListProps) {
   const t = useTranslations("essentialServices");
   const locale = useLocale();
-  const [categoriaActiva, setCategoriaActiva] = useState<string>("todas");
+  const [categoriaInterna, setCategoriaInterna] = useState<string>(categoriaExterna || "todas");
+  const categoriaActiva = categoriaExterna !== undefined ? categoriaExterna : categoriaInterna;
+  const setCategoriaActiva = (cat: string) => {
+    setCategoriaInterna(cat);
+    onCategoriaChange?.(cat);
+  };
   const [videoActivoId, setVideoActivoId] = useState<string | null>(null);
+  const [servicioDetalle, setServicioDetalle] = useState<{
+    servicio: ServicioEsencial;
+    tarifario: TarifarioTransporte | null;
+  } | null>(null);
   const [emergenciasAbierto, setEmergenciasAbierto] = useState(false);
   const txtEmergencias = EMERGENCIAS_TEXTOS[resolverLocaleEmergencias(locale)];
   const [tarifarioActivo, setTarifarioActivo] = useState<TarifarioTransporte | null>(() => {
@@ -229,10 +249,26 @@ export function ServiciosList({ servicios, zonaNombre, zonaSlug }: ServiciosList
 
   const serviciosActivos = servicios.filter((s) => s.activo);
 
-  const serviciosFiltrados = serviciosActivos.filter((s) => {
-    if (categoriaActiva === "todas") return true;
-    return s.categoria === categoriaActiva;
-  });
+  const esAliadoDestacado = (s: ServicioEsencial) => {
+    const meta = s.metadata_comercial as Record<string, any> | undefined;
+    return Boolean(
+      s.destacado_patrocinado ||
+        (s as any).destacado ||
+        meta?.destacado ||
+        meta?.tipo_acuerdo === "pago"
+    );
+  };
+
+  const serviciosFiltrados = serviciosActivos
+    .filter((s) => {
+      if (categoriaActiva === "todas") return true;
+      return s.categoria === categoriaActiva;
+    })
+    .sort((a, b) => {
+      const destA = esAliadoDestacado(a) ? 1 : 0;
+      const destB = esAliadoDestacado(b) ? 1 : 0;
+      return destB - destA;
+    });
 
   return (
     <div className="space-y-6">
@@ -319,10 +355,48 @@ export function ServiciosList({ servicios, zonaNombre, zonaSlug }: ServiciosList
         <div className="space-y-4">
           {serviciosFiltrados.map((rawServicio) => {
             const servicio = getServicioEsencialTraducido(rawServicio, locale);
-            const cleanPhone = servicio.whatsapp.replace(/\D/g, "");
+            const lang = (locale || "es").toLowerCase().slice(0, 2);
+            const uiCopy =
+              lang === "en"
+                ? {
+                    openToday: "Open today",
+                    officialSpot: "Official Spot",
+                    officialRates: "Official Rates",
+                    viewDetails: "View details ➔",
+                  }
+                : lang === "fr"
+                ? {
+                    openToday: "Ouvert aujourd'hui",
+                    officialSpot: "Point Officiel",
+                    officialRates: "Tarifs Officiels",
+                    viewDetails: "Voir les détails ➔",
+                  }
+                : lang === "de"
+                ? {
+                    openToday: "Heute geöffnet",
+                    officialSpot: "Offizieller Punkt",
+                    officialRates: "Offizielle Preise",
+                    viewDetails: "Details ansehen ➔",
+                  }
+                : {
+                    openToday: "Abierto hoy",
+                    officialSpot: "Punto Oficial",
+                    officialRates: "Tarifario Oficial",
+                    viewDetails: "Ver detalles ➔",
+                  };
+
+            const cleanPhone = (servicio.whatsapp || "").replace(/\D/g, "");
+            const hasTranslatedWaMsg = Boolean(
+              lang !== "es" &&
+                ((rawServicio as any)?.traducciones?.[lang]?.mensaje_whatsapp_default ||
+                  (rawServicio.metadata_comercial as any)?.traducciones?.[lang]
+                    ?.mensaje_whatsapp_default)
+            );
             const defaultMsg =
-              servicio.mensaje_whatsapp_default ||
-              t("defaultWhatsAppMessage", { zona: zonaNombre });
+              lang === "es" || hasTranslatedWaMsg
+                ? servicio.mensaje_whatsapp_default ||
+                  t("defaultWhatsAppMessage", { zona: zonaNombre })
+                : `${t("defaultWhatsAppMessage", { zona: zonaNombre })} (${servicio.nombre_comercial})`;
             const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(defaultMsg)}`;
 
             // Extracción normalizada y limpia del array de fotos
@@ -362,255 +436,172 @@ export function ServiciosList({ servicios, zonaNombre, zonaSlug }: ServiciosList
                 : rawTarifarioId;
             const tarifario = getTarifarioPorId(tarifarioId);
 
+            const destacado = esAliadoDestacado(rawServicio);
+
             return (
               <article
                 key={servicio.id}
                 id={`servicio-${servicio.id}`}
-                className="scroll-mt-24 bg-white rounded-3xl border border-stone-light/80 p-5 sm:p-6 shadow-xs hover:border-forest/40 transition-all space-y-4 target:ring-2 target:ring-terra target:border-terra/60"
+                onClick={() => setServicioDetalle({ servicio: rawServicio, tarifario: tarifario ?? null })}
+                className="group relative isolate w-full h-auto rounded-3xl overflow-hidden bg-white border border-stone-light/80 shadow-xs hover:shadow-md hover:border-stone/60 transition-all duration-300 flex flex-col cursor-pointer scroll-mt-24 target:ring-2 target:ring-terra target:border-terra/60"
               >
-                {/* Header de la tarjeta */}
-                <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-1 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-sans text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-forest/8 text-forest">
-                        {t(`categories.${servicio.categoria}`)}
-                      </span>
-                      {servicio.destacado_patrocinado && (
-                        <span className="font-sans text-[10px] font-semibold px-2 py-0.5 rounded-full bg-terra/10 text-terra border border-terra/20">
-                          ★ {t("officialPoint")}
-                        </span>
-                      )}
-                    </div>
-                    <h3 className="font-serif text-xl sm:text-2xl font-bold text-forest leading-tight pt-1">
-                      {servicio.nombre_comercial}
-                    </h3>
-
-                    <SocialProofBadge
-                      locale={locale}
-                      realInteractions={(servicio as any).clicsCount ?? (servicio as any).realInteractions ?? 0}
-                      tipo="servicio_esencial"
-                      createdAt={(servicio as any).fecha_creacion || servicio.created_at}
-                      className="text-[11px] text-stone/85 font-sans flex items-center gap-1.5 pt-0.5"
-                    />
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <ShareButton
-                      title={shareTitle}
-                      text={shareText}
-                      url={cardUrl}
-                      zonaNombre={zonaNombre}
-                      variant="icon"
-                      className="!w-9 !h-9 bg-stone-light/30 hover:bg-stone-light/70 text-forest"
-                    />
-
-                    {servicio.logo_url && (
-                      <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-stone-light/20 border border-stone-light/60 overflow-hidden shrink-0 flex items-center justify-center p-1">
-                        <img
-                          src={servicio.logo_url}
-                          alt={servicio.nombre_comercial}
-                          width={80}
-                          height={80}
-                          className="w-full h-full object-contain"
-                          loading="lazy"
-                          decoding="async"
-                        />
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Bloque Multimedia: Carrusel Táctil Ultraliviano o Reproductor Reel */}
-                {tieneMedia && (
-                  <div>
-                    {videoActivoId === servicio.id && videoUrl ? (
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between px-1">
-                          <span className="text-[11px] font-semibold text-terra flex items-center gap-1.5">
-                            <span className="w-2 h-2 rounded-full bg-terra animate-pulse" />
-                            🎬 Reel de {servicio.nombre_comercial}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setVideoActivoId(null)}
-                            className="text-stone hover:text-forest text-xs font-semibold px-2.5 py-1 rounded-full bg-stone-light/40 hover:bg-stone-light cursor-pointer transition-colors"
-                          >
-                            ✕ {t("closeVideo")}
-                          </button>
-                        </div>
-                        <EventVideoPlayer
-                          videoUrl={videoUrl}
-                          posterUrl={fotos[0] || null}
-                          title={servicio.nombre_comercial}
-                        />
-                      </div>
-                    ) : (
-                      <ServicePhotoCarousel
-                        fotos={fotos}
-                        nombreComercial={servicio.nombre_comercial}
-                        videoUrl={videoUrl}
-                        posicionPortada={
+                {/* 1. Bloque Multimedia Superior 1:1 con EventCard.tsx (Solo imagen portada en listado; slider en detalle) */}
+                <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden bg-stone-100">
+                  {fotos[0] ? (
+                    <img
+                      src={fotos[0]}
+                      alt={servicio.nombre_comercial}
+                      width={640}
+                      height={400}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                      style={{
+                        objectPosition: `center ${
                           servicio.metadata_comercial?.posicion_portada ||
                           (servicio.metadata_comercial as any)?.posicionPortada ||
                           "50%"
-                        }
-                        watchReelLabel={t("watchReel")}
-                        onPlayVideo={() => setVideoActivoId(servicio.id)}
-                      />
-                    )}
-                  </div>
-                )}
-
-                {/* Subtítulo descriptivo */}
-                <p className="font-sans text-xs sm:text-sm text-stone leading-relaxed">
-                  {servicio.subtitulo}
-                </p>
-
-                {/* Horario de atención con indicador activo en verde */}
-                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-forest/5 border border-forest/15 font-sans">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                  <span className="text-forest text-xs font-semibold">
-                    {t("openNow")}
-                  </span>
-                  <span className="text-stone text-xs">
-                    • {servicio.horario_apertura}
-                  </span>
-                </div>
-
-                {/* Badges de características / servicios (Layout flexible fluido sin recortes) */}
-                {servicio.servicios_tags && servicio.servicios_tags.length > 0 && (
-                  <div className="flex flex-wrap gap-2 w-full h-auto pt-1">
-                    {servicio.servicios_tags.map((tag, idx) => (
-                      <span
-                        key={idx}
-                        className="inline-flex items-center py-1.5 px-3 rounded-xl bg-stone-light/30 text-forest text-xs font-medium leading-normal"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                )}
-
-                {/* Dirección y referencia */}
-                <div className="pt-2 border-t border-stone-light/60 flex items-start gap-1.5 text-xs font-sans text-stone">
-                  <span className="text-terra shrink-0">📍</span>
-                  <span className="leading-snug">
-                    {servicio.direccion_referencia}
-                  </span>
-                </div>
-
-                {/* Tarifario oficial si existe (ej. 4x4, mototaxis) */}
-                {tarifario && (
-                  <div className="pt-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        try {
-                          sessionStorage.setItem("padonde_tarifario_open", "true");
-                          sessionStorage.setItem("padonde_tarifario_id", tarifario.id);
-                        } catch {}
-                        setTarifarioActivo(tarifario);
+                        }`,
                       }}
-                      className="w-full py-2.5 px-3.5 rounded-2xl bg-amber-500/10 hover:bg-amber-500/15 border border-amber-300/80 text-amber-950 font-sans text-xs font-semibold flex items-center justify-between gap-2 shadow-2xs active:scale-[0.99] transition-all cursor-pointer group"
-                    >
-                      <div className="flex items-center gap-2.5 text-left min-w-0">
-                        <span className="text-base shrink-0 group-hover:scale-110 transition-transform">📋</span>
-                        <div className="min-w-0">
-                          <span className="block font-bold truncate text-forest">
-                            {locale === "en"
-                              ? `Official Rate Card (${Object.values(tarifario.tarifas).flat().length} Destinations)`
-                              : locale === "fr"
-                              ? `Grille Tarifaire Officielle (${Object.values(tarifario.tarifas).flat().length} Destinations)`
-                              : locale === "de"
-                              ? `Offizielle Tarife (${Object.values(tarifario.tarifas).flat().length} Ziele)`
-                              : `Tarifario Oficial (${Object.values(tarifario.tarifas).flat().length} Destinos)`}
-                          </span>
-                          <span className="text-[10px] text-stone truncate block">
-                            {locale === "en"
-                              ? "Fixed rates to hostels, waterfalls & High Sierra"
-                              : locale === "fr"
-                              ? "Tarifs fixes vers auberges, cascades & Haute Sierra"
-                              : locale === "de"
-                              ? "Festpreise zu Hostels, Wasserfällen & Hohe Sierra"
-                              : "Precios fijos a hostales, cascadas y Sierra Alta"}
-                          </span>
-                        </div>
-                      </div>
-                      <span className="shrink-0 text-[11px] font-bold bg-white group-hover:bg-amber-50 text-amber-900 border border-amber-300 px-2.5 py-1 rounded-xl shadow-2xs transition-colors">
-                        {locale === "en" ? "View Rates ↗" : locale === "fr" ? "Voir Tarifs ↗" : locale === "de" ? "Tarife ansehen ↗" : "Ver Tarifas ↗"}
-                      </span>
-                    </button>
-                  </div>
-                )}
-
-                {/* Botones de acción canónicos: WhatsApp y Cómo llegar (Google Maps) */}
-                <div className="pt-1 flex items-center gap-2">
-                  {servicio.boton_whatsapp_activo !== false ? (
-                    <a
-                      href={waUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => {
-                        trackServicioEsencialWhatsAppClick({
-                          servicioId: rawServicio.id,
-                          nombreComercial: rawServicio.nombre_comercial,
-                          categoria: rawServicio.categoria,
-                          zonaNombre,
-                        });
-                      }}
-                      className="flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-forest hover:bg-forest/90 text-cream font-sans text-xs sm:text-sm font-semibold tracking-wide shadow-xs active:scale-[0.98] transition-all"
-                    >
-                      <span className="text-base">💬</span>
-                      <span>{t("contactWhatsApp")}</span>
-                    </a>
+                      loading="lazy"
+                      decoding="async"
+                    />
                   ) : (
-                    <div className="flex-1 py-2.5 px-4 rounded-2xl bg-stone-light/20 border border-stone-light/60 text-stone text-center font-sans text-xs flex items-center justify-center gap-2">
-                      <span>🏪</span>
-                      <span>{t("inPersonOnly")}</span>
+                    <div className="absolute inset-0 bg-gradient-to-br from-forest/90 to-stone/80 flex items-center justify-center text-4xl">
+                      🌿
                     </div>
                   )}
 
-                  {servicio.google_maps_url ? (
-                    <a
-                      href={servicio.google_maps_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => {
-                        trackServicioEsencialMapsClick({
-                          servicioId: rawServicio.id,
-                          nombreComercial: rawServicio.nombre_comercial,
-                          categoria: rawServicio.categoria,
-                        });
-                      }}
-                      className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 py-3 px-4 rounded-2xl border border-stone-light/80 hover:border-forest/40 bg-white hover:bg-stone-50 text-forest font-sans text-xs sm:text-sm font-semibold shadow-2xs active:scale-[0.98] transition-all"
-                    >
-                      <span>📍</span>
-                      <span>
-                        {locale === "en"
-                          ? "Directions"
-                          : locale === "fr"
-                          ? "Itinéraire"
-                          : locale === "de"
-                          ? "Route"
-                          : "Cómo llegar"}
+                  {/* Badges superiores flotantes idénticos a EventCard.tsx */}
+                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none z-20 gap-2">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="bg-black/50 backdrop-blur-md text-white text-xs font-sans font-medium px-3 py-1 rounded-full border border-white/20 shadow-xs">
+                        {t(`categories.${servicio.categoria}`)}
                       </span>
-                    </a>
-                  ) : (
-                    <ShareButton
-                      title={shareTitle}
-                      text={shareText}
-                      url={cardUrl}
-                      zonaNombre={zonaNombre}
-                      variant="header"
-                      className="!h-11 sm:!h-12 !px-3.5 sm:!px-4 !rounded-2xl border-stone-light hover:border-forest/40 bg-white shadow-2xs text-xs font-semibold"
+
+                      {videoUrl && (
+                        <span className="bg-black/60 backdrop-blur-md text-amber-300 text-xs font-sans font-semibold px-2.5 py-1 rounded-full border border-amber-400/40 shadow-xs flex items-center gap-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                          🎬 Reel
+                        </span>
+                      )}
+
+                      {tarifario && (
+                        <span className="bg-amber-400 text-amber-950 text-xs font-sans font-bold px-2.5 py-1 rounded-full border border-amber-300 shadow-xs flex items-center gap-1">
+                          📋 {uiCopy.officialRates}
+                        </span>
+                      )}
+                    </div>
+
+                    {destacado && (
+                      <span className="bg-terra text-white text-xs font-sans font-semibold px-3 py-1 rounded-full shadow-xs shrink-0">
+                        ⭐ {uiCopy.officialSpot}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* 2. Portada Compacta (p-4 sm:p-5 idéntico a EventCard.tsx) */}
+                <div className="p-4 sm:p-5 flex flex-col justify-between flex-1 space-y-3 bg-white">
+                  <div className="space-y-1.5">
+                    {/* Línea superior: estado Abierto hoy + horario + compartir */}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-stone text-xs font-sans font-medium tracking-wide flex items-center gap-1.5 flex-wrap min-w-0">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                        <span className="text-forest font-semibold">{uiCopy.openToday}</span>
+                        <span>·</span>
+                        <span className="text-stone truncate">{servicio.horario_apertura}</span>
+                      </div>
+
+                      <div
+                        className="flex items-center gap-1.5 shrink-0"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <ShareButton
+                          title={shareTitle}
+                          text={shareText}
+                          url={cardUrl}
+                          zonaNombre={zonaNombre}
+                          variant="icon"
+                          className="!w-8 !h-8 bg-stone-light/30 hover:bg-stone-light/70 text-forest"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Título en tipografía serif + Subtítulo corto (2 líneas máx.) */}
+                    <h3 className="font-serif text-forest text-lg sm:text-xl font-bold leading-snug tracking-tight group-hover:text-terra transition-colors">
+                      {servicio.nombre_comercial}
+                    </h3>
+
+                    {servicio.subtitulo && (
+                      <p className="font-sans text-xs sm:text-sm text-stone leading-relaxed line-clamp-2">
+                        {servicio.subtitulo}
+                      </p>
+                    )}
+
+                    <SocialProofBadge
+                      locale={locale}
+                      serviceId={servicio.id}
+                      destacado={destacado}
+                      realInteractions={(servicio as any).clicsCount ?? (servicio as any).realInteractions ?? 0}
+                      tipo="servicio"
+                      createdAt={(servicio as any).fecha_creacion || servicio.created_at}
+                      className="text-[11px] sm:text-xs text-stone/85 font-sans flex items-center gap-1.5"
                     />
-                  )}
+                  </div>
+
+                  {/* 3. Pie compacto: WhatsApp directo + Ver detalles ➔ */}
+                  <div className="pt-2.5 border-t border-stone-light/60 flex items-center justify-between gap-2.5">
+                    {servicio.boton_whatsapp_activo !== false ? (
+                      <a
+                        href={waUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          trackServicioEsencialWhatsAppClick({
+                            servicioId: rawServicio.id,
+                            nombreComercial: rawServicio.nombre_comercial,
+                            categoria: rawServicio.categoria,
+                            zonaNombre,
+                          });
+                        }}
+                        className="inline-flex items-center justify-center gap-1.5 py-2 px-3.5 rounded-2xl bg-forest hover:bg-forest/90 text-cream font-sans text-xs font-semibold shadow-xs active:scale-[0.98] transition-all"
+                      >
+                        <span>💬</span>
+                        <span>WhatsApp</span>
+                      </a>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-xl bg-stone-light/25 text-stone font-sans text-[11px] font-medium">
+                        <span>🏪</span>
+                        <span>{t("inPersonOnly")}</span>
+                      </span>
+                    )}
+
+                    <span className="inline-flex items-center gap-1 text-xs font-sans font-bold text-forest group-hover:text-terra transition-colors shrink-0">
+                      <span>{uiCopy.viewDetails}</span>
+                    </span>
+                  </div>
                 </div>
               </article>
             );
           })}
         </div>
       )}
+
+      {/* Vista de Detalle completa al hacer clic en cualquier tarjeta */}
+      <ServicioDetalleModal
+        servicio={servicioDetalle?.servicio ?? null}
+        tarifario={servicioDetalle?.tarifario ?? null}
+        zonaNombre={zonaNombre}
+        zonaSlug={zonaSlug}
+        onOpenTarifario={(t) => {
+          try {
+            sessionStorage.setItem("padonde_tarifario_open", "true");
+            sessionStorage.setItem("padonde_tarifario_id", t.id);
+          } catch {}
+          setTarifarioActivo(t);
+        }}
+        onClose={() => setServicioDetalle(null)}
+      />
 
       {/* Drawer / Modal de Tarifario de Transporte */}
       {tarifarioActivo && (

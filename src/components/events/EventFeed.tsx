@@ -27,6 +27,7 @@ interface EventFeedProps {
   eventos: EventoConNegocio[];
   zona: string;
   configTerritorial?: Record<string, TerritorialUXConfig>;
+  onIrATransporte?: () => void;
 }
 
 /**
@@ -104,7 +105,12 @@ function eventoCoincideConBusqueda(e: EventoConNegocio, queryNorm: string): bool
 /**
  * Feed de eventos con filtrado client-side, persistencia y restauración de scroll.
  */
-export function EventFeed({ eventos, zona, configTerritorial }: EventFeedProps) {
+export function EventFeed({
+  eventos,
+  zona,
+  configTerritorial,
+  onIrATransporte,
+}: EventFeedProps) {
   const tFeed = useTranslations("feed");
   const tFilters = useTranslations("filters");
   const locale = useLocale();
@@ -609,14 +615,45 @@ export function EventFeed({ eventos, zona, configTerritorial }: EventFeedProps) 
             )}
           </div>
         ) : (
-          eventosFiltrados.map((evento, index) => (
-            <EventCard
-              key={evento.id}
-              evento={evento}
-              zona={zona}
-              priority={index === 0}
-            />
-          ))
+          (() => {
+            const mostrarPuenteTransporte =
+              Boolean(onIrATransporte) && filtroCategoria === null;
+            const indicePuente =
+              eventosFiltrados.length >= 5 ? 4 : eventosFiltrados.length - 1;
+
+            const textoPuente =
+              locale === "en"
+                ? "🚐 Need an airport transfer or a ride along the corridor? See official transport & rates here ➔"
+                : locale === "fr"
+                ? "🚐 Besoin d'un transfert aéroport ou de vous déplacer ? Voir les transports officiels et tarifs ici ➔"
+                : locale === "de"
+                ? "🚐 Flughafentransfer oder Fahrt vor Ort benötigt? Offizielle Transporte & Tarife hier ansehen ➔"
+                : "🚐 ¿Necesitas traslado al aeropuerto o moverte por el corredor? Mira los transportes oficiales y tarifarios aquí ➔";
+
+            return eventosFiltrados.map((evento, index) => (
+              <div key={evento.id} className="space-y-4">
+                <EventCard
+                  evento={evento}
+                  zona={zona}
+                  priority={index === 0}
+                />
+                {mostrarPuenteTransporte && index === indicePuente && (
+                  <button
+                    type="button"
+                    onClick={onIrATransporte}
+                    className="w-full text-left rounded-3xl bg-[#1B382B] hover:bg-[#152D22] text-[#FBF9F5] border border-amber-300/35 px-5 py-4 shadow-sm hover:shadow-md transition-all cursor-pointer active:scale-[0.99] flex items-center justify-between gap-3"
+                  >
+                    <p className="font-sans text-xs sm:text-sm font-semibold leading-snug">
+                      {textoPuente}
+                    </p>
+                    <span className="shrink-0 w-8 h-8 rounded-full bg-[#FBF9F5]/15 border border-[#FBF9F5]/25 flex items-center justify-center text-sm font-bold">
+                      ➔
+                    </span>
+                  </button>
+                )}
+              </div>
+            ));
+          })()
         )}
       </div>
     </div>

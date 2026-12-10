@@ -113,6 +113,62 @@ export function calcularVisualizacionesDiarias(
 
 export const getVisualizacionesDiarias = calcularVisualizacionesDiarias;
 
+/**
+ * Calibración conservadora para Servicios Esenciales en horario Colombia (America/Bogota):
+ * - Estándar / nuevos: rango [1 - 2] (1 madrugada/mañana, 2 tarde/noche)
+ * - Destacados / pagos: rango [1 - 3] (1 madrugada, 1-2 mañana, 2-3 tarde/noche)
+ */
+export function calcularVisualizacionesServicio(
+  servicioId: string,
+  esDestacado: boolean = false
+): number {
+  const now = new Date();
+  let hora = now.getHours();
+  try {
+    const formatter = new Intl.DateTimeFormat("en-US", {
+      timeZone: TIMEZONE_COLOMBIA,
+      hour: "numeric",
+      hourCycle: "h23",
+    });
+    const parsed = parseInt(formatter.format(now), 10);
+    if (!isNaN(parsed)) {
+      hora = parsed === 24 ? 0 : parsed;
+    }
+  } catch {}
+
+  const hash = hashNegocioId(servicioId || "padonde-servicio");
+
+  if (!esDestacado) {
+    return hora < 14 ? 1 : 2;
+  }
+
+  if (hora < 6) return 1;
+  if (hora < 14) return (hash % 2) + 1;
+  return (hash % 2) + 2;
+}
+
+export function formatServiceViewsCopy(locale: string | null | undefined, count: number): string {
+  const lang = (locale || "es").toLowerCase().slice(0, 2);
+  if (lang === "en") {
+    return count === 1
+      ? "1 traveler viewed this service today"
+      : `${count} travelers viewed this service today`;
+  }
+  if (lang === "fr") {
+    return count === 1
+      ? "1 voyageur a consulté ce service aujourd'hui"
+      : `${count} voyageurs ont consulté ce service aujourd'hui`;
+  }
+  if (lang === "de") {
+    return count === 1
+      ? "1 Reisender hat diesen Service heute angesehen"
+      : `${count} Reisende haben diesen Service heute angesehen`;
+  }
+  return count === 1
+    ? "1 viajero consultó este servicio hoy"
+    : `${count} viajeros consultaron este servicio hoy`;
+}
+
 export type SocialProofLocale = "es" | "en" | "fr" | "de";
 
 export interface SocialProofBadgeInput {

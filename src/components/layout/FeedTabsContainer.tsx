@@ -27,6 +27,7 @@ export function FeedTabsContainer({
   const t = useTranslations("essentialServices");
   const locale = useLocale();
   const [tabActiva, setTabActiva] = useState<"eventos" | "servicios">("eventos");
+  const [categoriaServicios, setCategoriaServicios] = useState<string>("todas");
 
   useEffect(() => {
     const urlTab = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("tab") : null;
@@ -61,7 +62,7 @@ export function FeedTabsContainer({
         }
       }, 400);
     }
-  }, []);
+  }, [locale, zona]);
 
   const handleSwitchTab = (nuevaTab: "eventos" | "servicios") => {
     if (nuevaTab !== tabActiva) {
@@ -79,6 +80,14 @@ export function FeedTabsContainer({
         }
       } catch {}
       trackTabChange(nuevaTab, zonaNombre);
+    }
+  };
+
+  const handleIrATransporte = () => {
+    setCategoriaServicios("transporte");
+    handleSwitchTab("servicios");
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
@@ -130,12 +139,15 @@ export function FeedTabsContainer({
           eventos={eventos}
           zona={zona}
           configTerritorial={configTerritorial}
+          onIrATransporte={handleIrATransporte}
         />
       ) : (
         <ServiciosList
           servicios={servicios}
           zonaNombre={zonaNombre}
           zonaSlug={zona}
+          categoriaActiva={categoriaServicios}
+          onCategoriaChange={setCategoriaServicios}
         />
       )}
     </div>
