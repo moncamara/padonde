@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { EventFeed } from "@/components/events/EventFeed";
 import { ServiciosList } from "@/components/services/ServiciosList";
@@ -28,6 +28,20 @@ export function FeedTabsContainer({
   const locale = useLocale();
   const [tabActiva, setTabActiva] = useState<"eventos" | "servicios">("eventos");
   const [categoriaServicios, setCategoriaServicios] = useState<string>("todas");
+  const tabsRef = useRef<HTMLDivElement | null>(null);
+
+  const scrollAlInicioServicios = () => {
+    if (typeof window === "undefined") return;
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        if (tabsRef.current) {
+          tabsRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      }, 40);
+    });
+  };
 
   useEffect(() => {
     const urlTab = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("tab") : null;
@@ -39,6 +53,9 @@ export function FeedTabsContainer({
       try {
         sessionStorage.setItem("padonde_tab_activa", "servicios");
       } catch {}
+      if (urlTab === "servicios" && !isServicioHash) {
+        scrollAlInicioServicios();
+      }
     } else if (urlTab === "eventos") {
       setTabActiva("eventos");
       try {
@@ -81,18 +98,19 @@ export function FeedTabsContainer({
       } catch {}
       trackTabChange(nuevaTab, zonaNombre);
     }
+    if (nuevaTab === "servicios") {
+      scrollAlInicioServicios();
+    }
   };
 
   const handleIrATransporte = () => {
     setCategoriaServicios("transporte");
     handleSwitchTab("servicios");
-    if (typeof window !== "undefined") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
+    scrollAlInicioServicios();
   };
 
   return (
-    <div className="space-y-4 sm:space-y-5">
+    <div ref={tabsRef} className="scroll-mt-4 space-y-4 sm:space-y-5">
       {/* 1. Selector Multizona Horizontal (Minca, Mendihuaca, etc.) */}
       <TabsDestinos zonaActiva={zona} locale={locale} />
 
