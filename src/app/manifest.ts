@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "PaDónde",
     description:
       "Cartelera viva y fuera de línea de eventos, tours, experiencias, hospedajes y planes en Minca y la Sierra Nevada.",
-    start_url: "/es/minca",
+    start_url: "/",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
