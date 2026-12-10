@@ -219,7 +219,7 @@ export function getMockEventos(zonaSlug?: string): EventoConNegocio[] {
       negocio_id: "neg-casa-maya",
       zona_id: "zona-mendihuaca",
       titulo: "Casa Maya Mendihuaca — Hospedaje & Refugio Frente al Mar",
-      descripcion: `Casa Maya Mendihuaca está ubicada en Playa Mendiguaca, a pocos pasos de la desembocadura del río y de las mejores olas del Caribe colombiano.
+      descripcion: `Casa Maya Mendihuaca está ubicada en Playa Mendihuaca, a pocos pasos de la desembocadura del río y de las mejores olas del Caribe colombiano.
 
 Disfruta de habitaciones privadas frente a la playa con balcón y hamacas, jardín tropical, acceso a playa privada, wifi gratis, cocina compartida y salón de uso común.
 
