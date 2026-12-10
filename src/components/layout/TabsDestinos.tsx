@@ -64,26 +64,25 @@ const DESTINOS_TABS: DestinoTabConfig[] = [
 export function TabsDestinos({ zonaActiva, locale, className = "" }: TabsDestinosProps) {
   const router = useRouter();
 
-  // Al montar en cliente: sincroniza ?zona=... con localStorage y restaura la última zona si aplica
+  // Al montar en cliente: si la URL trae ?zona=..., guarda cookie + localStorage y limpia la URL
   useEffect(() => {
     try {
       const url = new URL(window.location.href);
       const paramZona = url.searchParams.get("zona")?.trim().toLowerCase();
 
-      if (paramZona === "mendihuaca" || paramZona === "minca") {
+      if (paramZona === "mendihuaca" || paramZona === "minca" || paramZona === "tayrona") {
         localStorage.setItem("padonde_last_zone", paramZona);
         localStorage.setItem("padonde_preferred_zone", paramZona);
         localStorage.setItem("padonde_zona", paramZona);
-        if (paramZona !== zonaActiva) {
-          router.replace(`/${paramZona}?zona=${paramZona}`);
-        }
-        return;
-      }
+        document.cookie = `padonde_last_zone=${paramZona}; path=/; max-age=31536000; SameSite=Lax`;
+        document.cookie = `padonde_zona=${paramZona}; path=/; max-age=31536000; SameSite=Lax`;
 
-      const saved = localStorage.getItem("padonde_last_zone")?.trim().toLowerCase();
-      if (saved === "mendihuaca" || saved === "minca") {
-        url.searchParams.set("zona", zonaActiva);
-        window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+        url.searchParams.delete("zona");
+        if (paramZona !== zonaActiva) {
+          router.replace(`/${paramZona}${url.search}${url.hash}`);
+        } else {
+          window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+        }
       }
     } catch {
       // Ignorar fallos de almacenamiento en modos restringidos
@@ -96,12 +95,9 @@ export function TabsDestinos({ zonaActiva, locale, className = "" }: TabsDestino
       localStorage.setItem("padonde_last_zone", targetSlug);
       localStorage.setItem("padonde_preferred_zone", targetSlug);
       localStorage.setItem("padonde_zona", targetSlug);
+      document.cookie = `padonde_last_zone=${targetSlug}; path=/; max-age=31536000; SameSite=Lax`;
       document.cookie = `padonde_zona=${targetSlug}; path=/; max-age=31536000; SameSite=Lax`;
       sessionStorage.removeItem("padonde_filtro_categoria");
-
-      const url = new URL(window.location.href);
-      url.searchParams.set("zona", targetSlug);
-      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
     } catch {}
     trackDestinationSwitch(zonaActiva, targetSlug);
   };

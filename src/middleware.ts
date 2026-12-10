@@ -57,6 +57,46 @@ export default async function middleware(request: NextRequest) {
     return NextResponse.redirect(url, 307);
   }
 
+  // Si la petición es a la raíz (/ o /es, /en, /fr, /de) sin zona explícita:
+  // 1. Si trae ?zona=..., redirige a /<locale>/<zona> limpiando ?zona= y guardando cookie padonde_last_zone
+  // 2. Si no trae ?zona=, lee cookie padonde_last_zone (o padonde_zona) y redirige a /<locale>/<cookieZone> (o minca)
+  const rootLocaleMatch = request.nextUrl.pathname.match(/^\/(es|en|fr|de)?\/?$/i);
+  if (rootLocaleMatch && !tieneMoto) {
+    const VALID_ZONES = new Set(["minca", "mendihuaca", "tayrona"]);
+    const targetLocale = rootLocaleMatch[1]?.toLowerCase() || "es";
+    const zonaParam = request.nextUrl.searchParams.get("zona")?.trim().toLowerCase();
+
+    if (zonaParam && VALID_ZONES.has(zonaParam)) {
+      const url = request.nextUrl.clone();
+      url.pathname = `/${targetLocale}/${zonaParam}`;
+      url.searchParams.delete("zona");
+      const res = NextResponse.redirect(url, 307);
+      res.cookies.set("padonde_last_zone", zonaParam, {
+        path: "/",
+        maxAge: 31536000,
+        sameSite: "lax",
+      });
+      res.cookies.set("padonde_zona", zonaParam, {
+        path: "/",
+        maxAge: 31536000,
+        sameSite: "lax",
+      });
+      return res;
+    }
+
+    const cookieZone = (
+      request.cookies.get("padonde_last_zone")?.value ||
+      request.cookies.get("padonde_zona")?.value ||
+      ""
+    )
+      .trim()
+      .toLowerCase();
+    const destino = VALID_ZONES.has(cookieZone) ? cookieZone : "minca";
+    const url = request.nextUrl.clone();
+    url.pathname = `/${targetLocale}/${destino}`;
+    return NextResponse.redirect(url, 307);
+  }
+
   // Si la petición trae query params pero no tiene prefijo de idioma (/minca?src=... o /?src=...)
   // redirigir directamente preservando la URL y params intactos sin depender de next-intl
   if (!hasLocale && request.nextUrl.search) {
@@ -64,7 +104,9 @@ export default async function middleware(request: NextRequest) {
     const p = url.pathname.replace(/^\/+|\/+$/g, "");
     const zonaParam = url.searchParams.get("zona")?.toLowerCase();
     const destinoFallback =
-      zonaParam === "minca" || zonaParam === "mendihuaca" ? zonaParam : "minca";
+      zonaParam === "minca" || zonaParam === "mendihuaca" || zonaParam === "tayrona"
+        ? zonaParam
+        : "minca";
     url.pathname = `/es/${p || destinoFallback}`;
     return NextResponse.redirect(url, 307);
   }
