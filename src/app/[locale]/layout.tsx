@@ -143,13 +143,6 @@ export default async function LocaleLayout({
       className={`${playfair.variable} ${inter.variable} h-full bg-cream`}
       style={{ backgroundColor: "#F4F1EA" }}
     >
-      <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `try{var isStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;if(isStandalone&&!sessionStorage.getItem('padonde_pwa_booted')){sessionStorage.setItem('padonde_pwa_booted','1');var saved=localStorage.getItem('padonde_last_zone');var allowed=['minca','mendihuaca','tayrona'];var match=window.location.pathname.match(/^\\/(es|en|fr|de)\\/(minca|mendihuaca|tayrona)\\/?$/);if(saved&&allowed.indexOf(saved)!==-1&&match&&match[2]!==saved){window.location.replace('/'+match[1]+'/'+saved);}}}catch(e){}`,
-          }}
-        />
-      </head>
       <body
         className="min-h-full flex flex-col antialiased bg-cream text-stone-dark"
         style={{ backgroundColor: "#F4F1EA" }}
