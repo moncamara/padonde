@@ -12,7 +12,7 @@ import {
   type IngestaJsonHospedaje,
 } from "../actions";
 import { ModalCargarJson } from "../ModalCargarJson";
-import { uploadEventImage } from "@/lib/supabase/storage";
+import { uploadEventImage, uploadEventVideo } from "@/lib/supabase/storage";
 import type { BadgeHabitacion } from "@/lib/types";
 import { ModalClasificadorFotosIA } from "./ModalClasificadorFotosIA";
 import {
@@ -104,6 +104,11 @@ export function ModalEditarHospedaje({
       : [];
   });
   const [destacado, setDestacado] = useState(Boolean(hospedaje?.destacado));
+  const [videoUrl, setVideoUrl] = useState<string>(
+    hospedaje?.video_url || (hospedaje?.metadata_hospedaje as any)?.video_url || ""
+  );
+  const [subiendoVideo, setSubiendoVideo] = useState(false);
+  const [mostrarUrlVideoDirecta, setMostrarUrlVideoDirecta] = useState(false);
 
   // Control de Encuadre Vertical Dinámico (Focal Point) de la Portada
   const [posicionPortada, setPosicionPortada] = useState<string>(() => {
@@ -933,6 +938,7 @@ export function ModalEditarHospedaje({
         descripcion,
         zonaSlug,
         imagenUrl,
+        videoUrl: videoUrl.trim() || null,
         destacado,
         metadataHospedaje,
       });
@@ -949,6 +955,7 @@ export function ModalEditarHospedaje({
           titulo: titulo.trim(),
           descripcion: descripcion.trim(),
           imagen_url: imagenUrl || null,
+          video_url: videoUrl.trim() || null,
           destacado,
           metadata_hospedaje: metadataHospedaje,
           negocio: {
@@ -1330,6 +1337,89 @@ export function ModalEditarHospedaje({
                           </div>
                         </div>
                       </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Video / Reel Vertical (Opcional) */}
+                <div className="pt-3 border-t border-stone-light/40 space-y-2 font-sans">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-semibold text-forest flex items-center gap-1.5">
+                      <span>🎬</span> Video Reel Vertical{" "}
+                      <span className="text-stone font-normal">(opcional)</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setMostrarUrlVideoDirecta(!mostrarUrlVideoDirecta)}
+                      className="text-[10px] text-forest underline cursor-pointer"
+                    >
+                      {mostrarUrlVideoDirecta ? "Subir archivo MP4" : "Ingresar URL directa"}
+                    </button>
+                  </div>
+
+                  {mostrarUrlVideoDirecta ? (
+                    <input
+                      type="url"
+                      value={videoUrl || ""}
+                      onChange={(e) => setVideoUrl(e.target.value)}
+                      placeholder="https://... o enlace de Supabase Storage"
+                      className="w-full p-2.5 text-xs bg-white rounded-xl border border-stone-light/80 text-forest outline-none focus:ring-1 focus:ring-forest"
+                    />
+                  ) : (
+                    <div className="flex items-center gap-3 flex-wrap">
+                      <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-forest text-cream rounded-xl text-xs font-medium cursor-pointer hover:bg-forest-light transition-colors">
+                        <span>📁</span>
+                        <span>{subiendoVideo ? "Subiendo video..." : "Seleccionar video MP4"}</span>
+                        <input
+                          type="file"
+                          accept="video/mp4,video/quicktime,video/webm"
+                          disabled={subiendoVideo}
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            setSubiendoVideo(true);
+                            try {
+                              const url = await uploadEventVideo(file);
+                              if (url) {
+                                setVideoUrl(url);
+                              } else {
+                                alert("No se pudo subir el video. Intenta con un archivo más liviano (.mp4/.webm).");
+                              }
+                            } catch (err: any) {
+                              alert("Error al subir video: " + (err?.message || "intenta de nuevo"));
+                            } finally {
+                              setSubiendoVideo(false);
+                              e.target.value = "";
+                            }
+                          }}
+                          className="hidden"
+                        />
+                      </label>
+
+                      {videoUrl ? (
+                        <div className="flex items-center gap-2 text-xs">
+                          <span className="text-emerald-700 font-medium">✓ Video cargado</span>
+                          <a
+                            href={videoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-terra underline text-[11px]"
+                          >
+                            Ver ↗
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => setVideoUrl("")}
+                            className="text-red-500 hover:text-red-700 text-[11px] font-medium cursor-pointer"
+                          >
+                            ✕ Quitar
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-stone">
+                          MP4/WebM vertical corto para destacar en la tarjeta y detalle del hospedaje.
+                        </span>
+                      )}
                     </div>
                   )}
                 </div>

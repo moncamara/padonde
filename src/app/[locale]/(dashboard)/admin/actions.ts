@@ -2072,6 +2072,7 @@ export interface GuardarHospedajeInput {
   descripcion: string;
   zonaSlug: string;
   imagenUrl: string;
+  videoUrl?: string | null;
   destacado?: boolean;
   metadataHospedaje: {
     check_in_hora?: string;
@@ -2356,6 +2357,7 @@ export async function guardarHospedajeAction(input: GuardarHospedajeInput) {
       precio_moneda: "COP" as const,
       fecha_fin: null,
       imagen_url: input.imagenUrl || null,
+      ...(input.videoUrl !== undefined ? { video_url: input.videoUrl?.trim() || null } : {}),
       destacado: Boolean(input.destacado),
       tiene_boleteria: false,
       activo: true,
