@@ -1039,4 +1039,76 @@ export function obtenerFotoPortada(
 
 export { normalizarTextoBusqueda } from "./text";
 
+/**
+ * Resuelve de forma null-safe la calificación, total de reseñas y enlaces de Google Maps / Reseña
+ * de un Servicio Esencial (leyendo columnas directas, metadata_comercial o fallback del negocio vinculado).
+ */
+export function getServicioGoogleInfo(servicio?: {
+  google_rating?: number | null;
+  google_reviews_count?: number | null;
+  google_review_url?: string | null;
+  google_maps_url?: string | null;
+  metadata_comercial?: {
+    google_rating?: number | null;
+    google_reviews_count?: number | null;
+    google_review_url?: string | null;
+  } | null;
+  negocio?: {
+    google_rating?: number | null;
+    google_total_reviews?: number | null;
+    google_review_url?: string | null;
+    google_maps_url?: string | null;
+  } | null;
+} | null): {
+  rating: number | null;
+  reviewsCount: number;
+  mapsUrl: string | null;
+  reviewUrl: string | null;
+} {
+  if (!servicio) {
+    return { rating: null, reviewsCount: 0, mapsUrl: null, reviewUrl: null };
+  }
+  const meta = servicio.metadata_comercial || {};
+  const rawRating =
+    servicio.google_rating ?? meta.google_rating ?? servicio.negocio?.google_rating ?? null;
+  const parsedRating =
+    rawRating !== null && rawRating !== undefined && Number(rawRating) > 0
+      ? Number(rawRating)
+      : null;
+
+  const rawCount =
+    servicio.google_reviews_count ??
+    meta.google_reviews_count ??
+    servicio.negocio?.google_total_reviews ??
+    0;
+  const reviewsCount =
+    rawCount !== null && rawCount !== undefined && Number(rawCount) > 0
+      ? Math.round(Number(rawCount))
+      : 0;
+
+  const mapsUrl =
+    servicio.google_maps_url?.trim() ||
+    servicio.negocio?.google_maps_url?.trim() ||
+    null;
+
+  const explicitReviewUrl =
+    servicio.google_review_url?.trim() ||
+    meta.google_review_url?.trim() ||
+    servicio.negocio?.google_review_url?.trim() ||
+    null;
+
+  const reviewUrl =
+    explicitReviewUrl ||
+    extraerGoogleReviewUrl(mapsUrl) ||
+    mapsUrl ||
+    null;
+
+  return {
+    rating: parsedRating,
+    reviewsCount,
+    mapsUrl,
+    reviewUrl,
+  };
+}
+
 

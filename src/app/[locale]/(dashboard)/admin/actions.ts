@@ -2492,6 +2492,9 @@ export interface GuardarServicioEsencialInput {
   whatsapp: string;
   mensajeWhatsappDefault?: string | null;
   googleMapsUrl?: string | null;
+  googleRating?: number | null;
+  googleReviewsCount?: number | null;
+  googleReviewUrl?: string | null;
   direccionReferencia: string;
   horarioApertura: string;
   serviciosTags: string[];
@@ -2553,6 +2556,21 @@ export async function guardarServicioEsencialAction(
       input.imagenLugarUrl?.trim() ||
       (imagenesValidas.length > 0 ? imagenesValidas[0] : null);
 
+    const parsedRating =
+      input.googleRating !== undefined && input.googleRating !== null && !Number.isNaN(Number(input.googleRating))
+        ? Number(input.googleRating)
+        : null;
+    const parsedReviewsCount =
+      input.googleReviewsCount !== undefined &&
+      input.googleReviewsCount !== null &&
+      !Number.isNaN(Number(input.googleReviewsCount))
+        ? Math.max(0, Math.round(Number(input.googleReviewsCount)))
+        : null;
+    const resolvedReviewUrl =
+      input.googleReviewUrl?.trim() ||
+      extraerGoogleReviewUrl(input.googleMapsUrl?.trim()) ||
+      null;
+
     const payload: Record<string, any> = {
       zona_id: zonaId,
       ...(input.negocioId !== undefined ? { negocio_id: input.negocioId || null } : {}),
@@ -2564,6 +2582,9 @@ export async function guardarServicioEsencialAction(
       whatsapp: cleanPhone,
       mensaje_whatsapp_default: input.mensajeWhatsappDefault?.trim() || null,
       google_maps_url: input.googleMapsUrl?.trim() || null,
+      google_rating: parsedRating,
+      google_reviews_count: parsedReviewsCount,
+      google_review_url: resolvedReviewUrl,
       direccion_referencia: input.direccionReferencia.trim(),
       horario_apertura: input.horarioApertura.trim(),
       servicios_tags: input.serviciosTags.map((t) => t.trim()).filter(Boolean),
@@ -2581,6 +2602,9 @@ export async function guardarServicioEsencialAction(
         video_url: input.videoUrl?.trim() || null,
         posicion_portada: input.posicionPortada?.trim() || "50%",
         posicionPortada: input.posicionPortada?.trim() || "50%",
+        google_rating: parsedRating,
+        google_reviews_count: parsedReviewsCount,
+        google_review_url: resolvedReviewUrl,
         ...(input.tarifarioId?.trim() ? { tarifario_id: input.tarifarioId.trim() } : {}),
       },
     };
@@ -2601,17 +2625,23 @@ export async function guardarServicioEsencialAction(
         .select("*")
         .single();
 
-      // Si la columna boton_whatsapp_activo, metadata_comercial o negocio_id aún no existen, reintentar con fallback
+      // Si alguna columna opcional aún no existe en servicios_esenciales, reintentar con fallback (mantiene metadata_comercial)
       if (
         updateError &&
         (updateError.message?.includes("boton_whatsapp_activo") ||
           updateError.message?.includes("metadata_comercial") ||
-          updateError.message?.includes("negocio_id"))
+          updateError.message?.includes("negocio_id") ||
+          updateError.message?.includes("google_rating") ||
+          updateError.message?.includes("google_reviews_count") ||
+          updateError.message?.includes("google_review_url"))
       ) {
         const payloadFallback = { ...payload };
         if (updateError.message.includes("boton_whatsapp_activo")) delete payloadFallback.boton_whatsapp_activo;
         if (updateError.message.includes("metadata_comercial")) delete payloadFallback.metadata_comercial;
         if (updateError.message.includes("negocio_id")) delete payloadFallback.negocio_id;
+        delete payloadFallback.google_rating;
+        delete payloadFallback.google_reviews_count;
+        delete payloadFallback.google_review_url;
 
         const resFallback = await supabase
           .from("servicios_esenciales")
@@ -2634,17 +2664,23 @@ export async function guardarServicioEsencialAction(
         .select("*")
         .single();
 
-      // Si la columna boton_whatsapp_activo, metadata_comercial o negocio_id aún no existen, reintentar con fallback
+      // Si alguna columna opcional aún no existe en servicios_esenciales, reintentar con fallback (mantiene metadata_comercial)
       if (
         insertError &&
         (insertError.message?.includes("boton_whatsapp_activo") ||
           insertError.message?.includes("metadata_comercial") ||
-          insertError.message?.includes("negocio_id"))
+          insertError.message?.includes("negocio_id") ||
+          insertError.message?.includes("google_rating") ||
+          insertError.message?.includes("google_reviews_count") ||
+          insertError.message?.includes("google_review_url"))
       ) {
         const payloadFallback = { ...payload };
         if (insertError.message.includes("boton_whatsapp_activo")) delete payloadFallback.boton_whatsapp_activo;
         if (insertError.message.includes("metadata_comercial")) delete payloadFallback.metadata_comercial;
         if (insertError.message.includes("negocio_id")) delete payloadFallback.negocio_id;
+        delete payloadFallback.google_rating;
+        delete payloadFallback.google_reviews_count;
+        delete payloadFallback.google_review_url;
 
         const resFallback = await supabase
           .from("servicios_esenciales")

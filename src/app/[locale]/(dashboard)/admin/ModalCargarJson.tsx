@@ -7,7 +7,7 @@ import { extraerGoogleReviewUrl } from "@/lib/utils";
 export interface ModalCargarJsonProps {
   isOpen: boolean;
   onClose: () => void;
-  tipo: "hospedaje" | "evento";
+  tipo: "hospedaje" | "evento" | "servicio";
   onAplicar: (parsed: any) => Promise<void> | void;
   isProcesando?: boolean;
 }
@@ -73,6 +73,24 @@ const EJEMPLO_JSON_EVENTO = {
     "https://gvrroyncnrnjsaldlges.supabase.co/storage/v1/object/public/eventos/hospedajes/magic-green-portada-piscina.webp",
 };
 
+const EJEMPLO_JSON_SERVICIO = {
+  nombreComercial: "Viajes & Tours Brito",
+  subtitulo: "Transporte Privado, Aeropuerto y Tours Caribe",
+  categoria: "transporte",
+  zonaSlug: "mendihuaca",
+  descripcion:
+    "Traslados ejecutivos y expresos privados desde Santa Marta y Aeropuerto Simón Bolívar hacia Mendihuaca, Tayrona y Palomino. Puntualidad, vehículos con aire acondicionado y tarifas fijas oficiales.",
+  horarioApertura: "Todos los días • 5:00 AM - 10:00 PM",
+  whatsapp: "573001234567",
+  instagram: "viajesytoursbrito",
+  direccion: "Troncal del Caribe Km 34, Mendihuaca",
+  googleMapsUrl: "https://maps.google.com/?cid=123456789",
+  serviciosTags: ["Aire acondicionado", "Traslado Aeropuerto", "Tarifa fija"],
+  fotos: [],
+  destacado: true,
+  tipoAcuerdo: "pago",
+};
+
 export function ModalCargarJson({
   isOpen,
   onClose,
@@ -112,7 +130,12 @@ export function ModalCargarJson({
   if (!isOpen) return null;
 
   const handleCargarEjemplo = () => {
-    const ejemplo = tipo === "hospedaje" ? EJEMPLO_JSON_HOSPEDAJE : EJEMPLO_JSON_EVENTO;
+    const ejemplo =
+      tipo === "hospedaje"
+        ? EJEMPLO_JSON_HOSPEDAJE
+        : tipo === "servicio"
+        ? EJEMPLO_JSON_SERVICIO
+        : EJEMPLO_JSON_EVENTO;
     setJsonText(JSON.stringify(ejemplo, null, 2));
     setErrorParse(null);
   };
@@ -286,11 +309,15 @@ export function ModalCargarJson({
               <h3 className="font-serif text-lg sm:text-xl font-bold text-forest">
                 {tipo === "hospedaje"
                   ? "Cargar Hospedaje desde JSON"
+                  : tipo === "servicio"
+                  ? "Cargar Servicio Esencial desde JSON"
                   : "Cargar Evento desde JSON"}
               </h3>
               <p className="text-stone text-[11px] sm:text-xs">
                 {tipo === "hospedaje"
                   ? "Pega la estructura JSON del hospedaje y sus habitaciones para rellenar el formulario."
+                  : tipo === "servicio"
+                  ? "Pega la estructura JSON del servicio esencial (datos, etiquetas y fotos) para rellenar el formulario."
                   : "Pega la estructura JSON del evento (fechas, datos y fotos) para rellenar el formulario."}
               </p>
             </div>

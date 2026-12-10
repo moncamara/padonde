@@ -6,6 +6,7 @@ import type { CategoriaServicioEsencial, ServicioEsencial } from "@/lib/types";
 import { normalizarTextoBusqueda } from "@/lib/utils/text";
 import { ModalEditarEsencial } from "./ModalEditarEsencial";
 import { ModalNotificarAlianza } from "./ModalNotificarAlianza";
+import { ModalCargarJson } from "../ModalCargarJson";
 import {
   toggleActivoServicioEsencialAction,
   toggleBotonWhatsappServicioEsencialAction,
@@ -45,6 +46,8 @@ export function AdminEsencialesList({
   const [servicioNotificando, setServicioNotificando] =
     useState<ServicioEsencial | null>(null);
   const [modalAbierto, setModalAbierto] = useState(false);
+  const [modalJsonAbierto, setModalJsonAbierto] = useState(false);
+  const [prefillJson, setPrefillJson] = useState<any>(null);
   const [filtroCategoria, setFiltroCategoria] = useState<string>("todas");
   const [filtroZona, setFiltroZona] = useState<string>("todas");
   const [criterioOrden, setCriterioOrden] = useState<
@@ -260,16 +263,27 @@ export function AdminEsencialesList({
           </div>
         </div>
 
-        <button
-          onClick={() => {
-            setServicioEditando(null);
-            setModalAbierto(true);
-          }}
-          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-forest hover:bg-forest/90 text-cream font-sans text-xs font-semibold shadow-xs active:scale-95 transition-all cursor-pointer whitespace-nowrap shrink-0"
-        >
-          <span>＋</span>
-          <span>Nuevo Aliado Fijo</span>
-        </button>
+        <div className="flex items-center gap-2 flex-wrap shrink-0">
+          <button
+            type="button"
+            onClick={() => setModalJsonAbierto(true)}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300/80 font-sans text-xs font-semibold shadow-2xs active:scale-95 transition-all cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>📥</span>
+            <span>Cargar desde JSON</span>
+          </button>
+          <button
+            onClick={() => {
+              setServicioEditando(null);
+              setPrefillJson(null);
+              setModalAbierto(true);
+            }}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-forest hover:bg-forest/90 text-cream font-sans text-xs font-semibold shadow-xs active:scale-95 transition-all cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>＋</span>
+            <span>Nuevo Aliado Fijo</span>
+          </button>
+        </div>
       </div>
 
       {/* Lista de Servicios Esenciales */}
@@ -497,9 +511,11 @@ export function AdminEsencialesList({
           key={servicioEditando?.id || "nuevo"}
           servicio={servicioEditando}
           isOpen={modalAbierto}
+          prefillJson={servicioEditando ? null : prefillJson}
           onClose={() => {
             setModalAbierto(false);
             setServicioEditando(null);
+            setPrefillJson(null);
           }}
           onSaved={(servicioGuardado) => {
             setServicios((prev) => {
@@ -525,6 +541,16 @@ export function AdminEsencialesList({
         zonaNombre={
           zonas.find((z) => z.slug === slugDeZona(servicioNotificando?.zona_id))?.nombre || "Minca"
         }
+      />
+      <ModalCargarJson
+        isOpen={modalJsonAbierto}
+        onClose={() => setModalJsonAbierto(false)}
+        tipo="servicio"
+        onAplicar={(parsed) => {
+          setServicioEditando(null);
+          setPrefillJson(parsed);
+          setModalAbierto(true);
+        }}
       />
     </div>
   );

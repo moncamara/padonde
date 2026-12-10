@@ -17,6 +17,7 @@ import { EMERGENCIAS_TEXTOS, resolverLocaleEmergencias } from "@/data/emergencia
 import { getTarifarioPorId } from "@/data/tarifas";
 import type { TarifarioTransporte } from "@/data/tarifas/types";
 import { SocialProofBadge } from "@/components/ui/SocialProofBadge";
+import { getServicioGoogleInfo } from "@/lib/utils";
 
 interface ServiciosListProps {
   servicios: ServicioEsencial[];
@@ -437,6 +438,7 @@ export function ServiciosList({
             const tarifario = getTarifarioPorId(tarifarioId);
 
             const destacado = esAliadoDestacado(rawServicio);
+            const googleInfo = getServicioGoogleInfo(rawServicio);
 
             return (
               <article
@@ -509,6 +511,38 @@ export function ServiciosList({
                         <span className="text-forest font-semibold">{uiCopy.openToday}</span>
                         <span>·</span>
                         <span className="text-stone truncate">{servicio.horario_apertura}</span>
+                        {googleInfo.rating !== null && googleInfo.rating > 0 && (
+                          <>
+                            <span>·</span>
+                            {googleInfo.mapsUrl ? (
+                              <a
+                                href={googleInfo.mapsUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                className="inline-flex items-center gap-0.5 text-amber-700 font-semibold bg-amber-50 hover:bg-amber-100 px-1.5 py-0.5 rounded-md border border-amber-200/80 text-[11px] transition-colors"
+                              >
+                                <span>★</span>
+                                <span>{googleInfo.rating.toFixed(1)}</span>
+                                {googleInfo.reviewsCount > 0 && (
+                                  <span className="text-stone font-normal text-[10px]">
+                                    ({googleInfo.reviewsCount})
+                                  </span>
+                                )}
+                              </a>
+                            ) : (
+                              <span className="inline-flex items-center gap-0.5 text-amber-700 font-semibold bg-amber-50 px-1.5 py-0.5 rounded-md border border-amber-200/80 text-[11px]">
+                                <span>★</span>
+                                <span>{googleInfo.rating.toFixed(1)}</span>
+                                {googleInfo.reviewsCount > 0 && (
+                                  <span className="text-stone font-normal text-[10px]">
+                                    ({googleInfo.reviewsCount})
+                                  </span>
+                                )}
+                              </span>
+                            )}
+                          </>
+                        )}
                       </div>
 
                       <div

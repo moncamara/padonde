@@ -309,28 +309,7 @@ export async function getServiciosEsencialesByZona(
 
     let queryEsenciales = supabase
       .from("servicios_esenciales")
-      .select(`
-        id,
-        zona_id,
-        categoria,
-        nombre_comercial,
-        subtitulo,
-        logo_url,
-        imagen_lugar_url,
-        whatsapp,
-        mensaje_whatsapp_default,
-        google_maps_url,
-        direccion_referencia,
-        horario_apertura,
-        servicios_tags,
-        destacado_patrocinado,
-        tipo_acuerdo,
-        orden_prioridad,
-        activo,
-        boton_whatsapp_activo,
-        metadata_comercial,
-        created_at
-      `)
+      .select("*")
       .eq("zona_id", zonaId);
     if (!opciones.preview) queryEsenciales = queryEsenciales.eq("activo", true);
     const { data, error } = await queryEsenciales.order("orden_prioridad", { ascending: true });
@@ -343,7 +322,52 @@ export async function getServiciosEsencialesByZona(
       return fallbackList.sort((a, b) => a.orden_prioridad - b.orden_prioridad);
     }
 
-    return data as ServicioEsencial[];
+    const rawServicios = data as ServicioEsencial[];
+    const negocioIds = Array.from(
+      new Set(
+        rawServicios
+          .map((s) => s.negocio_id)
+          .filter((id): id is string => Boolean(id))
+      )
+    );
+
+    const negociosMap = new Map<
+      string,
+      {
+        google_rating?: number | null;
+        google_total_reviews?: number | null;
+        google_review_url?: string | null;
+        google_maps_url?: string | null;
+      }
+    >();
+
+    if (negocioIds.length > 0) {
+      const { data: negociosData } = await supabase
+        .from("negocios")
+        .select("id, google_rating, google_total_reviews, google_review_url, google_maps_url")
+        .in("id", negocioIds);
+
+      if (negociosData) {
+        negociosData.forEach((n: any) => {
+          negociosMap.set(n.id, n);
+        });
+      }
+    }
+
+    return rawServicios.map((s) => {
+      const negocio = s.negocio_id ? negociosMap.get(s.negocio_id) || null : null;
+      const meta = s.metadata_comercial || {};
+      return {
+        ...s,
+        negocio,
+        google_rating: s.google_rating ?? meta.google_rating ?? negocio?.google_rating ?? null,
+        google_reviews_count:
+          s.google_reviews_count ?? meta.google_reviews_count ?? negocio?.google_total_reviews ?? null,
+        google_review_url:
+          s.google_review_url ?? meta.google_review_url ?? negocio?.google_review_url ?? null,
+        google_maps_url: s.google_maps_url || negocio?.google_maps_url || null,
+      };
+    });
   } catch (err) {
     console.warn("[getServiciosEsencialesByZona] Fallback a mock:", err);
     return MOCK_SERVICIOS_ESENCIALES.filter((s) => {

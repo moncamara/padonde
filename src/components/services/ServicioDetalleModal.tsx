@@ -13,6 +13,7 @@ import {
   trackServicioEsencialMapsClick,
 } from "@/lib/analytics";
 import { ServicePhotoCarousel } from "./ServiciosList";
+import { getServicioGoogleInfo } from "@/lib/utils";
 
 interface ServicioDetalleModalProps {
   servicio: ServicioEsencial | null;
@@ -114,6 +115,7 @@ export function ServicioDetalleModal({
           watchReel: "Watch Reel",
           closeVideo: "Close",
           inPersonOnly: "In-person service only",
+          rateOnGoogle: "⭐ Rate on Google",
           defaultWa: `Hi! I saw your service on PaDónde (${zonaNombre}) and would like more information.`,
         }
       : lang === "fr"
@@ -127,6 +129,7 @@ export function ServicioDetalleModal({
           watchReel: "Voir le Reel",
           closeVideo: "Fermer",
           inPersonOnly: "Service sur place uniquement",
+          rateOnGoogle: "⭐ Noter sur Google",
           defaultWa: `Bonjour ! J'ai vu votre service sur PaDónde (${zonaNombre}) et je souhaite plus d'informations.`,
         }
       : lang === "de"
@@ -140,6 +143,7 @@ export function ServicioDetalleModal({
           watchReel: "Reel ansehen",
           closeVideo: "Schließen",
           inPersonOnly: "Nur vor Ort verfügbar",
+          rateOnGoogle: "⭐ Auf Google bewerten",
           defaultWa: `Hallo! Ich habe Ihren Service auf PaDónde (${zonaNombre}) gesehen und hätte gerne mehr Informationen.`,
         }
       : {
@@ -152,6 +156,7 @@ export function ServicioDetalleModal({
           watchReel: "Ver Reel",
           closeVideo: "Cerrar",
           inPersonOnly: "Atención únicamente presencial",
+          rateOnGoogle: "⭐ Calificar en Google",
           defaultWa: t("defaultWhatsAppMessage", { zona: zonaNombre }),
         };
 
@@ -200,6 +205,7 @@ export function ServicioDetalleModal({
   const cardUrl = `${origin}/${locale}/${zonaSlug || "minca"}?tab=servicios#servicio-${trad.id}`;
   const shareTitle = `${trad.nombre_comercial} - PaDónde`;
   const shareText = `${trad.nombre_comercial} (${t(`categories.${trad.categoria}`)}): ${trad.subtitulo || ""} en ${zonaNombre}. Consúltalo en PaDónde:`;
+  const googleInfo = getServicioGoogleInfo(servicio);
 
   return (
     <div
@@ -321,17 +327,47 @@ export function ServicioDetalleModal({
                   {trad.subtitulo}
                 </p>
               )}
-              <SocialProofBadge
-                locale={selectedLocale}
-                serviceId={trad.id}
-                destacado={destacado}
-                realInteractions={
-                  (trad as any).clicsCount ?? (trad as any).realInteractions ?? 0
-                }
-                tipo="servicio"
-                createdAt={(trad as any).fecha_creacion || trad.created_at}
-                className="text-xs text-stone/85 font-sans flex items-center gap-1.5 pt-0.5"
-              />
+              <div className="flex items-center flex-wrap gap-2 pt-0.5">
+                {googleInfo.rating !== null && googleInfo.rating > 0 && (
+                  googleInfo.mapsUrl || googleInfo.reviewUrl ? (
+                    <a
+                      href={(googleInfo.mapsUrl || googleInfo.reviewUrl)!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-amber-700 font-semibold bg-amber-50 hover:bg-amber-100 px-2 py-0.5 rounded-full border border-amber-200/80 text-xs transition-colors shadow-2xs"
+                    >
+                      <span>★</span>
+                      <span>{googleInfo.rating.toFixed(1)}</span>
+                      {googleInfo.reviewsCount > 0 && (
+                        <span className="text-stone font-normal text-[11px]">
+                          ({googleInfo.reviewsCount})
+                        </span>
+                      )}
+                    </a>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-amber-700 font-semibold bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200/80 text-xs shadow-2xs">
+                      <span>★</span>
+                      <span>{googleInfo.rating.toFixed(1)}</span>
+                      {googleInfo.reviewsCount > 0 && (
+                        <span className="text-stone font-normal text-[11px]">
+                          ({googleInfo.reviewsCount})
+                        </span>
+                      )}
+                    </span>
+                  )
+                )}
+                <SocialProofBadge
+                  locale={selectedLocale}
+                  serviceId={trad.id}
+                  destacado={destacado}
+                  realInteractions={
+                    (trad as any).clicsCount ?? (trad as any).realInteractions ?? 0
+                  }
+                  tipo="servicio"
+                  createdAt={(trad as any).fecha_creacion || trad.created_at}
+                  className="text-xs text-stone/85 font-sans flex items-center gap-1.5"
+                />
+              </div>
             </div>
 
             {trad.logo_url && (
@@ -412,31 +448,46 @@ export function ServicioDetalleModal({
             </button>
           )}
 
-          {/* Dirección y botón Cómo llegar (Google Maps) */}
-          {(trad.direccion_referencia || trad.google_maps_url) && (
-            <div className="p-3.5 rounded-2xl bg-white border border-stone-light/70 flex items-center justify-between gap-3">
-              <div className="flex items-start gap-2 text-xs font-sans text-stone min-w-0">
-                <span className="text-terra shrink-0">📍</span>
-                <span className="leading-snug">
-                  {trad.direccion_referencia || zonaNombre}
-                </span>
-              </div>
-              {trad.google_maps_url && (
+          {/* Dirección, Google Maps y botón Calificar en Google */}
+          {(trad.direccion_referencia || googleInfo.mapsUrl || googleInfo.reviewUrl) && (
+            <div className="p-3.5 rounded-2xl bg-white border border-stone-light/70 space-y-2.5">
+              {(trad.direccion_referencia || googleInfo.mapsUrl) && (
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-start gap-2 text-xs font-sans text-stone min-w-0">
+                    <span className="text-terra shrink-0">📍</span>
+                    <span className="leading-snug">
+                      {trad.direccion_referencia || zonaNombre}
+                    </span>
+                  </div>
+                  {googleInfo.mapsUrl && (
+                    <a
+                      href={googleInfo.mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => {
+                        trackServicioEsencialMapsClick({
+                          servicioId: servicio.id,
+                          nombreComercial: servicio.nombre_comercial,
+                          categoria: servicio.categoria,
+                        });
+                      }}
+                      className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-stone-light hover:border-forest/40 bg-cream text-forest text-xs font-semibold transition-colors"
+                    >
+                      <span>🗺️</span>
+                      <span>{uiCopy.directions}</span>
+                    </a>
+                  )}
+                </div>
+              )}
+
+              {googleInfo.reviewUrl && (
                 <a
-                  href={trad.google_maps_url}
+                  href={googleInfo.reviewUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => {
-                    trackServicioEsencialMapsClick({
-                      servicioId: servicio.id,
-                      nombreComercial: servicio.nombre_comercial,
-                      categoria: servicio.categoria,
-                    });
-                  }}
-                  className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-stone-light hover:border-forest/40 bg-cream text-forest text-xs font-semibold transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200/90 text-xs font-sans font-semibold transition-colors"
                 >
-                  <span>🗺️</span>
-                  <span>{uiCopy.directions}</span>
+                  <span>{uiCopy.rateOnGoogle}</span>
                 </a>
               )}
             </div>

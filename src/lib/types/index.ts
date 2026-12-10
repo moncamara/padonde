@@ -198,12 +198,16 @@ export type MetadataComercialServicio = {
   video_url?: string | null;
   posicion_portada?: string;
   posicionPortada?: string;
+  google_rating?: number | null;
+  google_reviews_count?: number | null;
+  google_review_url?: string | null;
   [key: string]: any;
 };
 
 export type ServicioEsencial = {
   id: string;
   zona_id: string;
+  negocio_id?: string | null;
   categoria: CategoriaServicioEsencial;
   nombre_comercial: string;
   subtitulo: string;
@@ -215,6 +219,15 @@ export type ServicioEsencial = {
   whatsapp: string;
   mensaje_whatsapp_default: string | null;
   google_maps_url: string | null;
+  google_rating?: number | null;
+  google_reviews_count?: number | null;
+  google_review_url?: string | null;
+  negocio?: {
+    google_rating?: number | null;
+    google_total_reviews?: number | null;
+    google_review_url?: string | null;
+    google_maps_url?: string | null;
+  } | null;
   direccion_referencia: string;
   horario_apertura: string;
   servicios_tags: string[];

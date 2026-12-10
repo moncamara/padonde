@@ -4,6 +4,8 @@ import { useState, useEffect, useTransition } from "react";
 import type { CategoriaServicioEsencial, ServicioEsencial } from "@/lib/types";
 import { GaleriaVitrinaManager } from "@/components/admin/GaleriaVitrinaManager";
 import { guardarServicioEsencialAction } from "../actions";
+import { ModalCargarJson } from "../ModalCargarJson";
+import { extraerGoogleReviewUrl } from "@/lib/utils";
 
 interface ModalEditarEsencialProps {
   servicio: ServicioEsencial | null; // null si es nuevo
@@ -11,6 +13,7 @@ interface ModalEditarEsencialProps {
   onClose: () => void;
   onSaved?: (servicio: ServicioEsencial) => void;
   zonas: Array<{ id: string; nombre: string; slug: string }>;
+  prefillJson?: any;
 }
 
 const CATEGORIAS_OPCIONES: Array<{
@@ -31,6 +34,7 @@ export function ModalEditarEsencial({
   onClose,
   onSaved,
   zonas,
+  prefillJson,
 }: ModalEditarEsencialProps) {
   // Resuelve el slug de la zona a partir del zona_id (UUID real de Supabase o id legado "zona-xxx")
   const slugDeZona = (zonaId?: string | null): string => {
@@ -41,6 +45,7 @@ export function ModalEditarEsencial({
   };
   const [isPending, startTransition] = useTransition();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [modalJsonAbierto, setModalJsonAbierto] = useState(false);
 
   // Form states
   const [zonaSlug, setZonaSlug] = useState(
@@ -61,6 +66,19 @@ export function ModalEditarEsencial({
     servicio?.direccion_referencia || ""
   );
   const [mapsUrl, setMapsUrl] = useState(servicio?.google_maps_url || "");
+  const [googleRating, setGoogleRating] = useState<string>(
+    (servicio?.google_rating ?? servicio?.metadata_comercial?.google_rating) != null
+      ? String(servicio?.google_rating ?? servicio?.metadata_comercial?.google_rating)
+      : ""
+  );
+  const [googleReviewsCount, setGoogleReviewsCount] = useState<string>(
+    (servicio?.google_reviews_count ?? servicio?.metadata_comercial?.google_reviews_count) != null
+      ? String(servicio?.google_reviews_count ?? servicio?.metadata_comercial?.google_reviews_count)
+      : ""
+  );
+  const [googleReviewUrl, setGoogleReviewUrl] = useState<string>(
+    servicio?.google_review_url || servicio?.metadata_comercial?.google_review_url || ""
+  );
   const [horario, setHorario] = useState(
     servicio?.horario_apertura || "Lunes a Domingo • 8:00 AM - 7:00 PM"
   );
@@ -157,6 +175,14 @@ export function ModalEditarEsencial({
         "50%"
       );
       setVideoUrl(servicio.metadata_comercial?.video_url || "");
+      const initRating = servicio.google_rating ?? servicio.metadata_comercial?.google_rating;
+      setGoogleRating(initRating != null ? String(initRating) : "");
+      const initCount =
+        servicio.google_reviews_count ?? servicio.metadata_comercial?.google_reviews_count;
+      setGoogleReviewsCount(initCount != null ? String(initCount) : "");
+      setGoogleReviewUrl(
+        servicio.google_review_url || servicio.metadata_comercial?.google_review_url || ""
+      );
     } else {
       setZonaSlug("minca");
       setCategoria("efectivo");
@@ -166,6 +192,9 @@ export function ModalEditarEsencial({
       setMensajeWhatsapp("");
       setDireccion("");
       setMapsUrl("");
+      setGoogleRating("");
+      setGoogleReviewsCount("");
+      setGoogleReviewUrl("");
       setHorario("Lunes a Domingo • 8:00 AM - 7:00 PM");
       setTagsStr("");
       setTipoAcuerdo("canje_afiche");
@@ -178,7 +207,161 @@ export function ModalEditarEsencial({
       setPosicionPortada("50%");
       setVideoUrl("");
     }
-  }, [servicio, isOpen]);
+    if (prefillJson) {
+      aplicarJsonAServicio(prefillJson);
+    }
+  }, [servicio, isOpen, prefillJson]);
+
+  /** Aplica datos de un JSON estructurado al estado local sin borrar campos omitidos. */
+  function aplicarJsonAServicio(parsed: any) {
+    if (!parsed || typeof parsed !== "object") return;
+
+    const zonaVal = parsed.zonaSlug ?? parsed.zona_slug;
+    if (typeof zonaVal === "string" && zonaVal.trim()) {
+      setZonaSlug(zonaVal.trim().toLowerCase());
+    }
+
+    const catVal = parsed.categoria;
+    if (
+      typeof catVal === "string" &&
+      ["efectivo", "transporte", "salud", "comercio", "general"].includes(catVal.trim())
+    ) {
+      setCategoria(catVal.trim() as CategoriaServicioEsencial);
+    }
+
+    const nombreVal = parsed.nombreComercial ?? parsed.nombre_comercial ?? parsed.nombre;
+    if (typeof nombreVal === "string" && nombreVal.trim()) {
+      setNombreComercial(nombreVal);
+    }
+
+    if (typeof parsed.subtitulo === "string") {
+      setSubtitulo(parsed.subtitulo);
+    } else if (typeof parsed.descripcion === "string" && parsed.descripcion.trim()) {
+      setSubtitulo((prev) => prev || parsed.descripcion);
+    }
+
+    if (parsed.whatsapp !== undefined && parsed.whatsapp !== null && String(parsed.whatsapp).trim()) {
+      setWhatsapp(String(parsed.whatsapp).trim());
+    }
+
+    const msgWaVal =
+      parsed.mensajeWhatsappDefault ??
+      parsed.mensaje_whatsapp_default ??
+      parsed.mensajeWhatsapp;
+    if (typeof msgWaVal === "string") {
+      setMensajeWhatsapp(msgWaVal);
+    }
+
+    const dirVal =
+      parsed.direccion ?? parsed.direccionReferencia ?? parsed.direccion_referencia;
+    if (typeof dirVal === "string") {
+      setDireccion(dirVal);
+    }
+
+    const mapsVal = parsed.googleMapsUrl ?? parsed.google_maps_url ?? parsed.mapsUrl;
+    if (typeof mapsVal === "string") {
+      setMapsUrl(mapsVal);
+    }
+
+    const horarioVal =
+      parsed.horarioApertura ?? parsed.horario_apertura ?? parsed.horario;
+    if (typeof horarioVal === "string" && horarioVal.trim()) {
+      setHorario(horarioVal);
+    }
+
+    const tagsVal = parsed.serviciosTags ?? parsed.servicios_tags;
+    if (Array.isArray(tagsVal)) {
+      setTagsStr(
+        tagsVal
+          .map((t: any) => String(t).trim())
+          .filter(Boolean)
+          .join(", ")
+      );
+    } else if (typeof tagsVal === "string") {
+      setTagsStr(tagsVal);
+    }
+
+    const acuerdoVal = parsed.tipoAcuerdo ?? parsed.tipo_acuerdo;
+    if (typeof acuerdoVal === "string") {
+      const norm = acuerdoVal.trim().toLowerCase();
+      if (norm === "pago" || norm === "pago_mensual") {
+        setTipoAcuerdo("pago_mensual");
+      } else if (norm === "canje" || norm === "canje_afiche") {
+        setTipoAcuerdo("canje_afiche");
+      } else if (norm === "cortesia") {
+        setTipoAcuerdo("cortesia");
+      }
+    }
+
+    const destVal =
+      parsed.destacado ?? parsed.destacadoPatrocinado ?? parsed.destacado_patrocinado;
+    if (typeof destVal === "boolean") {
+      setDestacado(destVal);
+    }
+
+    const ordenVal = parsed.ordenPrioridad ?? parsed.orden_prioridad ?? parsed.orden;
+    if (typeof ordenVal === "number" && !Number.isNaN(ordenVal)) {
+      setOrden(ordenVal);
+    }
+
+    if (typeof parsed.activo === "boolean") {
+      setActivo(parsed.activo);
+    }
+
+    const btnWaVal = parsed.botonWhatsappActivo ?? parsed.boton_whatsapp_activo;
+    if (typeof btnWaVal === "boolean") {
+      setBotonWhatsappActivo(btnWaVal);
+    }
+
+    const videoVal = parsed.videoUrl ?? parsed.video_url;
+    if (typeof videoVal === "string") {
+      setVideoUrl(videoVal);
+    }
+
+    const posVal = parsed.posicionPortada ?? parsed.posicion_portada;
+    if (typeof posVal === "string" && posVal.trim()) {
+      setPosicionPortada(posVal.trim());
+    }
+
+    const fotosCollect: string[] = [];
+    const portadaJson = parsed.imagenPortadaUrl ?? parsed.imagen_url ?? parsed.foto;
+    if (typeof portadaJson === "string" && portadaJson.trim()) {
+      fotosCollect.push(portadaJson.trim());
+    }
+    const listaJson = parsed.fotos ?? parsed.galeriaFotos ?? parsed.imagenes;
+    if (Array.isArray(listaJson)) {
+      listaJson.forEach((f: any) => {
+        if (typeof f === "string" && f.trim()) {
+          fotosCollect.push(f.trim());
+        }
+      });
+    }
+    if (fotosCollect.length > 0) {
+      setFotos(Array.from(new Set(fotosCollect)));
+    }
+
+    const ratingVal = parsed.googleRating ?? parsed.google_rating;
+    if (ratingVal !== undefined && ratingVal !== null && String(ratingVal).trim() !== "") {
+      setGoogleRating(String(ratingVal));
+    }
+
+    const reviewsVal =
+      parsed.googleReviewsCount ??
+      parsed.google_reviews_count ??
+      parsed.googleTotalReviews ??
+      parsed.google_total_reviews;
+    if (reviewsVal !== undefined && reviewsVal !== null && String(reviewsVal).trim() !== "") {
+      setGoogleReviewsCount(String(reviewsVal));
+    }
+
+    const reviewUrlVal = parsed.googleReviewUrl ?? parsed.google_review_url;
+    if (typeof reviewUrlVal === "string") {
+      setGoogleReviewUrl(reviewUrlVal);
+    } else if (typeof mapsVal === "string" && mapsVal.trim()) {
+      const autoRev = extraerGoogleReviewUrl(mapsVal.trim());
+      if (autoRev) setGoogleReviewUrl(autoRev);
+    }
+  }
 
   if (!isOpen) return null;
 
@@ -218,6 +401,9 @@ export function ModalEditarEsencial({
         mensajeWhatsappDefault: mensajeWhatsapp || null,
         direccionReferencia: direccion,
         googleMapsUrl: mapsUrl || null,
+        googleRating: googleRating.trim() ? Number(googleRating) : null,
+        googleReviewsCount: googleReviewsCount.trim() ? Number(googleReviewsCount) : null,
+        googleReviewUrl: googleReviewUrl.trim() || null,
         horarioApertura: horario,
         serviciosTags: tagsArray,
         destacadoPatrocinado: destacado,
@@ -261,12 +447,23 @@ export function ModalEditarEsencial({
               Gestiona presencia, horarios, enlaces de Maps y WhatsApp del aliado fijo.
             </p>
           </div>
-          <button
-            onClick={onClose}
-            className="w-8 h-8 rounded-full bg-stone-light/40 hover:bg-stone-light text-stone hover:text-forest flex items-center justify-center text-sm transition-all cursor-pointer"
-          >
-            ✕
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setModalJsonAbierto(true)}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300/80 text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap"
+            >
+              <span>📥</span>
+              <span>Cargar desde JSON</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-8 h-8 rounded-full bg-stone-light/40 hover:bg-stone-light text-stone hover:text-forest flex items-center justify-center text-sm transition-all cursor-pointer"
+            >
+              ✕
+            </button>
+          </div>
         </div>
 
         {/* Formulario con scroll suave */}
@@ -413,10 +610,66 @@ export function ModalEditarEsencial({
             <input
               type="url"
               value={mapsUrl}
-              onChange={(e) => setMapsUrl(e.target.value)}
+              onChange={(e) => {
+                const val = e.target.value;
+                setMapsUrl(val);
+                if (!googleReviewUrl.trim()) {
+                  const auto = extraerGoogleReviewUrl(val);
+                  if (auto) setGoogleReviewUrl(auto);
+                }
+              }}
               placeholder="https://maps.app.goo.gl/..."
               className="w-full p-2.5 rounded-xl border border-stone-light bg-stone-light/10 text-forest text-xs focus:ring-2 focus:ring-forest/20 outline-none"
             />
+          </div>
+
+          {/* Reputación y Reseñas en Google (Opcional) */}
+          <div className="p-3.5 rounded-2xl bg-amber-50/50 border border-amber-200/70 space-y-3">
+            <p className="font-semibold text-forest text-xs flex items-center gap-1.5">
+              <span>⭐</span> Reputación y Reseñas en Google (Opcional)
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="font-semibold text-forest block mb-1">
+                  Puntaje Google:
+                </label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  max="5"
+                  value={googleRating}
+                  onChange={(e) => setGoogleRating(e.target.value)}
+                  placeholder="Ej: 4.9"
+                  className="w-full p-2.5 rounded-xl border border-stone-light bg-white text-forest text-xs focus:ring-2 focus:ring-forest/20 outline-none"
+                />
+              </div>
+              <div>
+                <label className="font-semibold text-forest block mb-1">
+                  Total Reseñas:
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  value={googleReviewsCount}
+                  onChange={(e) => setGoogleReviewsCount(e.target.value)}
+                  placeholder="Ej: 120"
+                  className="w-full p-2.5 rounded-xl border border-stone-light bg-white text-forest text-xs focus:ring-2 focus:ring-forest/20 outline-none"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="font-semibold text-forest block mb-1">
+                Enlace directo para calificar (googleReviewUrl):
+              </label>
+              <input
+                type="url"
+                value={googleReviewUrl}
+                onChange={(e) => setGoogleReviewUrl(e.target.value)}
+                placeholder="https://search.google.com/local/writereview?placeid=..."
+                className="w-full p-2.5 rounded-xl border border-stone-light bg-white text-forest text-xs focus:ring-2 focus:ring-forest/20 outline-none"
+              />
+            </div>
           </div>
 
           {/* Tags de Servicios */}
@@ -568,6 +821,15 @@ export function ModalEditarEsencial({
           </div>
         </form>
       </div>
+
+      <ModalCargarJson
+        isOpen={modalJsonAbierto}
+        onClose={() => setModalJsonAbierto(false)}
+        tipo="servicio"
+        onAplicar={(parsed) => {
+          aplicarJsonAServicio(parsed);
+        }}
+      />
     </div>
   );
 }
