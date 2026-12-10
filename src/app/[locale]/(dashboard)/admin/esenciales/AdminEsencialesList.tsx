@@ -7,6 +7,7 @@ import { normalizarTextoBusqueda } from "@/lib/utils/text";
 import { ModalEditarEsencial } from "./ModalEditarEsencial";
 import { ModalNotificarAlianza } from "./ModalNotificarAlianza";
 import { ModalCargarJson } from "../ModalCargarJson";
+import { ModalAficheImprimible } from "@/components/admin/ModalAficheImprimible";
 import {
   toggleActivoServicioEsencialAction,
   toggleBotonWhatsappServicioEsencialAction,
@@ -48,6 +49,11 @@ export function AdminEsencialesList({
   const [modalAbierto, setModalAbierto] = useState(false);
   const [modalJsonAbierto, setModalJsonAbierto] = useState(false);
   const [prefillJson, setPrefillJson] = useState<any>(null);
+  const [qrFichaData, setQrFichaData] = useState<{
+    nombre: string;
+    slugNegocio: string;
+    url: string;
+  } | null>(null);
   const [filtroCategoria, setFiltroCategoria] = useState<string>("todas");
   const [filtroZona, setFiltroZona] = useState<string>("todas");
   const [criterioOrden, setCriterioOrden] = useState<
@@ -430,7 +436,7 @@ export function AdminEsencialesList({
                 </div>
 
                 {/* Acciones de Tarjeta */}
-                <div className="mt-4 pt-3 border-t border-stone-light/60 flex items-center justify-between gap-2">
+                <div className="mt-4 pt-3 border-t border-stone-light/60 flex items-center justify-between gap-2 flex-wrap">
                   <div className="flex items-center gap-2">
                     <a
                       href={waUrl}
@@ -469,7 +475,31 @@ export function AdminEsencialesList({
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const zonaSlug = slugDeZona(s.zona_id);
+                        const slugNegocio =
+                          (s.nombre_comercial || "servicio")
+                            .toLowerCase()
+                            .normalize("NFD")
+                            .replace(/[\u0300-\u036f]/g, "")
+                            .replace(/[^a-z0-9]+/g, "_")
+                            .replace(/^_+|_+$/g, "") || "servicio";
+                        setQrFichaData({
+                          nombre: s.nombre_comercial,
+                          slugNegocio,
+                          url: `https://padonde.lat/es/${zonaSlug}?tab=servicios&utm_source=aliado&utm_medium=qr_${slugNegocio}#servicio-${s.id}`,
+                        });
+                      }}
+                      className="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-sans font-semibold rounded-xl transition-all flex items-center gap-1 shadow-2xs cursor-pointer active:scale-95"
+                      title="Generar código QR directo a la ficha de este servicio (PNG 800×800)"
+                    >
+                      <span>🔲</span>
+                      <span>QR Ficha</span>
+                    </button>
+
                     <button
                       onClick={() => setServicioNotificando(s)}
                       className="px-2.5 py-1.5 rounded-xl border border-terra/30 bg-terra/5 hover:bg-terra/10 text-terra font-sans text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 shadow-2xs active:scale-95"
@@ -552,6 +582,20 @@ export function AdminEsencialesList({
           setModalAbierto(true);
         }}
       />
+
+      {/* Modal QR Ficha Directa (PNG 800x800 + Copiar Enlace) */}
+      {qrFichaData && (
+        <ModalAficheImprimible
+          isOpen={true}
+          onClose={() => setQrFichaData(null)}
+          puntoNombre={qrFichaData.nombre}
+          urlDestino={qrFichaData.url}
+          srcParam={qrFichaData.slugNegocio}
+          qrImageUrl={`https://api.qrserver.com/v1/create-qr-code/?size=800x800&margin=10&data=${encodeURIComponent(
+            qrFichaData.url
+          )}`}
+        />
+      )}
     </div>
   );
 }
