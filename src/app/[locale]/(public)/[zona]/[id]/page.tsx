@@ -33,6 +33,8 @@ import { ZonaPersistence } from "@/components/layout/ZonaPersistence";
 import { EventHeroGallery } from "@/components/events/EventHeroGallery";
 import { RestaurantMenuSection } from "@/components/events/RestaurantMenuSection";
 import { SeccionTarifarioEvento } from "@/components/events/SeccionTarifarioEvento";
+import { ExpedicionesEntryCard } from "@/components/events/ExpedicionesEntryCard";
+import type { TemaMenuId } from "@/components/menu/menuThemes";
 import { SocialProofBadge } from "@/components/ui/SocialProofBadge";
 import { getTarifarioPorId } from "@/data/tarifas";
 import { SILOCIBE_FOTOS_MENU } from "@/data/menus/silocibeMenu";
@@ -759,6 +761,19 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
               />
             );
           })()}
+
+          {/* Catálogo Interactivo de Expediciones & Tours (acceso dedicado con temas de autor) */}
+          {evento.metadata_hospedaje?.expediciones_data && (
+            <ExpedicionesEntryCard
+              href={`/${locale}/${zona.slug}/expediciones?eventoId=${evento.id}`}
+              businessName={evento.negocio?.nombre || evento.titulo}
+              totalExpediciones={
+                evento.metadata_hospedaje.expediciones_data.expediciones?.length || 0
+              }
+              locale={locale}
+              tema={(evento.metadata_hospedaje?.menu_tema as TemaMenuId) || "sierra"}
+            />
+          )}
 
           {/* Descripción detallada */}
           <section className="space-y-2">

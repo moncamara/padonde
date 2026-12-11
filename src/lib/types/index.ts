@@ -154,6 +154,46 @@ export interface PedidosMenuConfig {
   pinCaja?: string;
 }
 
+export type ExpedicionLocale = "es" | "en" | "fr" | "de";
+export type ExpedicionTextoI18n = Partial<Record<ExpedicionLocale, string>> & { es?: string };
+export type ExpedicionListaI18n = Partial<Record<ExpedicionLocale, string[]>> & { es?: string[] };
+
+export interface ExpedicionItinerarioPaso {
+  hora: string;
+  titulo: ExpedicionTextoI18n;
+  detalle: ExpedicionTextoI18n;
+}
+
+export interface ExpedicionItem {
+  id: string;
+  categoriaId: string;
+  destacado?: boolean;
+  altitud?: string;
+  dificultad?: "baja" | "media" | "alta" | string;
+  duracion: ExpedicionTextoI18n;
+  titulos: ExpedicionTextoI18n;
+  resumen: ExpedicionTextoI18n;
+  incluye?: ExpedicionListaI18n;
+  queLlevar?: ExpedicionListaI18n;
+  tipoTarifa: "escalonada_grupo" | "por_persona";
+  preciosCOP: { pax1: number; pax2?: number; pax3?: number; pax4?: number };
+  preciosUSD: { pax1: number; pax2?: number; pax3?: number; pax4?: number };
+  itinerario: ExpedicionItinerarioPaso[];
+}
+
+export interface ExpedicionCategoria {
+  id: string;
+  icono: string;
+  titulos: ExpedicionTextoI18n;
+}
+
+export interface ExpedicionesCatalogData {
+  tituloSeccion: ExpedicionTextoI18n;
+  subtituloSeccion: ExpedicionTextoI18n;
+  categorias: ExpedicionCategoria[];
+  expediciones: ExpedicionItem[];
+}
+
 export type HospedajeMetadata = {
   check_in_hora?: string;     // ej: "15:00"
   check_out_hora?: string;    // ej: "11:00"
@@ -181,6 +221,7 @@ export type HospedajeMetadata = {
   badge_local?: boolean;
   badges?: (string | BadgeHabitacion)[];
   orden_destacado?: number | null;
+  expediciones_data?: ExpedicionesCatalogData | null; // Catálogo interactivo de expediciones y tours
 };
 
 // ─── Tipos de Servicios Esenciales e Info Útil ────────────────────────────────
