@@ -8,10 +8,15 @@ import {
 } from "@/components/events/TouristStories";
 import { uploadEventImage, uploadEventVideo } from "@/lib/supabase/storage";
 import { guardarStoriesBrujulaSolAction } from "../actions";
+import {
+  KitRedesStoriesGenerator,
+  type KitRedesEvento,
+} from "./KitRedesStoriesGenerator";
 
 interface AdminHistoriasViewProps {
   initialConfig: StoriesConfig;
   locale: string;
+  eventos?: KitRedesEvento[];
 }
 
 const MAX_SLIDES = 6;
@@ -20,7 +25,9 @@ const MAX_VIDEO_BYTES = 4 * 1024 * 1024; // 4 MB
 export function AdminHistoriasView({
   initialConfig,
   locale,
+  eventos = [],
 }: AdminHistoriasViewProps) {
+  const [activeTab, setActiveTab] = useState<"kit_redes" | "brujula">("kit_redes");
   const [activa, setActiva] = useState<boolean>(initialConfig.activa);
   const [slides, setSlides] = useState<string[]>(
     (initialConfig.slides || []).filter((s) => !s.endsWith("/stories-demo/1.jpg"))
@@ -222,6 +229,36 @@ export function AdminHistoriasView({
 
   return (
     <div className="space-y-6 font-sans">
+      {/* Selector de Módulo */}
+      <div className="inline-flex p-1.5 rounded-2xl bg-white border border-stone-light/80 shadow-xs gap-1">
+        <button
+          type="button"
+          onClick={() => setActiveTab("kit_redes")}
+          className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+            activeTab === "kit_redes"
+              ? "bg-forest text-white"
+              : "text-forest hover:bg-cream"
+          }`}
+        >
+          📲 Kit Diario para Redes (IG / WhatsApp)
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("brujula")}
+          className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+            activeTab === "brujula"
+              ? "bg-forest text-white"
+              : "text-forest hover:bg-cream"
+          }`}
+        >
+          ☀️ Historias Brújula-Sol (App)
+        </button>
+      </div>
+
+      {activeTab === "kit_redes" ? (
+        <KitRedesStoriesGenerator eventos={eventos} />
+      ) : (
+        <>
       {/* Cabecera */}
       <div className="bg-white rounded-3xl p-6 border border-stone-light/80 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="space-y-1">
@@ -467,6 +504,8 @@ export function AdminHistoriasView({
           </button>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }
