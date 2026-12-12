@@ -70,6 +70,30 @@ export interface KitRedesEvento {
 type PlantillaId = "editorial_crema" | "noche_rumba" | "full_foto";
 type FiltroDia = "hoy" | "manana" | "fin_de_semana" | "todos";
 
+export interface StoryLayoutOptions {
+  mostrarZona: boolean;
+  mostrarHora: boolean;
+  mostrarCategoria: boolean;
+  mostrarTitulo: boolean;
+  mostrarPrecio: boolean;
+  mostrarMarcaUrl: boolean;
+  posicionTexto: "abajo" | "arriba" | "solo_flyer";
+  posicionBadges: "arriba" | "abajo";
+  alineacion: "izquierda" | "centro";
+}
+
+const DEFAULT_LAYOUT: StoryLayoutOptions = {
+  mostrarZona: true,
+  mostrarHora: true,
+  mostrarCategoria: true,
+  mostrarTitulo: true,
+  mostrarPrecio: true,
+  mostrarMarcaUrl: true,
+  posicionTexto: "abajo",
+  posicionBadges: "arriba",
+  alineacion: "izquierda",
+};
+
 interface GeneratedSlide {
   id: string;
   filename: string;
@@ -418,7 +442,8 @@ async function renderCoverSlide(
 async function renderEventSlide(
   ev: KitRedesEvento,
   index: number,
-  plantilla: PlantillaId
+  plantilla: PlantillaId,
+  layout: StoryLayoutOptions = DEFAULT_LAYOUT
 ): Promise<GeneratedSlide> {
   const canvas = document.createElement("canvas");
   canvas.width = WIDTH;
@@ -449,11 +474,11 @@ async function renderEventSlide(
       ctx.restore();
     }
 
-    const topGrad = ctx.createLinearGradient(0, 0, 0, 340);
-    topGrad.addColorStop(0, "rgba(10, 18, 14, 0.72)");
+    const topGrad = ctx.createLinearGradient(0, 0, 0, 420);
+    topGrad.addColorStop(0, "rgba(10, 18, 14, 0.78)");
     topGrad.addColorStop(1, "rgba(10, 18, 14, 0)");
     ctx.fillStyle = topGrad;
-    ctx.fillRect(0, 0, WIDTH, 340);
+    ctx.fillRect(0, 0, WIDTH, 420);
 
     const botGrad = ctx.createLinearGradient(0, HEIGHT - 580, 0, HEIGHT);
     botGrad.addColorStop(0, "rgba(10, 18, 14, 0)");
@@ -462,26 +487,52 @@ async function renderEventSlide(
     ctx.fillStyle = botGrad;
     ctx.fillRect(0, HEIGHT - 580, WIDTH, 580);
 
-    // Cabecera limpia sin líneas marcadas
-    ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
-    drawRoundedRect(ctx, 68, 86, 400, 56, 28);
-    ctx.fill();
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = "700 24px system-ui, -apple-system, sans-serif";
-    ctx.fillText(`🌿 PaDónde · ${zonaText}`, 96, 122);
+    const isCentered = layout.alineacion === "centro";
+    const textX = isCentered ? WIDTH / 2 : 72;
 
-    ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
-    drawRoundedRect(ctx, WIDTH - 290, 86, 222, 56, 28);
-    ctx.fill();
-    ctx.fillStyle = "#F5D99B";
-    ctx.font = "700 24px system-ui, -apple-system, sans-serif";
-    ctx.fillText(`🕒 ${horaText}`, WIDTH - 258, 122);
+    // 1. Badges de Zona y Hora (arriba o abajo según configuración)
+    const badgesY = layout.posicionBadges === "arriba" ? 86 : HEIGHT - 150;
+    if (layout.mostrarZona) {
+      const zonaLabelTxt = `🌿 PaDónde · ${zonaText}`;
+      ctx.font = "700 24px system-ui, -apple-system, sans-serif";
+      const zWidth = Math.min(460, Math.max(260, ctx.measureText(zonaLabelTxt).width + 64));
+      ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+      drawRoundedRect(ctx, 68, badgesY, zWidth, 56, 28);
+      ctx.fill();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillText(zonaLabelTxt, 100, badgesY + 36);
+    }
 
-    // Flyer / Foto principal sin recortar, centrada con sombra suave y cero bordes
+    if (layout.mostrarHora) {
+      const horaLabelTxt = `🕒 ${horaText}`;
+      ctx.font = "700 24px system-ui, -apple-system, sans-serif";
+      const hWidth = Math.max(190, ctx.measureText(horaLabelTxt).width + 60);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+      drawRoundedRect(ctx, WIDTH - 68 - hWidth, badgesY, hWidth, 56, 28);
+      ctx.fill();
+      ctx.fillStyle = "#F5D99B";
+      ctx.fillText(horaLabelTxt, WIDTH - 68 - hWidth + 30, badgesY + 36);
+    }
+
+    // 2. Flyer / Foto principal sin recortar, adaptando área según posición de texto
+    const textoEnArriba = layout.posicionTexto === "arriba";
+    const soloFlyer = layout.posicionTexto === "solo_flyer";
+
+    let centerAreaY = 180;
+    let maxH = 1140;
+    if (soloFlyer) {
+      centerAreaY = layout.posicionBadges === "arriba" ? 175 : 100;
+      maxH = 1520;
+    } else if (textoEnArriba) {
+      centerAreaY = layout.posicionBadges === "arriba" ? 450 : 380;
+      maxH = 1120;
+    } else {
+      centerAreaY = layout.posicionBadges === "arriba" ? 185 : 105;
+      maxH = 1140;
+    }
+
     if (img) {
       const maxW = WIDTH - 128; // 952px
-      const maxH = 1140;
-      const centerAreaY = 185;
       const ratio = Math.min(maxW / img.width, maxH / img.height);
       const drawW = Math.round(img.width * ratio);
       const drawH = Math.round(img.height * ratio);
@@ -504,27 +555,50 @@ async function renderEventSlide(
       ctx.restore();
     }
 
-    // Tipografía inferior flotante (sin cajas ni líneas)
-    ctx.fillStyle = "#E8C476";
-    ctx.font = "700 26px system-ui, -apple-system, sans-serif";
-    ctx.fillText(`${catLabel}   ·   📍 ${lugarText}`, 72, HEIGHT - 395);
+    // 3. Bloque de Texto (Arriba o Abajo)
+    if (!soloFlyer) {
+      ctx.textAlign = isCentered ? "center" : "left";
+      const baseTextY = textoEnArriba
+        ? layout.posicionBadges === "arriba"
+          ? 200
+          : 120
+        : layout.posicionBadges === "abajo"
+        ? HEIGHT - 455
+        : HEIGHT - 395;
 
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = "700 54px Georgia, serif";
-    const lines = wrapText(ctx, ev.titulo, WIDTH - 144, 3);
-    let ty = HEIGHT - 325;
-    for (const l of lines) {
-      ctx.fillText(l, 72, ty);
-      ty += 66;
+      let cursorY = baseTextY;
+      if (layout.mostrarCategoria) {
+        ctx.fillStyle = "#E8C476";
+        ctx.font = "700 26px system-ui, -apple-system, sans-serif";
+        ctx.fillText(`${catLabel}   ·   📍 ${lugarText}`, textX, cursorY);
+        cursorY += 66;
+      }
+
+      if (layout.mostrarTitulo) {
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "700 54px Georgia, serif";
+        const lines = wrapText(ctx, ev.titulo, WIDTH - 144, 3);
+        for (const l of lines) {
+          ctx.fillText(l, textX, cursorY);
+          cursorY += 64;
+        }
+      }
+      ctx.textAlign = "left";
     }
 
-    ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
-    ctx.font = "600 26px system-ui, -apple-system, sans-serif";
-    ctx.fillText(`💰 ${precioText}`, 72, HEIGHT - 96);
+    // 4. Pie (Precio + padonde.lat)
+    const footerY = layout.posicionBadges === "abajo" ? HEIGHT - 205 : HEIGHT - 96;
+    if (layout.mostrarPrecio && !soloFlyer) {
+      ctx.fillStyle = "rgba(255, 255, 255, 0.82)";
+      ctx.font = "600 26px system-ui, -apple-system, sans-serif";
+      ctx.fillText(`💰 ${precioText}`, 72, footerY);
+    }
 
-    ctx.fillStyle = "#E8C476";
-    ctx.font = "700 28px Georgia, serif";
-    ctx.fillText("padonde.lat", WIDTH - 235, HEIGHT - 96);
+    if (layout.mostrarMarcaUrl) {
+      ctx.fillStyle = "#E8C476";
+      ctx.font = "700 28px Georgia, serif";
+      ctx.fillText("padonde.lat", WIDTH - 235, footerY);
+    }
   } else {
     // Editorial Crema o Noche Rumba (sin bordes ni líneas duras)
     ctx.fillStyle = p.bg;
@@ -722,6 +796,7 @@ export function KitRedesStoriesGenerator({ eventos }: KitRedesStoriesGeneratorPr
   const [copiedCaption, setCopiedCaption] = useState(false);
   const [copiedSlideId, setCopiedSlideId] = useState<string | null>(null);
   const [previewIdx, setPreviewIdx] = useState<number | null>(null);
+  const [layout, setLayout] = useState<StoryLayoutOptions>(DEFAULT_LAYOUT);
 
   const zonasDisponibles = useMemo(() => {
     const map = new Map<string, string>();
@@ -798,7 +873,7 @@ export function KitRedesStoriesGenerator({ eventos }: KitRedesStoriesGeneratorPr
       }
       for (let i = 0; i < eventosSeleccionados.length; i++) {
         const slideIdx = incluirPortada ? i + 2 : i + 1;
-        result.push(await renderEventSlide(eventosSeleccionados[i], slideIdx, plantilla));
+        result.push(await renderEventSlide(eventosSeleccionados[i], slideIdx, plantilla, layout));
       }
       if (incluirCierre) {
         result.push(await renderClosingSlide(zonaLabel, plantilla));
@@ -1012,6 +1087,121 @@ export function KitRedesStoriesGenerator({ eventos }: KitRedesStoriesGeneratorPr
           </div>
         </div>
 
+        {/* Personalización de Badges y Posición */}
+        <div className="pt-3 border-t border-stone-light/60 space-y-3">
+          <div className="flex items-center justify-between">
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-stone">
+              4. Personalizar badges y posición (opcional)
+            </label>
+            <button
+              type="button"
+              onClick={() => setLayout(DEFAULT_LAYOUT)}
+              className="text-[11px] font-semibold text-stone hover:text-forest underline cursor-pointer"
+            >
+              Restaurar por defecto
+            </button>
+          </div>
+
+          {/* Visibilidad */}
+          <div className="flex flex-wrap gap-3 text-xs text-forest">
+            {(
+              [
+                { key: "mostrarZona", label: "Badge Zona" },
+                { key: "mostrarHora", label: "Badge Hora" },
+                { key: "mostrarCategoria", label: "Categoría y lugar" },
+                { key: "mostrarTitulo", label: "Título" },
+                { key: "mostrarPrecio", label: "Precio" },
+                { key: "mostrarMarcaUrl", label: "padonde.lat" },
+              ] as { key: keyof StoryLayoutOptions; label: string }[]
+            ).map((item) => (
+              <label key={item.key} className="inline-flex items-center gap-1.5 cursor-pointer font-medium">
+                <input
+                  type="checkbox"
+                  checked={Boolean(layout[item.key])}
+                  onChange={(e) =>
+                    setLayout((prev) => ({ ...prev, [item.key]: e.target.checked }))
+                  }
+                  className="accent-forest w-3.5 h-3.5 rounded"
+                />
+                {item.label}
+              </label>
+            ))}
+          </div>
+
+          {/* Posiciones y Alineación */}
+          <div className="flex flex-wrap items-center gap-4 text-[11px]">
+            <div className="flex items-center gap-1.5">
+              <span className="font-bold text-stone uppercase">Texto:</span>
+              {(
+                [
+                  { id: "abajo", label: "⬇️ Abajo" },
+                  { id: "arriba", label: "⬆️ Arriba" },
+                  { id: "solo_flyer", label: "🖼️ Solo Flyer" },
+                ] as const
+              ).map((pos) => (
+                <button
+                  key={pos.id}
+                  type="button"
+                  onClick={() => setLayout((prev) => ({ ...prev, posicionTexto: pos.id }))}
+                  className={`px-2.5 py-1 rounded-full font-bold border transition-colors cursor-pointer ${
+                    layout.posicionTexto === pos.id
+                      ? "bg-forest text-cream border-forest"
+                      : "bg-cream/60 text-forest border-stone-light/80 hover:bg-cream"
+                  }`}
+                >
+                  {pos.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <span className="font-bold text-stone uppercase">Badges:</span>
+              {(
+                [
+                  { id: "arriba", label: "⬆️ Arriba" },
+                  { id: "abajo", label: "⬇️ Abajo" },
+                ] as const
+              ).map((pos) => (
+                <button
+                  key={pos.id}
+                  type="button"
+                  onClick={() => setLayout((prev) => ({ ...prev, posicionBadges: pos.id }))}
+                  className={`px-2.5 py-1 rounded-full font-bold border transition-colors cursor-pointer ${
+                    layout.posicionBadges === pos.id
+                      ? "bg-forest text-cream border-forest"
+                      : "bg-cream/60 text-forest border-stone-light/80 hover:bg-cream"
+                  }`}
+                >
+                  {pos.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <span className="font-bold text-stone uppercase">Alineación:</span>
+              {(
+                [
+                  { id: "izquierda", label: "⬅️ Izq" },
+                  { id: "centro", label: "↔️ Centro" },
+                ] as const
+              ).map((al) => (
+                <button
+                  key={al.id}
+                  type="button"
+                  onClick={() => setLayout((prev) => ({ ...prev, alineacion: al.id }))}
+                  className={`px-2.5 py-1 rounded-full font-bold border transition-colors cursor-pointer ${
+                    layout.alineacion === al.id
+                      ? "bg-forest text-cream border-forest"
+                      : "bg-cream/60 text-forest border-stone-light/80 hover:bg-cream"
+                  }`}
+                >
+                  {al.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
         {/* Opciones de armado */}
         <div className="flex flex-wrap items-center gap-4 text-xs text-forest pt-2 border-t border-stone-light/60">
           <label className="inline-flex items-center gap-2 cursor-pointer font-medium">
@@ -1047,7 +1237,7 @@ export function KitRedesStoriesGenerator({ eventos }: KitRedesStoriesGeneratorPr
         <div className="border-t border-stone-light/60 pt-4">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-bold uppercase tracking-wider text-stone">
-              4. Planes incluidos ({eventosSeleccionados.length} de {eventosFiltrados.length})
+              5. Planes incluidos ({eventosSeleccionados.length} de {eventosFiltrados.length})
             </span>
             <div className="flex gap-3">
               <button
