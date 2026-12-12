@@ -168,7 +168,15 @@ export function EventUpsertForm({
   });
 
   const [instagram, setInstagram] = useState(() => {
-    if (initialEvento) return (initialEvento.negocio as any)?.instagram || "";
+    if (initialEvento) {
+      const fromEvento = (initialEvento.negocio as any)?.instagram;
+      if (fromEvento) return fromEvento;
+      const targetId = initialEvento.negocio_id || (initialEvento.negocio as any)?.id;
+      const match =
+        (aliados || []).find((a) => a.id === targetId) ||
+        (negocios as any[] || []).find((n) => n.id === targetId);
+      return match?.instagram || "";
+    }
     return initialNegocio?.instagram || "";
   });
 

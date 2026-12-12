@@ -568,14 +568,14 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
                   <GoogleRatingBadge reputacion={googleReputacion} />
                 )}
 
-                {evento.negocio.instagram && (
+                {evento.negocio.instagram?.replace(/^@/, "").trim() && (
                   <a
-                    href={`https://instagram.com/${evento.negocio.instagram.replace("@", "")}`}
+                    href={`https://instagram.com/${evento.negocio.instagram.replace(/^@/, "").trim()}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-xs text-terra hover:text-terra-dark font-medium underline underline-offset-2"
                   >
-                    {evento.negocio.instagram}
+                    @{evento.negocio.instagram.replace(/^@/, "").trim()}
                   </a>
                 )}
               </div>

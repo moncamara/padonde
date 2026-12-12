@@ -100,6 +100,7 @@ export default async function AdminDashboardPage({
         id,
         nombre,
         whatsapp,
+        instagram,
         google_rating,
         google_total_reviews,
         google_maps_url,
@@ -133,7 +134,8 @@ export default async function AdminDashboardPage({
         negocio:negocios (
           id,
           nombre,
-          whatsapp
+          whatsapp,
+          instagram
         )
       `)
       .order("fecha_inicio", { ascending: false });

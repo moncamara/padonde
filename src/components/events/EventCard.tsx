@@ -247,6 +247,26 @@ export function EventCard({ evento: rawEvento, zona, priority = false }: EventCa
                 </>
               );
             })()}
+            {(() => {
+              const igHandle = String(evento.negocio?.instagram || "").replace(/^@/, "").trim();
+              if (!igHandle) return null;
+              return (
+                <>
+                  <span>·</span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      window.open(`https://instagram.com/${igHandle}`, "_blank", "noopener,noreferrer");
+                    }}
+                    className="text-terra hover:text-terra-dark font-medium hover:underline cursor-pointer text-[11px]"
+                  >
+                    @{igHandle}
+                  </button>
+                </>
+              );
+            })()}
           </div>
 
           {/* Título de la Experiencia en Tipografía Serif */}
