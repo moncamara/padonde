@@ -1529,9 +1529,7 @@ export function EventUpsertForm({
           whatsapp: whatsapp.trim(),
           instagram: instagram.trim() || null,
           zonaSlug,
-          googleReputacion: googleReputacion || undefined,
           galeriaFotos: galeriaFotos.length > 0 ? galeriaFotos : undefined,
-          googleReviewUrl: reviewUrlFinal,
           menuFotos: menuFotos.length > 0 ? menuFotos : undefined,
           menuUrl: menuUrl.trim() || undefined,
           menuInteractivo,
@@ -3250,103 +3248,6 @@ export function EventUpsertForm({
               🏍️ Motominca (Tarifario Oficial de Mototaxis &amp; Rutas)
             </option>
           </select>
-        </div>
-      </div>
-
-      {/* 6. REPUTACIÓN DE GOOGLE (OPCIONAL Y SINCRONIZADA) */}
-      <div className="bg-white/80 p-4 sm:p-5 rounded-3xl border border-stone-light/70 shadow-2xs space-y-4">
-        <h3 className="font-serif text-sm font-bold text-forest uppercase tracking-wider flex items-center gap-1.5 border-b border-stone-light/40 pb-2.5">
-          <span>⭐</span> 6. Reputación de Google Maps
-        </h3>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 font-sans">
-          <div>
-            <label className="block text-xs font-semibold text-forest mb-1">
-              Calificación (Rating)
-            </label>
-            <input
-              type="number"
-              step="0.1"
-              min="1"
-              max="5"
-              value={ratingGoogle}
-              onChange={(e) => setRatingGoogle(e.target.value)}
-              placeholder="Ej. 4.8"
-              className="w-full p-2.5 text-xs bg-white rounded-xl border border-stone-light/80 text-forest outline-none focus:ring-1 focus:ring-forest"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-forest mb-1">
-              Total de Reseñas en Google
-            </label>
-            <input
-              type="number"
-              min="0"
-              value={reviewsGoogle}
-              onChange={(e) => setReviewsGoogle(e.target.value)}
-              placeholder="Ej. 182"
-              className="w-full p-2.5 text-xs bg-white rounded-xl border border-stone-light/80 text-forest outline-none focus:ring-1 focus:ring-forest"
-            />
-          </div>
-
-          <div className="sm:col-span-2">
-            <label className="block text-xs font-semibold text-forest mb-1">
-              Enlace de Google Maps del Establecimiento
-            </label>
-            <input
-              type="url"
-              value={mapsUrl}
-              onChange={(e) => {
-                const val = e.target.value;
-                setMapsUrl(val);
-                const autoReview = extraerGoogleReviewUrl(val);
-                if (autoReview && !googleReviewUrl) {
-                  setGoogleReviewUrl(autoReview);
-                }
-              }}
-              placeholder="https://www.google.com/maps/place/NombreNegocio/@... o con ?cid=..."
-              className="w-full p-2.5 text-xs bg-white rounded-xl border border-stone-light/80 text-forest outline-none focus:ring-1 focus:ring-forest"
-            />
-            {mapsUrl.trim() && (
-              <div className="mt-1.5">
-                {extraerGoogleReviewUrl(mapsUrl) ? (
-                  <div className="flex items-center gap-1.5 text-[11px] text-emerald-800 bg-emerald-50 px-2.5 py-1.5 rounded-xl border border-emerald-200">
-                    <span>⭐</span>
-                    <span>
-                      <strong>Ficha identificada con éxito:</strong> Conecta el mapa y activa las estrellas de calificación para los clientes.
-                    </span>
-                  </div>
-                ) : (
-                  <div className="flex items-start gap-1.5 text-[11px] text-amber-800 bg-amber-50 px-2.5 py-1.5 rounded-xl border border-amber-200">
-                    <span className="shrink-0 mt-0.5">ℹ️</span>
-                    <span>
-                      <strong>Recomendación:</strong> Para apuntar a las estrellas de opiniones, usa el enlace completo de la ficha (debe decir <code>/maps/place/...</code> o tener <code>?cid=...</code>).
-                    </span>
-                  </div>
-                )}
-              </div>
-            )}
-            <p className="text-[11px] text-stone mt-1 leading-relaxed">
-              📍 Abre el perfil del negocio en Google Maps desde el navegador y copia la URL completa de la barra de direcciones (ej. <code>https://www.google.com/maps/place/Nombre/@...</code>).
-            </p>
-          </div>
-
-          <div className="sm:col-span-2">
-            <label className="block text-xs font-semibold text-forest mb-1">
-              Enlace Directo para Dejar Reseña en Google <span className="text-stone font-normal">(opcional - generado automáticamente)</span>
-            </label>
-            <input
-              type="url"
-              value={googleReviewUrl}
-              onChange={(e) => setGoogleReviewUrl(e.target.value)}
-              placeholder="https://search.google.com/local/writereview?placeid=... o https://g.page/r/..."
-              className="w-full p-2.5 text-xs bg-white rounded-xl border border-stone-light/80 text-forest outline-none focus:ring-1 focus:ring-forest"
-            />
-            <p className="text-[10px] text-stone mt-0.5">
-              Si dejas este campo en blanco, se genera automáticamente a partir del enlace de Google Maps anterior.
-            </p>
-          </div>
         </div>
       </div>
 
