@@ -669,7 +669,7 @@ export function AdminEventList({
 
                   {ev.tipo === "hospedaje" ? (
                     <Link
-                      href="/admin/hospedajes"
+                      href={`/admin/hospedajes?editar=${encodeURIComponent(ev.id)}`}
                       className="text-xs text-forest hover:text-terra px-2.5 py-1.5 rounded-xl border border-stone-light/70 bg-white/80 hover:bg-white transition-colors flex items-center gap-1 font-semibold font-sans shadow-2xs"
                       title="Editar habitaciones, fotos y tarifas en el módulo de Hospedajes"
                     >
