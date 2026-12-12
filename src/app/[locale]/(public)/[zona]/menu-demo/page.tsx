@@ -5,6 +5,7 @@ import { SILOCIBE_MENU } from "@/data/menus/silocibeMenu";
 import { MAMO_MENU } from "@/data/menus/mamoMenu";
 import { TEMAS_MENU, type TemaMenuId } from "@/components/menu/menuThemes";
 import { getEventoById } from "@/lib/supabase/queries";
+import { extraerGoogleReviewUrl } from "@/lib/utils";
 import type { Metadata } from "next";
 
 interface MenuDemoPageProps {
@@ -161,10 +162,17 @@ export default async function MenuDemoPage({
           evento.negocio?.whatsapp ||
           "573218507204",
         googleMapsUrl:
-          (dbMenu as any)?.googleMapsUrl ||
+          (evento.negocio as any)?.google_review_url ||
           evento.metadata_hospedaje?.google_review_url ||
-          (evento.metadata_hospedaje?.google_reputacion as any)?.maps_url ||
-          "https://search.google.com/local/writereview?placeid=ChIJKy680-Lx9I4Rk89-h79nh9s",
+          extraerGoogleReviewUrl((evento.metadata_hospedaje?.google_reputacion as any)?.maps_url) ||
+          extraerGoogleReviewUrl((evento.negocio as any)?.google_maps_url) ||
+          extraerGoogleReviewUrl((dbMenu as any)?.googleMapsUrl) ||
+          ((dbMenu as any)?.googleMapsUrl?.includes("writereview")
+            ? (dbMenu as any).googleMapsUrl
+            : undefined) ||
+          (isSilocibe
+            ? "https://search.google.com/local/writereview?placeid=ChIJKy680-Lx9I4Rk89-h79nh9s"
+            : ""),
         pdfOriginalUrl:
           (dbMenu as any)?.pdfOriginalUrl ||
           evento.metadata_hospedaje?.menu_url ||
@@ -185,6 +193,12 @@ export default async function MenuDemoPage({
         ...LAZY_CAT_MENU,
         id: "menu-" + nombreNegocio.toLowerCase().replace(/\s+/g, "-"),
         negocioNombre: nombreNegocio,
+        googleMapsUrl:
+          (evento.negocio as any)?.google_review_url ||
+          evento.metadata_hospedaje?.google_review_url ||
+          extraerGoogleReviewUrl((evento.metadata_hospedaje?.google_reputacion as any)?.maps_url) ||
+          extraerGoogleReviewUrl((evento.negocio as any)?.google_maps_url) ||
+          "",
         subtitulo: {
           es: `Carta Digital · ${nombreNegocio}`,
           en: `Digital Menu · ${nombreNegocio}`,

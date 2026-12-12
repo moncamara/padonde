@@ -7,6 +7,7 @@ import { LAZY_CAT_MENU } from "@/data/menus/lazyCatMenu";
 import { SILOCIBE_MENU } from "@/data/menus/silocibeMenu";
 import { MAMO_MENU } from "@/data/menus/mamoMenu";
 import { getEventoById } from "@/lib/supabase/queries";
+import { extraerGoogleReviewUrl } from "@/lib/utils";
 import type { PedidosMenuConfig } from "@/lib/types";
 
 interface CartaPublicaPageProps {
@@ -113,9 +114,12 @@ export default async function CartaPublicaPage({ params }: CartaPublicaPageProps
       negocioNombre: dbMenu.negocioNombre || evento.negocio?.nombre || evento.titulo,
       whatsapp: dbMenu.whatsapp || evento.negocio?.whatsapp || "573218507204",
       googleMapsUrl:
-        dbMenu.googleMapsUrl ||
+        (evento.negocio as any)?.google_review_url ||
         meta?.google_review_url ||
-        (meta?.google_reputacion as any)?.maps_url ||
+        extraerGoogleReviewUrl((meta?.google_reputacion as any)?.maps_url) ||
+        extraerGoogleReviewUrl((evento.negocio as any)?.google_maps_url) ||
+        extraerGoogleReviewUrl(dbMenu.googleMapsUrl) ||
+        (dbMenu.googleMapsUrl?.includes("writereview") ? dbMenu.googleMapsUrl : undefined) ||
         "",
       pdfOriginalUrl: dbMenu.pdfOriginalUrl || meta?.menu_url || "",
     };
@@ -130,6 +134,12 @@ export default async function CartaPublicaPage({ params }: CartaPublicaPageProps
       id: `menu-${evento.id}`,
       negocioNombre: nombreNegocio,
       whatsapp: evento.negocio?.whatsapp || LAZY_CAT_MENU.whatsapp,
+      googleMapsUrl:
+        (evento.negocio as any)?.google_review_url ||
+        meta?.google_review_url ||
+        extraerGoogleReviewUrl((meta?.google_reputacion as any)?.maps_url) ||
+        extraerGoogleReviewUrl((evento.negocio as any)?.google_maps_url) ||
+        "",
       subtitulo: {
         es: `Carta Digital · ${nombreNegocio}`,
         en: `Digital Menu · ${nombreNegocio}`,
