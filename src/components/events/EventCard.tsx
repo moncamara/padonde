@@ -11,6 +11,7 @@ import {
   obtenerFotoPortada,
   extraerGoogleReviewUrl,
   extraerRecurrencia,
+  esDestacadoVigente,
 } from "@/lib/utils";
 import { getEventoTraducido } from "@/lib/translations/eventosTraducciones";
 import type { EventoConNegocio } from "@/lib/types";
@@ -65,7 +66,7 @@ export function EventCard({ evento: rawEvento, zona, priority = false }: EventCa
   // Foto de portada: configurable mediante ROTACION_PORTADAS_CONFIG (estática fija por defecto)
   const fotoPortada = obtenerFotoPortada(evento);
 
-  const esDestacado = Boolean(evento.destacado || (evento as any).es_destacado);
+  const esDestacado = esDestacadoVigente(evento);
 
   // 1. Insignia Estática Null-Safe "🌿 Recomendado por locales"
   const esRecomendadoLocal = Boolean(

@@ -15,6 +15,7 @@ import { useSwipeCategoryNav } from "@/hooks/useSwipeCategoryNav";
 import {
   eventoCoincideConFiltroTiempo,
   esEventoVigente,
+  esDestacadoVigente,
   getFechaYMDColombia,
   getFechaYMDDesdeISO,
   getMinutosDelDiaColombia,
@@ -363,8 +364,8 @@ export function EventFeed({
       }
 
       // 1. Nivel 1 — Destacados Pactados (Inamovible dentro de su bloque en "Todos" y en cada Categoría):
-      const esDestacadoA = Boolean(a.destacado || (a as any).es_destacado);
-      const esDestacadoB = Boolean(b.destacado || (b as any).es_destacado);
+      const esDestacadoA = esDestacadoVigente(a, now);
+      const esDestacadoB = esDestacadoVigente(b, now);
       if (esDestacadoA !== esDestacadoB) {
         return esDestacadoA ? -1 : 1;
       }

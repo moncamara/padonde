@@ -631,6 +631,11 @@ export function AdminEventList({
                       (ev.metadata_hospedaje as any)?.orden_destacado ??
                       99
                     }
+                    destacadoHastaInicial={
+                      (ev as any).destacado_hasta ??
+                      (ev.metadata_hospedaje as any)?.destacado_hasta ??
+                      null
+                    }
                   />
                 </div>
 

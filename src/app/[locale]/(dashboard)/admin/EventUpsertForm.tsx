@@ -17,6 +17,8 @@ import {
   getFechaYMDColombia,
   extraerGoogleReviewUrl,
   normalizarTextoBusqueda,
+  calcularDestacadoHastaColombiaISO,
+  fechaYMDADestacadoHastaISO,
 } from "@/lib/utils";
 import {
   uploadEventImage,
@@ -1063,6 +1065,11 @@ export function EventUpsertForm({
 
   // 10. Opciones de Publicación / Estados
   const [isFeatured, setIsFeatured] = useState(Boolean(initialEvento?.destacado));
+  const [destacadoHasta, setDestacadoHasta] = useState<string | null>(
+    (initialEvento as any)?.destacado_hasta ??
+      initialEvento?.metadata_hospedaje?.destacado_hasta ??
+      null
+  );
   const [isActive, setIsActive] = useState(
     initialEvento?.activo !== undefined ? Boolean(initialEvento.activo) : true
   );
@@ -1484,6 +1491,7 @@ export function EventUpsertForm({
               : null,
           posicionPortada: posicionPortada || "50%",
           precioDesde,
+          destacadoHasta: isFeatured ? destacadoHasta : null,
         });
 
         if (!res.success) {
@@ -1550,6 +1558,7 @@ export function EventUpsertForm({
               : null,
           posicionPortada: posicionPortada || "50%",
           precioDesde,
+          destacadoHasta: isFeatured ? destacadoHasta : null,
         });
 
         if (!res.success) {
@@ -3277,6 +3286,79 @@ export function EventUpsertForm({
             <span>{isFeatured ? "⭐ Destacado" : "⚪ Normal (Estándar)"}</span>
           </button>
         </div>
+
+        {isFeatured && (
+          <div className="pt-2.5 border-t border-stone-light/40 space-y-2">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <span className="text-[11px] font-bold text-forest">
+                ⏳ Vigencia del Destacado
+              </span>
+              {destacadoHasta && new Date(destacadoHasta).getTime() < Date.now() ? (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200">
+                  ★ Destacado vencido ({getFechaYMDColombia(new Date(destacadoHasta))})
+                </span>
+              ) : destacadoHasta ? (
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                  Vigente hasta {getFechaYMDColombia(new Date(destacadoHasta))}
+                </span>
+              ) : (
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-stone-100 text-stone-700">
+                  ∞ Indefinido
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { label: "Fin de semana (3 días)", dias: 3 },
+                { label: "1 semana (7 días)", dias: 7 },
+                { label: "15 días", dias: 15 },
+                { label: "1 mes (30 días)", dias: 30 },
+              ].map((opt) => (
+                <button
+                  key={opt.dias}
+                  type="button"
+                  onClick={() =>
+                    setDestacadoHasta(calcularDestacadoHastaColombiaISO(opt.dias))
+                  }
+                  className="px-2.5 py-1 rounded-xl bg-cream hover:bg-forest hover:text-white text-forest text-[11px] font-semibold border border-stone-light/70 transition-colors cursor-pointer"
+                >
+                  {opt.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setDestacadoHasta(null)}
+                className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold border transition-colors cursor-pointer ${
+                  !destacadoHasta
+                    ? "bg-forest text-white border-forest"
+                    : "bg-white text-stone border-stone-light/70 hover:text-forest"
+                }`}
+              >
+                Indefinido
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <label className="text-[11px] text-stone font-medium">
+                Fecha exacta:
+              </label>
+              <input
+                type="date"
+                value={
+                  destacadoHasta
+                    ? getFechaYMDColombia(new Date(destacadoHasta))
+                    : ""
+                }
+                onChange={(e) => {
+                  const iso = fechaYMDADestacadoHastaISO(e.target.value);
+                  setDestacadoHasta(iso);
+                }}
+                className="px-2.5 py-1 text-xs rounded-xl border border-stone-light/80 bg-white text-forest"
+              />
+            </div>
+          </div>
+        )}
 
         {mode === "editar" && (
           <div className="pt-2 border-t border-stone-light/40 flex items-center justify-between">

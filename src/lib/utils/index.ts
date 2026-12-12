@@ -1111,4 +1111,66 @@ export function getServicioGoogleInfo(servicio?: {
   };
 }
 
+/**
+ * Resuelve la fecha límite `destacado_hasta` (columna directa o respaldo en metadata_hospedaje).
+ */
+export function getDestacadoHastaISO(evento: any): string | null {
+  const raw = evento?.destacado_hasta ?? evento?.metadata_hospedaje?.destacado_hasta;
+  if (!raw || typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+/**
+ * Evalúa si un evento/hospedaje tiene su estado `Destacado` vigente en este momento.
+ * - Si `!destacado` (ni `es_destacado`): `false`
+ * - Si `destacado && !destacado_hasta`: `true` (destacado indefinido)
+ * - Si `destacado_hasta` existe: `new Date(destacado_hasta).getTime() >= nowColombia.getTime()`
+ */
+export function esDestacadoVigente(
+  evento: any,
+  nowColombia: Date = new Date()
+): boolean {
+  const esDest = Boolean(evento?.destacado || evento?.es_destacado);
+  if (!esDest) return false;
+  const hasta = getDestacadoHastaISO(evento);
+  if (!hasta) return true;
+  const ts = new Date(hasta).getTime();
+  if (Number.isNaN(ts)) return true;
+  return ts >= nowColombia.getTime();
+}
+
+/**
+ * Retorna `true` únicamente cuando `destacado === true` pero `destacado_hasta` ya expiró.
+ */
+export function esDestacadoVencido(
+  evento: any,
+  nowColombia: Date = new Date()
+): boolean {
+  const esDest = Boolean(evento?.destacado || evento?.es_destacado);
+  if (!esDest) return false;
+  return !esDestacadoVigente(evento, nowColombia);
+}
+
+/**
+ * Calcula la fecha límite ISO (`23:59:59-05:00` hora Colombia) sumando `dias` desde hoy.
+ */
+export function calcularDestacadoHastaColombiaISO(dias: number): string {
+  const hoyYMD = getFechaYMDColombia(new Date());
+  const base = new Date(`${hoyYMD}T12:00:00-05:00`);
+  base.setDate(base.getDate() + Math.max(0, Math.round(dias)));
+  const targetYMD = getFechaYMDColombia(base);
+  return new Date(`${targetYMD}T23:59:59-05:00`).toISOString();
+}
+
+/**
+ * Convierte un valor de `<input type="date">` (`YYYY-MM-DD`) a ISO `23:59:59-05:00` en Colombia.
+ */
+export function fechaYMDADestacadoHastaISO(ymd: string): string | null {
+  const clean = ymd.trim().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(clean)) return null;
+  return new Date(`${clean}T23:59:59-05:00`).toISOString();
+}
+
+
 

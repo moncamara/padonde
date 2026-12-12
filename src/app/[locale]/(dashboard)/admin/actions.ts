@@ -84,6 +84,7 @@ export interface AdminPublishInput {
   fechaLimiteVigencia?: string | null;
   posicionPortada?: string;
   precioDesde?: boolean;
+  destacadoHasta?: string | null;
 }
 
 export interface AdminPublishResult {
@@ -290,10 +291,12 @@ export async function adminPublishEventAction(
         "https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=800&q=80",
       video_url: input.videoUrl || null,
       destacado: Boolean(input.isFeatured),
+      ...(input.destacadoHasta ? { destacado_hasta: input.destacadoHasta } : {}),
       tiene_boleteria: false,
       activo: input.activo !== undefined ? Boolean(input.activo) : true,
       metadata_hospedaje: {
         ultima_edicion: new Date().toISOString(),
+        ...(input.destacadoHasta ? { destacado_hasta: input.destacadoHasta } : {}),
         ...(input.posicionPortada ? { posicion_portada: input.posicionPortada } : {}),
         ...(input.precioDesde !== undefined ? { precio_desde: input.precioDesde } : {}),
         ...(input.googleReputacion ? { google_reputacion: input.googleReputacion } : {}),
@@ -538,6 +541,28 @@ function revalidarRutasCarteleraPublica() {
   revalidatePath(`/[locale]/admin/hospedajes`, "page");
 }
 
+async function revalidarEventoConcreto(supabase: any, eventoId: string) {
+  try {
+    const { data: ev } = await supabase
+      .from("eventos")
+      .select("id, slug, zona:zonas(slug)")
+      .eq("id", eventoId)
+      .maybeSingle();
+
+    const zSlug = (Array.isArray(ev?.zona) ? ev.zona[0]?.slug : ev?.zona?.slug) || "minca";
+    const slugOId = ev?.slug || ev?.id || eventoId;
+
+    for (const loc of ["es", "en", "fr", "de"]) {
+      revalidatePath(`/${loc}/${zSlug}`);
+      revalidatePath(`/${loc}/${zSlug}/${slugOId}`);
+    }
+    revalidatePath("/es/admin");
+    revalidatePath("/es/admin/hospedajes");
+  } catch {
+    revalidarRutasCarteleraPublica();
+  }
+}
+
 /**
  * Server Action para alternar el estado destacado de un evento (Monetización por visibilidad).
  */
@@ -563,11 +588,74 @@ export async function toggleEventoDestacadoAction(eventoId: string, nuevoEstado:
       return { success: false, error: error.message };
     }
 
+    await revalidarEventoConcreto(supabase, eventoId);
     revalidarRutasCarteleraPublica();
     return { success: true };
   } catch (err) {
     console.error("Excepción en toggleEventoDestacadoAction:", err);
     return { success: false };
+  }
+}
+
+/**
+ * Server Action para programar la fecha límite (`destacado_hasta`) de un evento o hospedaje destacado.
+ */
+export async function actualizarDestacadoHastaAction(
+  eventoId: string,
+  destacadoHasta: string | null
+) {
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return { success: false, error: "No autenticado" };
+    }
+
+    const valorNormalizado = destacadoHasta?.trim() || null;
+
+    const { data: evActual } = await supabase
+      .from("eventos")
+      .select("metadata_hospedaje")
+      .eq("id", eventoId)
+      .single();
+
+    const currentMeta = (evActual?.metadata_hospedaje as Record<string, any>) || {};
+    const updatedMeta = { ...currentMeta };
+    if (valorNormalizado) {
+      updatedMeta.destacado_hasta = valorNormalizado;
+    } else {
+      delete updatedMeta.destacado_hasta;
+    }
+
+    let { error } = await supabase
+      .from("eventos")
+      .update({
+        destacado_hasta: valorNormalizado,
+        metadata_hospedaje: updatedMeta,
+      } as any)
+      .eq("id", eventoId);
+
+    if (error && error.code === "42703") {
+      const retry = await supabase
+        .from("eventos")
+        .update({ metadata_hospedaje: updatedMeta })
+        .eq("id", eventoId);
+      error = retry.error;
+    }
+
+    if (error) {
+      console.error("Error al actualizar destacado_hasta en Supabase:", error);
+      return { success: false, error: error.message };
+    }
+
+    await revalidarEventoConcreto(supabase, eventoId);
+    return { success: true, destacadoHasta: valorNormalizado };
+  } catch (err: any) {
+    console.error("Excepción en actualizarDestacadoHastaAction:", err);
+    return { success: false, error: err?.message || "Error inesperado" };
   }
 }
 
@@ -1041,6 +1129,7 @@ export interface EditarEventoAdminInput {
   fechaLimiteVigencia?: string | null;
   posicionPortada?: string;
   precioDesde?: boolean;
+  destacadoHasta?: string | null;
 }
 
 /**
@@ -1463,6 +1552,16 @@ export async function editarEventoAdminAction(input: EditarEventoAdminInput) {
       }
     }
 
+    if (input.destacadoHasta !== undefined) {
+      const valHasta = input.destacadoHasta?.trim() || null;
+      if (valHasta) {
+        currentMeta.destacado_hasta = valHasta;
+      } else {
+        delete currentMeta.destacado_hasta;
+      }
+      updatePayload.destacado_hasta = valHasta;
+    }
+
     updatePayload.metadata_hospedaje = currentMeta;
 
 
@@ -1481,6 +1580,7 @@ export async function editarEventoAdminAction(input: EditarEventoAdminInput) {
 
     if (error && error.code === "42703") {
       delete updatePayload.traducciones;
+      delete updatePayload.destacado_hasta;
       const fallbackRes = await supabase
         .from("eventos")
         .update(updatePayload)

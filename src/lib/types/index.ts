@@ -75,6 +75,7 @@ export type Evento = {
   video_url?: string | null;
   destacado: boolean;              // Los planes pro/premium pueden destacar eventos
   orden_destacado?: number | null; // Prioridad manual entre destacados (1, 2, 3 o 99 = Auto)
+  destacado_hasta?: string | null; // Fecha ISO límite de vigencia como destacado (null = indefinido)
   tiene_boleteria: boolean;        // Si tiene venta de tickets integrada
   activo: boolean;
   created_at: string;
@@ -221,6 +222,7 @@ export type HospedajeMetadata = {
   badge_local?: boolean;
   badges?: (string | BadgeHabitacion)[];
   orden_destacado?: number | null;
+  destacado_hasta?: string | null;
   expediciones_data?: ExpedicionesCatalogData | null; // Catálogo interactivo de expediciones y tours
 };
 

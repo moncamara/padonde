@@ -578,6 +578,16 @@ export function AdminHospedajesList({
                       <ToggleDestacadoButton
                         eventoId={hosp.id}
                         destacadoInicial={Boolean(hosp.destacado)}
+                        ordenInicial={
+                          hosp.orden_destacado ??
+                          hosp.metadata_hospedaje?.orden_destacado ??
+                          99
+                        }
+                        destacadoHastaInicial={
+                          hosp.destacado_hasta ??
+                          hosp.metadata_hospedaje?.destacado_hasta ??
+                          null
+                        }
                       />
                       <button
                         type="button"
