@@ -138,6 +138,18 @@ export function AdminHospedajesList({
   const [lineaRapida, setLineaRapida] = useState("");
   const [isInvestigando, setIsInvestigando] = useState(false);
   const [hospedajeEnEdicion, setHospedajeEnEdicion] = useState<any | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const editarId = params.get("editar");
+    if (!editarId) return;
+    const encontrado = hospedajes.find((h) => h.id === editarId);
+    if (encontrado) {
+      setHospedajeEnEdicion(encontrado);
+      setModalAbierto(true);
+    }
+  }, [hospedajes]);
   const [hospedajeANotificar, setHospedajeANotificar] = useState<EventoNotificarData | null>(null);
   const [qrFichaData, setQrFichaData] = useState<{
     nombre: string;
@@ -695,6 +707,9 @@ export function AdminHospedajesList({
           onClose={() => {
             setModalAbierto(false);
             setAbrirConJson(false);
+            if (typeof window !== "undefined" && window.location.search.includes("editar=")) {
+              window.history.replaceState(null, "", window.location.pathname);
+            }
           }}
           onSaved={(updated) => {
             if (!updated?.id) return;

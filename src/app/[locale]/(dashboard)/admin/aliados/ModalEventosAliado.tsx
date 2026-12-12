@@ -247,9 +247,9 @@ export function ModalEventosAliado({
                       {/* Botón Editar Evento o Hospedaje */}
                       {ev.tipo === "hospedaje" ? (
                         <Link
-                          href="/admin/hospedajes"
+                          href={`/admin/hospedajes?editar=${encodeURIComponent(ev.id)}`}
                           className="px-2.5 py-1 rounded-xl text-xs font-semibold text-forest bg-white border border-stone-light hover:bg-stone-50 transition-colors flex items-center gap-1 shadow-2xs"
-                          title="Gestionar en el módulo especializado de Hospedajes"
+                          title="Editar esta ficha en el módulo especializado de Hospedajes"
                         >
                           <span>🏡</span>
                           <span>Editar Hospedaje</span>
