@@ -39,6 +39,7 @@ function formatearHoraColombia(iso: string): string {
     return "";
   }
 }
+import { normalizarTextoBusqueda } from "@/lib/utils/text";
 import { buildZipBlob } from "@/lib/utils/zipBuilder";
 
 export interface KitRedesEvento {
@@ -797,6 +798,7 @@ export function KitRedesStoriesGenerator({ eventos }: KitRedesStoriesGeneratorPr
   const [copiedSlideId, setCopiedSlideId] = useState<string | null>(null);
   const [previewIdx, setPreviewIdx] = useState<number | null>(null);
   const [layout, setLayout] = useState<StoryLayoutOptions>(DEFAULT_LAYOUT);
+  const [busqueda, setBusqueda] = useState("");
 
   const zonasDisponibles = useMemo(() => {
     const map = new Map<string, string>();
@@ -855,6 +857,17 @@ export function KitRedesStoriesGenerator({ eventos }: KitRedesStoriesGeneratorPr
     () => eventosFiltrados.filter((ev) => selectedIds[ev.id]),
     [eventosFiltrados, selectedIds]
   );
+
+  const eventosVisibles = useMemo(() => {
+    const q = normalizarTextoBusqueda(busqueda);
+    if (!q) return eventosFiltrados;
+    return eventosFiltrados.filter((ev) => {
+      const t = normalizarTextoBusqueda(ev.titulo);
+      const n = normalizarTextoBusqueda(ev.negocio?.nombre);
+      const z = normalizarTextoBusqueda(ev.zona?.nombre);
+      return t.includes(q) || n.includes(q) || z.includes(q);
+    });
+  }, [eventosFiltrados, busqueda]);
 
   const zonaLabel = useMemo(() => {
     if (zonaFiltro === "todas") return "Todas las zonas";
@@ -1235,21 +1248,40 @@ export function KitRedesStoriesGenerator({ eventos }: KitRedesStoriesGeneratorPr
 
         {/* Selector de eventos */}
         <div className="border-t border-stone-light/60 pt-4">
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
             <span className="text-xs font-bold uppercase tracking-wider text-stone">
               5. Planes incluidos ({eventosSeleccionados.length} de {eventosFiltrados.length})
             </span>
-            <div className="flex gap-3">
+            <div className="flex items-center gap-3 flex-wrap">
+              <div className="relative flex-1 sm:w-64">
+                <input
+                  type="text"
+                  value={busqueda}
+                  onChange={(e) => setBusqueda(e.target.value)}
+                  placeholder="🔍 Buscar por título, aliado o zona..."
+                  className="w-full pl-3 pr-7 py-1.5 text-xs rounded-full border border-stone-light/80 bg-cream/60 text-forest placeholder:text-stone/70 focus:outline-none focus:ring-1 focus:ring-forest"
+                />
+                {busqueda && (
+                  <button
+                    type="button"
+                    onClick={() => setBusqueda("")}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-stone hover:text-forest cursor-pointer"
+                    aria-label="Limpiar búsqueda"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => {
-                  const next: Record<string, boolean> = {};
-                  eventosFiltrados.forEach((e) => (next[e.id] = true));
+                  const next = { ...selectedIds };
+                  eventosVisibles.forEach((e) => (next[e.id] = true));
                   setSelectedIds(next);
                 }}
                 className="text-xs font-semibold text-forest hover:underline cursor-pointer"
               >
-                Seleccionar todos
+                Seleccionar {busqueda ? "visibles" : "todos"}
               </button>
               <button
                 type="button"
@@ -1261,13 +1293,15 @@ export function KitRedesStoriesGenerator({ eventos }: KitRedesStoriesGeneratorPr
             </div>
           </div>
 
-          {eventosFiltrados.length === 0 ? (
+          {eventosVisibles.length === 0 ? (
             <p className="text-sm text-stone py-6 text-center bg-cream/60 rounded-2xl border border-stone-light/60">
-              No hay eventos vigentes para esta combinación de zona y día. Prueba seleccionando &quot;Todos vigentes&quot; o cambiando de zona.
+              {busqueda
+                ? `No se encontraron planes que coincidan con "${busqueda}".`
+                : 'No hay eventos vigentes para esta combinación de zona y día. Prueba seleccionando "Todos vigentes" o cambiando de zona.'}
             </p>
           ) : (
             <div className="max-h-72 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2.5 pr-1">
-              {eventosFiltrados.map((ev) => {
+              {eventosVisibles.map((ev) => {
                 const checked = Boolean(selectedIds[ev.id]);
                 return (
                   <label
