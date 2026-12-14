@@ -17,7 +17,7 @@ import { ModalFichaJsonAliado } from "./ModalFichaJsonAliado";
 import { ModalRegistrarPago } from "../cobros/ModalRegistrarPago";
 import { getHoyColombia } from "../cobros/cobrosUtils";
 import { ModalAficheImprimible } from "@/components/admin/ModalAficheImprimible";
-import { toggleQrDisenadoAliadoAction } from "./actions";
+import { toggleArmadorRutasVisibleAction, toggleQrDisenadoAliadoAction } from "./actions";
 import {
   obtenerMetricasGA4Aliado,
   calcularPeriodoReporteAliado,
@@ -96,6 +96,7 @@ interface AdminAliadosListProps {
   fechaCorteGA4?: string | null;
   estrategiaOrdenPublicoInicial?: EstrategiaOrdenPublico;
   posicionesManualesIniciales?: Record<string, number>;
+  armadorRutasVisibleInicial?: boolean;
 }
 
 type FiltroPlan = "todos" | "al_dia" | "vencidos" | "pro_premium" | "por_vencer" | "gratis";
@@ -115,6 +116,7 @@ export function AdminAliadosList({
   fechaCorteGA4 = "2026-10-27",
   estrategiaOrdenPublicoInicial = "prioridad_aliados",
   posicionesManualesIniciales = {},
+  armadorRutasVisibleInicial = false,
 }: AdminAliadosListProps) {
   const router = useRouter();
   const [filtro, setFiltro] = useState<FiltroPlan>("todos");
@@ -130,6 +132,23 @@ export function AdminAliadosList({
   const [estrategiaPublica, setEstrategiaPublica] = useState<EstrategiaOrdenPublico>(
     estrategiaOrdenPublicoInicial
   );
+  const [armadorVisible, setArmadorVisible] = useState<boolean>(
+    armadorRutasVisibleInicial
+  );
+  const [guardandoArmador, setGuardandoArmador] = useState(false);
+
+  const handleToggleArmadorVisible = async () => {
+    if (guardandoArmador) return;
+    const siguiente = !armadorVisible;
+    setGuardandoArmador(true);
+    setArmadorVisible(siguiente);
+    const res = await toggleArmadorRutasVisibleAction(siguiente);
+    setGuardandoArmador(false);
+    if (!res.success) {
+      setArmadorVisible(!siguiente);
+      setErrorMsg(res.error || "No se pudo cambiar la visibilidad del Armador de Rutas.");
+    }
+  };
   const [posicionesManuales, setPosicionesManuales] = useState<Record<string, number>>(() => {
     const map: Record<string, number> = { ...posicionesManualesIniciales };
     for (const a of aliados) {
@@ -746,6 +765,30 @@ export function AdminAliadosList({
               </span>
             )}
           </div>
+
+          {/* Interruptor maestro de visibilidad del Armador de Rutas en Cartelera Pública */}
+          <button
+            type="button"
+            disabled={guardandoArmador}
+            onClick={handleToggleArmadorVisible}
+            className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer shrink-0 disabled:opacity-60 ${
+              armadorVisible
+                ? "bg-emerald-50 border-emerald-300 text-emerald-900 hover:bg-emerald-100"
+                : "bg-stone-100 border-stone-300 text-stone-700 hover:bg-stone-200/70"
+            }`}
+            title="Muestra u oculta la tarjeta del Armador de Rutas en la cartelera pública (la URL /armar-plan siempre sigue disponible para demos)"
+          >
+            <span>🧭 Armador de Rutas en Cartelera:</span>
+            <span
+              className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                armadorVisible
+                  ? "bg-emerald-600 text-white"
+                  : "bg-stone-300 text-stone-800"
+              }`}
+            >
+              {guardandoArmador ? "..." : armadorVisible ? "Visible" : "Oculto"}
+            </span>
+          </button>
         </div>
 
         {/* Fila 3: Filtros de Estado QR (para diseño físico) y Estado Activo/Inactivo */}

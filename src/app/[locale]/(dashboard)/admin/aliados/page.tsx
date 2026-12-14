@@ -168,14 +168,19 @@ export default async function AdminAliadosPage({
     | "actividad_reciente"
     | "curaduria_manual" = "prioridad_aliados";
   let mapaPosicionesManuales: Record<string, number> = {};
+  let armadorRutasVisible = false;
 
   try {
     const { data: cfgRows } = await supabase
       .from("configuraciones")
       .select("clave, valor")
-      .in("clave", ["fechas_edicion_aliados", "orden_publico_aliados"]);
+      .in("clave", ["fechas_edicion_aliados", "orden_publico_aliados", "armador_rutas_visible"]);
 
     if (Array.isArray(cfgRows)) {
+      const cfgArmador = cfgRows.find((r) => r.clave === "armador_rutas_visible");
+      if (cfgArmador?.valor && typeof cfgArmador.valor === "object") {
+        armadorRutasVisible = (cfgArmador.valor as Record<string, any>).visible === true;
+      }
       const cfgEdiciones = cfgRows.find((r) => r.clave === "fechas_edicion_aliados");
       if (cfgEdiciones?.valor && typeof cfgEdiciones.valor === "object") {
         mapaFechasEdicion = cfgEdiciones.valor as Record<string, string>;
@@ -514,6 +519,7 @@ export default async function AdminAliadosPage({
             fechaCorteGA4={ga4Config?.fechaFin || "2026-10-27"}
             estrategiaOrdenPublicoInicial={estrategiaOrdenPublico}
             posicionesManualesIniciales={mapaPosicionesManuales}
+            armadorRutasVisibleInicial={armadorRutasVisible}
           />
         </div>
       </main>

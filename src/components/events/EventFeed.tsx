@@ -618,7 +618,10 @@ export function EventFeed({
           </div>
         ) : (
           (() => {
-            const mostrarArmadorRuta = filtroCategoria === null;
+            const armadorRutasVisible = Boolean(
+              (configTerritorial as any)?._armadorRutasVisible === true
+            );
+            const mostrarArmadorRuta = armadorRutasVisible && filtroCategoria === null;
             const indiceArmador =
               eventosFiltrados.length >= 4 ? 3 : eventosFiltrados.length - 1;
             const textoArmador =

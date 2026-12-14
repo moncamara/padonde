@@ -395,6 +395,7 @@ export async function getConfigTerritorialAsync(): Promise<Record<string, any>> 
         "orden_publico_aliados",
         "fechas_edicion_aliados",
         "ranking_publico_aliados",
+        "armador_rutas_visible",
       ]);
 
     if (Array.isArray(data)) {
@@ -402,6 +403,13 @@ export async function getConfigTerritorialAsync(): Promise<Record<string, any>> 
       if (rowTerritorial?.valor && typeof rowTerritorial.valor === "object") {
         baseConfig = { ...baseConfig, ...rowTerritorial.valor };
       }
+
+      const rowArmador = data.find((r) => r.clave === "armador_rutas_visible");
+      baseConfig._armadorRutasVisible = Boolean(
+        rowArmador?.valor &&
+          typeof rowArmador.valor === "object" &&
+          (rowArmador.valor as Record<string, any>).visible === true
+      );
 
       const rowOrden = data.find((r) => r.clave === "orden_publico_aliados");
       const rowFechas = data.find((r) => r.clave === "fechas_edicion_aliados");
