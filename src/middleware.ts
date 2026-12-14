@@ -7,6 +7,38 @@ import { extraerRecurrencia, getFechaYMDColombia, getFechaYMDDesdeISO } from "@/
 
 const handleI18nRouting = createMiddleware(routing);
 
+const SUPPORTED_LOCALES = ["es", "en", "fr", "de"] as const;
+type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
+
+function detectarLocaleDesdeRequest(request: NextRequest): SupportedLocale {
+  const cookieLocale = request.cookies.get("NEXT_LOCALE")?.value?.trim().toLowerCase();
+  if (cookieLocale && (SUPPORTED_LOCALES as readonly string[]).includes(cookieLocale)) {
+    return cookieLocale as SupportedLocale;
+  }
+
+  const acceptLang = request.headers.get("accept-language");
+  if (acceptLang) {
+    const candidatos = acceptLang
+      .split(",")
+      .map((part) => {
+        const [tagPart, ...params] = part.trim().toLowerCase().split(";");
+        const base = tagPart.split("-")[0]?.trim() || "";
+        const qParam = params.find((p) => p.trim().startsWith("q="));
+        const q = qParam ? parseFloat(qParam.trim().slice(2)) : 1;
+        return { base, q: Number.isNaN(q) ? 0 : q };
+      })
+      .sort((a, b) => b.q - a.q);
+
+    for (const c of candidatos) {
+      if ((SUPPORTED_LOCALES as readonly string[]).includes(c.base)) {
+        return c.base as SupportedLocale;
+      }
+    }
+  }
+
+  return "es";
+}
+
 export default async function middleware(request: NextRequest) {
   // Las rutas de API internas no requieren redirección de idiomas
   if (request.nextUrl.pathname.startsWith("/api")) {
@@ -63,7 +95,8 @@ export default async function middleware(request: NextRequest) {
   const rootLocaleMatch = request.nextUrl.pathname.match(/^\/(es|en|fr|de)?\/?$/i);
   if (rootLocaleMatch && !tieneMoto) {
     const VALID_ZONES = new Set(["minca", "mendihuaca", "tayrona"]);
-    const targetLocale = rootLocaleMatch[1]?.toLowerCase() || "es";
+    const targetLocale =
+      rootLocaleMatch[1]?.toLowerCase() || detectarLocaleDesdeRequest(request);
     const zonaParam = request.nextUrl.searchParams.get("zona")?.trim().toLowerCase();
 
     if (zonaParam && VALID_ZONES.has(zonaParam)) {
