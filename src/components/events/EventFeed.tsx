@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useRef, useEffect } from "react";
 import { useTranslations, useLocale } from "next-intl";
+import { Link } from "@/i18n/routing";
 import { EventCard } from "@/components/events/EventCard";
 import { EventFilters } from "@/components/events/EventFilters";
 import { CapsulaTerritorial } from "@/components/layout/CapsulaTerritorial";
@@ -20,7 +21,7 @@ import {
   getFechaYMDDesdeISO,
   getMinutosDelDiaColombia,
 } from "@/lib/utils";
-import { trackSearch } from "@/lib/analytics";
+import { trackEvent, trackSearch } from "@/lib/analytics";
 import { useZonaSearch } from "@/context/SearchContext";
 import { normalizarTextoBusqueda } from "@/lib/utils/text";
 
@@ -617,6 +618,18 @@ export function EventFeed({
           </div>
         ) : (
           (() => {
+            const mostrarArmadorRuta = filtroCategoria === null;
+            const indiceArmador =
+              eventosFiltrados.length >= 4 ? 3 : eventosFiltrados.length - 1;
+            const textoArmador =
+              locale === "en"
+                ? "✨ Not sure how to organize your trip? Build your ideal route by budget"
+                : locale === "fr"
+                ? "✨ Vous ne savez pas comment organiser votre séjour ? Créez votre itinéraire selon votre budget"
+                : locale === "de"
+                ? "✨ Unsicher bei der Reiseplanung? Stelle deine ideale Route nach Budget zusammen"
+                : "✨ ¿No sabes cómo organizar tu viaje? Arma tu ruta ideal según tu presupuesto";
+
             const mostrarPuenteTransporte =
               Boolean(onIrATransporte) && filtroCategoria === null;
             const indicePuente =
@@ -638,6 +651,27 @@ export function EventFeed({
                   zona={zona}
                   priority={index === 0}
                 />
+                {mostrarArmadorRuta && index === indiceArmador && (
+                  <Link
+                    href={`/armar-plan?zona=${encodeURIComponent(zona)}`}
+                    onClick={() =>
+                      trackEvent("armador_ruta_open", {
+                        origen: "tarjeta_feed",
+                        region_destino: zona,
+                      })
+                    }
+                    className="block w-full text-left rounded-3xl bg-[#1B382B] hover:bg-[#152D22] text-[#FBF9F5] border border-[#D4AF37]/50 px-5 py-4 shadow-sm hover:shadow-md transition-all active:scale-[0.99]"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="font-serif text-sm sm:text-base font-bold text-[#FBF9F5] leading-snug">
+                        {textoArmador}
+                      </p>
+                      <span className="shrink-0 w-8 h-8 rounded-full bg-[#D4AF37] text-[#1B382B] flex items-center justify-center text-sm font-bold">
+                        ➔
+                      </span>
+                    </div>
+                  </Link>
+                )}
                 {mostrarPuenteTransporte && index === indicePuente && (
                   <button
                     type="button"

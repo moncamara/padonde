@@ -24,6 +24,15 @@ import {
 } from "./cobrosUtils";
 import { sincronizarRankingPublicoAliados } from "../rankingSync";
 
+function revalidarRutasCobrosYPlanificador() {
+  revalidatePath("/admin/cobros");
+  revalidatePath("/[locale]/(dashboard)/admin/cobros", "page");
+  revalidatePath("/admin/aliados");
+  for (const loc of ["es", "en", "fr", "de"] as const) {
+    revalidatePath(`/${loc}/armar-plan`);
+  }
+}
+
 // ─── Server Action: Obtener Cobros y KPIs ────────────────────────────────────
 
 /**
@@ -324,11 +333,9 @@ export async function actualizarAcuerdoComercialAction(
       savedData = data;
     }
 
-    // 5. Revalidar rutas administrativas
+    // 5. Revalidar rutas administrativas y planificador
     await sincronizarRankingPublicoAliados(supabase, true);
-    revalidatePath("/admin/cobros");
-    revalidatePath("/[locale]/(dashboard)/admin/cobros", "page");
-    revalidatePath("/admin/aliados");
+    revalidarRutasCobrosYPlanificador();
 
     return {
       success: true,
@@ -397,11 +404,9 @@ export async function alternarEstadoActivoAliadoAction(
       }
     }
 
-    // 4. Revalidar rutas
+    // 4. Revalidar rutas administrativas y planificador
     await sincronizarRankingPublicoAliados(supabase, true);
-    revalidatePath("/admin/cobros");
-    revalidatePath("/[locale]/(dashboard)/admin/cobros", "page");
-    revalidatePath("/admin/aliados");
+    revalidarRutasCobrosYPlanificador();
 
     return { success: true };
   } catch (err: any) {
@@ -517,11 +522,9 @@ export async function registrarRenovacionPagoAction(
       .update({ activo: true })
       .eq("id", acuerdoActual.negocio_id);
 
-    // 6. Revalidar caché administrativa
+    // 6. Revalidar caché administrativa y planificador
     await sincronizarRankingPublicoAliados(supabase, true);
-    revalidatePath("/admin/cobros");
-    revalidatePath("/[locale]/(dashboard)/admin/cobros", "page");
-    revalidatePath("/admin/aliados");
+    revalidarRutasCobrosYPlanificador();
 
     return {
       success: true,
