@@ -298,5 +298,23 @@ export type PaginatedResult<T> = {
   pageSize: number;
 };
 
+// ─── Submódulo Armador de Rutas (Opt-in Curado) ───────────────────────────────
+export type ArmadorMomento =
+  | "transporte"
+  | "manana"
+  | "almuerzo"
+  | "tarde"
+  | "noche"
+  | "hospedaje";
+
+export type ArmadorNivelPresupuesto = "economico" | "confort" | "premium";
+
+export interface ArmadorConfig {
+  participa: boolean;
+  momentos?: ArmadorMomento[];
+  presupuesto?: ArmadorNivelPresupuesto;
+  ticket_persona?: number | null;
+}
+
 // ─── Submódulo Finanzas y Cobros a Aliados (/admin/cobros) ────────────────────
 export * from "./cobros";

@@ -27,6 +27,12 @@ import {
   extractVideoThumbnail,
 } from "@/lib/supabase/storage";
 import {
+  ArmadorConfigFieldset,
+  armadorConfigFromMeta,
+  armadorStateToPayload,
+  type ArmadorConfigState,
+} from "@/components/admin/ArmadorConfigFieldset";
+import {
   adminPublishEventAction,
   editarEventoAdminAction,
   eliminarEventoAdminAction,
@@ -1073,6 +1079,9 @@ export function EventUpsertForm({
   const [isActive, setIsActive] = useState(
     initialEvento?.activo !== undefined ? Boolean(initialEvento.activo) : true
   );
+  const [armadorConfig, setArmadorConfig] = useState<ArmadorConfigState>(() =>
+    armadorConfigFromMeta(initialEvento?.metadata_hospedaje)
+  );
 
   // Estados UI
   const [loading, setLoading] = useState(false);
@@ -1492,6 +1501,7 @@ export function EventUpsertForm({
           posicionPortada: posicionPortada || "50%",
           precioDesde,
           destacadoHasta: isFeatured ? destacadoHasta : null,
+          armadorConfig: armadorStateToPayload(armadorConfig),
         });
 
         if (!res.success) {
@@ -1559,6 +1569,7 @@ export function EventUpsertForm({
           posicionPortada: posicionPortada || "50%",
           precioDesde,
           destacadoHasta: isFeatured ? destacadoHasta : null,
+          armadorConfig: armadorStateToPayload(armadorConfig),
         });
 
         if (!res.success) {
@@ -1615,6 +1626,7 @@ export function EventUpsertForm({
                   : initialEvento.metadata_hospedaje?.menu_data,
                 pedidos_config: pedidosConfigPayload,
                 tarifario_id: tarifarioId || undefined,
+                armador_config: armadorStateToPayload(armadorConfig),
               },
               negocio: (res as any).negocio
                 ? (res as any).negocio
@@ -3259,6 +3271,9 @@ export function EventUpsertForm({
           </select>
         </div>
       </div>
+
+      {/* 6B. ARMADOR DE RUTAS (OPT-IN CURADO) */}
+      <ArmadorConfigFieldset value={armadorConfig} onChange={setArmadorConfig} />
 
       {/* 7. OPCIONES DE VISIBILIDAD */}
       <div className="bg-white/80 p-4 sm:p-5 rounded-3xl border border-stone-light/70 shadow-2xs space-y-3 font-sans">

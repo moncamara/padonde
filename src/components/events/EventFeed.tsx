@@ -618,20 +618,44 @@ export function EventFeed({
           </div>
         ) : (
           (() => {
-            const armadorRutasVisible = Boolean(
-              (configTerritorial as any)?._armadorRutasVisible === true
-            );
+            const armadorRutasVisible =
+              process.env.NODE_ENV === "development" ||
+              Boolean((configTerritorial as any)?._armadorRutasVisible === true);
             const mostrarArmadorRuta = armadorRutasVisible && filtroCategoria === null;
             const indiceArmador =
               eventosFiltrados.length >= 4 ? 3 : eventosFiltrados.length - 1;
+            const badgeArmador =
+              locale === "en"
+                ? "✨ SMART TRIP PLANNER · 0% FEES"
+                : locale === "fr"
+                ? "✨ PLANIFICATEUR INTELLIGENT · 0% FRAIS"
+                : locale === "de"
+                ? "✨ SMARTER REISEPLANER · 0% GEBÜHREN"
+                : "✨ PLANIFICADOR INTELIGENTE · 0% COMISIONES";
             const textoArmador =
               locale === "en"
-                ? "✨ Not sure how to organize your trip? Build your ideal route by budget"
+                ? "Not sure how to organize your trip? Build your ideal route"
                 : locale === "fr"
-                ? "✨ Vous ne savez pas comment organiser votre séjour ? Créez votre itinéraire selon votre budget"
+                ? "Vous ne savez pas comment organiser votre séjour ? Créez votre itinéraire"
                 : locale === "de"
-                ? "✨ Unsicher bei der Reiseplanung? Stelle deine ideale Route nach Budget zusammen"
-                : "✨ ¿No sabes cómo organizar tu viaje? Arma tu ruta ideal según tu presupuesto";
+                ? "Unsicher bei der Reiseplanung? Stelle deine ideale Route zusammen"
+                : "¿No sabes cómo organizar tu viaje? Arma tu ruta ideal";
+            const subtextoArmador =
+              locale === "en"
+                ? "Choose your days, budget and style — we match real prices from verified spots instantly."
+                : locale === "fr"
+                ? "Choisissez vos jours, votre budget et votre style : itinéraire instantané avec nos alliés."
+                : locale === "de"
+                ? "Wähle Tage, Budget und Stil — wir kombinieren sofort echte Preise vor Ort."
+                : "Elige tus días, presupuesto y estilo — cruzamos precios reales de aliados al instante.";
+            const ctaArmador =
+              locale === "en"
+                ? "Build My Route"
+                : locale === "fr"
+                ? "Créer Ma Route"
+                : locale === "de"
+                ? "Route Planen"
+                : "Armar mi Ruta";
 
             const mostrarPuenteTransporte =
               Boolean(onIrATransporte) && filtroCategoria === null;
@@ -663,15 +687,38 @@ export function EventFeed({
                         region_destino: zona,
                       })
                     }
-                    className="block w-full text-left rounded-3xl bg-[#1B382B] hover:bg-[#152D22] text-[#FBF9F5] border border-[#D4AF37]/50 px-5 py-4 shadow-sm hover:shadow-md transition-all active:scale-[0.99]"
+                    className="group relative block w-full text-left rounded-3xl bg-gradient-to-br from-[#181B24] via-[#0E1016] to-[#08090C] text-[#F5F2EB] border border-[#D4AF37]/55 hover:border-[#F6E27A]/80 p-5 shadow-[0_14px_40px_rgba(0,0,0,0.45)] hover:shadow-[0_18px_48px_rgba(212,175,55,0.2)] transition-all active:scale-[0.99] overflow-hidden"
                   >
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="font-serif text-sm sm:text-base font-bold text-[#FBF9F5] leading-snug">
-                        {textoArmador}
-                      </p>
-                      <span className="shrink-0 w-8 h-8 rounded-full bg-[#D4AF37] text-[#1B382B] flex items-center justify-center text-sm font-bold">
-                        ➔
+                    <div
+                      className="pointer-events-none absolute -top-12 -right-12 w-36 h-36 rounded-full opacity-25 blur-2xl"
+                      style={{
+                        background:
+                          "radial-gradient(circle, rgba(246,226,122,0.7) 0%, rgba(201,206,216,0.2) 60%, transparent 100%)",
+                      }}
+                    />
+                    <div className="relative space-y-3">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1C202B] border border-[#D4AF37]/45 text-[10px] font-bold tracking-wider uppercase text-[#F3D98B]">
+                        {badgeArmador}
                       </span>
+
+                      <div className="space-y-1">
+                        <p className="font-serif text-base sm:text-lg font-bold leading-snug bg-gradient-to-r from-[#FFFFFF] via-[#F6E27A] to-[#E5E7EB] bg-clip-text text-transparent">
+                          {textoArmador}
+                        </p>
+                        <p className="font-sans text-xs text-[#C9CED8] leading-relaxed">
+                          {subtextoArmador}
+                        </p>
+                      </div>
+
+                      <div className="pt-1 flex items-center justify-between gap-3">
+                        <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-[#F6E27A] via-[#D4AF37] to-[#B38922] text-[#0B0C10] text-xs font-extrabold shadow-[0_0_20px_rgba(212,175,55,0.3)] group-hover:brightness-105 transition-all">
+                          <span>{ctaArmador}</span>
+                          <span>➔</span>
+                        </span>
+                        <span className="text-[11px] font-semibold text-[#C9CED8]/80">
+                          {zona === "mendihuaca" ? "🌊 Mendihuaca" : zona === "tayrona" ? "🌴 Tayrona" : "🏔️ Minca"}
+                        </span>
+                      </div>
                     </div>
                   </Link>
                 )}

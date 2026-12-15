@@ -11,7 +11,13 @@ import {
   isoADatetimeLocalColombia,
 } from "@/lib/utils";
 import { traducirEventoCompleto } from "@/lib/translations/translator";
-import type { CategoriaEvento, PlanNegocio, CategoriaServicioEsencial, ServicioEsencial } from "@/lib/types";
+import type {
+  ArmadorConfig,
+  CategoriaEvento,
+  PlanNegocio,
+  CategoriaServicioEsencial,
+  ServicioEsencial,
+} from "@/lib/types";
 import sharp from "sharp";
 import { parsearLineaRapida, procesarTextoBrutoHospedaje } from "@/lib/hospedajeParser";
 import {
@@ -85,6 +91,7 @@ export interface AdminPublishInput {
   posicionPortada?: string;
   precioDesde?: boolean;
   destacadoHasta?: string | null;
+  armadorConfig?: ArmadorConfig | null;
 }
 
 export interface AdminPublishResult {
@@ -319,6 +326,7 @@ export async function adminPublishEventAction(
         ...(input.pedidosConfig ? { pedidos_config: input.pedidosConfig } : {}),
         ...(input.pedidosConfig?.linkPagoTarjeta ? { link_pago_tarjeta: input.pedidosConfig.linkPagoTarjeta.trim() } : {}),
         ...(input.tarifarioId ? { tarifario_id: input.tarifarioId.trim() } : {}),
+        ...(input.armadorConfig ? { armador_config: input.armadorConfig } : {}),
         ...(input.menuData
           ? {
               menu_data:
@@ -1130,6 +1138,7 @@ export interface EditarEventoAdminInput {
   posicionPortada?: string;
   precioDesde?: boolean;
   destacadoHasta?: string | null;
+  armadorConfig?: ArmadorConfig | null;
 }
 
 /**
@@ -1509,6 +1518,14 @@ export async function editarEventoAdminAction(input: EditarEventoAdminInput) {
         delete currentMeta.tarifario_id;
       } else {
         currentMeta.tarifario_id = input.tarifarioId.trim();
+      }
+    }
+
+    if (input.armadorConfig !== undefined) {
+      if (!input.armadorConfig) {
+        delete currentMeta.armador_config;
+      } else {
+        currentMeta.armador_config = input.armadorConfig;
       }
     }
 
@@ -2606,6 +2623,7 @@ export interface GuardarServicioEsencialInput {
   activo?: boolean;
   botonWhatsappActivo?: boolean;
   tarifarioId?: string | null;
+  armadorConfig?: ArmadorConfig | null;
 }
 
 export async function guardarServicioEsencialAction(
@@ -2708,6 +2726,7 @@ export async function guardarServicioEsencialAction(
         google_reviews_count: parsedReviewsCount,
         google_review_url: resolvedReviewUrl,
         ...(input.tarifarioId?.trim() ? { tarifario_id: input.tarifarioId.trim() } : {}),
+        ...(input.armadorConfig ? { armador_config: input.armadorConfig } : {}),
       },
     };
 

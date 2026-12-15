@@ -3,6 +3,12 @@
 import { useState, useEffect, useTransition } from "react";
 import type { CategoriaServicioEsencial, ServicioEsencial } from "@/lib/types";
 import { GaleriaVitrinaManager } from "@/components/admin/GaleriaVitrinaManager";
+import {
+  ArmadorConfigFieldset,
+  armadorConfigFromMeta,
+  armadorStateToPayload,
+  type ArmadorConfigState,
+} from "@/components/admin/ArmadorConfigFieldset";
 import { guardarServicioEsencialAction } from "../actions";
 import { ModalCargarJson } from "../ModalCargarJson";
 import { extraerGoogleReviewUrl } from "@/lib/utils";
@@ -99,6 +105,9 @@ export function ModalEditarEsencial({
   const [tarifarioId, setTarifarioId] = useState<string>(
     (servicio?.metadata_comercial as any)?.tarifario_id || ""
   );
+  const [armadorConfig, setArmadorConfig] = useState<ArmadorConfigState>(() =>
+    armadorConfigFromMeta(servicio?.metadata_comercial, ["transporte"], "confort")
+  );
 
   // Estados de Fotos, Encuadre (Focal Point) y Video/Reel Homologados
   const getFotosIniciales = (s: ServicioEsencial | null): string[] => {
@@ -167,6 +176,9 @@ export function ModalEditarEsencial({
           ? "transporte-minca-vip"
           : "");
       setTarifarioId(initialTarifarioId);
+      setArmadorConfig(
+        armadorConfigFromMeta(servicio.metadata_comercial, ["transporte"], "confort")
+      );
 
       setFotos(getFotosIniciales(servicio));
       setPosicionPortada(
@@ -412,6 +424,7 @@ export function ModalEditarEsencial({
         activo,
         botonWhatsappActivo,
         tarifarioId: tarifarioId || null,
+        armadorConfig: armadorStateToPayload(armadorConfig),
       });
 
       if (!res.success) {
@@ -716,6 +729,9 @@ export function ModalEditarEsencial({
               Al vincularlo, la ficha en PaDónde mostrará el botón destacado &ldquo;Ver Tarifas&rdquo; y abrirá el buscador interactivo para cotizar y pedir el servicio por WhatsApp.
             </p>
           </div>
+
+          {/* Armador de Rutas (Opt-in Curado) */}
+          <ArmadorConfigFieldset value={armadorConfig} onChange={setArmadorConfig} />
 
           {/* Módulo Homologado: Fotografía y Galería de Vitrina con Focal Point */}
           <GaleriaVitrinaManager

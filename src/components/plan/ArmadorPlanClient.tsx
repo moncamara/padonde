@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@/i18n/routing";
-import type { EventoConNegocio, ServicioEsencial } from "@/lib/types";
+import type { ArmadorConfig, EventoConNegocio, ServicioEsencial } from "@/lib/types";
 import {
   esDestacadoVigente,
   esEventoVigente,
@@ -97,6 +97,7 @@ const COPY: Record<
       { titulo: string; rango: string; desc: string; icon: string }
     >;
     momentos: Record<MomentoDia, string>;
+    aLaCarta: string;
     sinOpciones: string;
     diaLabel: string;
   }
@@ -157,12 +158,13 @@ const COPY: Record<
       transporte: "🚐 Cómo llegar / Transporte",
       manana: "☀️ Mañana / Actividad Principal",
       almuerzo: "🍽️ Almuerzo Recomendado",
-      tarde: "🌅 Tarde / Experiencia",
+      tarde: "🍦 Tarde / Café & Antojo",
       noche: "🌙 Cena / Noche",
       hospedaje: "🏡 Dónde Dormir",
     },
+    aLaCarta: "A la carta / Consultar",
     sinOpciones:
-      "Aún no hay suficientes aliados en este nivel exacto; ajusta el destino o prueba otra combinación.",
+      "Aún no hay aliados curados activos para esta zona y día. Actívalos desde el Admin (🧭 Armador de Rutas).",
     diaLabel: "Día",
   },
   en: {
@@ -221,12 +223,13 @@ const COPY: Record<
       transporte: "🚐 Getting Around / Transport",
       manana: "☀️ Morning / Main Activity",
       almuerzo: "🍽️ Recommended Lunch",
-      tarde: "🌅 Afternoon / Experience",
+      tarde: "🍦 Afternoon / Café & Treat",
       noche: "🌙 Dinner / Evening",
       hospedaje: "🏡 Where to Stay",
     },
+    aLaCarta: "À la carte / Ask",
     sinOpciones:
-      "Not enough active allies in this exact tier yet; try another combination or destination.",
+      "No curated partners active yet for this zone and day. Enable them in Admin (🧭 Route Planner).",
     diaLabel: "Day",
   },
   fr: {
@@ -285,11 +288,13 @@ const COPY: Record<
       transporte: "🚐 Transport",
       manana: "☀️ Matin / Activité Principale",
       almuerzo: "🍽️ Déjeuner Recommandé",
-      tarde: "🌅 Après-midi / Expérience",
+      tarde: "🍦 Après-midi / Café & Douceur",
       noche: "🌙 Dîner / Soirée",
       hospedaje: "🏡 Hébergement",
     },
-    sinOpciones: "Pas assez d'options dans ce niveau ; essayez une autre combinaison.",
+    aLaCarta: "À la carte / Consulter",
+    sinOpciones:
+      "Aucun partenaire sélectionné actif pour cette zone et ce jour.",
     diaLabel: "Jour",
   },
   de: {
@@ -348,11 +353,13 @@ const COPY: Record<
       transporte: "🚐 Transport / Anreise",
       manana: "☀️ Vormittag / Hauptaktivität",
       almuerzo: "🍽️ Empfohlenes Mittagessen",
-      tarde: "🌅 Nachmittag / Erlebnis",
+      tarde: "🍦 Nachmittag / Café & Genuss",
       noche: "🌙 Abendessen / Abend",
       hospedaje: "🏡 Übernachtung",
     },
-    sinOpciones: "Nicht genügend aktive Partner in dieser Stufe; versuche eine andere Kombination.",
+    aLaCarta: "À la carte / Auf Anfrage",
+    sinOpciones:
+      "Noch keine kuratierten Partner für diese Zone und diesen Tag aktiv.",
     diaLabel: "Tag",
   },
 };
@@ -387,10 +394,24 @@ function getPrecioBaseComida(ev: EventoConNegocio): number {
       return precios[Math.floor(precios.length / 2)];
     }
   }
-  return 42000;
+  return 0;
+}
+
+function getArmadorConfigEvento(ev: EventoConNegocio): ArmadorConfig | null {
+  const cfg = (ev.metadata_hospedaje as any)?.armador_config as ArmadorConfig | undefined;
+  return cfg && cfg.participa === true ? cfg : null;
+}
+
+function getArmadorConfigServicio(s: ServicioEsencial): ArmadorConfig | null {
+  const cfg = (s.metadata_comercial as any)?.armador_config as ArmadorConfig | undefined;
+  return cfg && cfg.participa === true ? cfg : null;
 }
 
 function inferirNivelPresupuestoEvento(ev: EventoConNegocio): NivelPresupuesto {
+  const cfg = getArmadorConfigEvento(ev);
+  if (cfg?.presupuesto === "economico" || cfg?.presupuesto === "confort" || cfg?.presupuesto === "premium") {
+    return cfg.presupuesto;
+  }
   const explicit = (ev.metadata_hospedaje as any)?.rango_presupuesto;
   if (explicit === "economico" || explicit === "confort" || explicit === "premium") {
     return explicit;
@@ -426,9 +447,12 @@ function inferirNivelPresupuestoEvento(ev: EventoConNegocio): NivelPresupuesto {
 function getPrecioTourGrupo(
   ev: EventoConNegocio,
   pax: GrupoViajeros,
-  paxMultiplicador: number,
-  presupuesto: NivelPresupuesto
+  paxMultiplicador: number
 ): number {
+  const cfg = getArmadorConfigEvento(ev);
+  if (typeof cfg?.ticket_persona === "number" && cfg.ticket_persona > 0) {
+    return cfg.ticket_persona * paxMultiplicador;
+  }
   const expediciones = (ev.metadata_hospedaje as any)?.expediciones_data?.expediciones;
   if (Array.isArray(expediciones) && expediciones.length > 0) {
     const exp = expediciones.find((x: any) => x?.destacado) || expediciones[0];
@@ -444,15 +468,17 @@ function getPrecioTourGrupo(
       }
     }
   }
-  const unit =
-    Number(ev.precio || 0) > 0
-      ? Number(ev.precio)
-      : presupuesto === "economico"
-      ? 30000
-      : presupuesto === "confort"
-      ? 95000
-      : 250000;
-  return unit * paxMultiplicador;
+  const unit = Number(ev.precio || 0);
+  return unit > 0 ? unit * paxMultiplicador : 0;
+}
+
+function getCostoComidaOAntojo(ev: EventoConNegocio, paxMultiplicador: number): number {
+  const cfg = getArmadorConfigEvento(ev);
+  if (typeof cfg?.ticket_persona === "number" && cfg.ticket_persona > 0) {
+    return cfg.ticket_persona * paxMultiplicador;
+  }
+  const unit = getPrecioBaseComida(ev);
+  return unit > 0 ? unit * paxMultiplicador : 0;
 }
 
 function resolverObjectPosition(meta: any): string {
@@ -790,99 +816,118 @@ export function ArmadorPlanClient({
       const fechaDiaDate = new Date(`${fechaDiaYMD}T12:00:00-05:00`);
 
       const evZona = ordenarPorPrioridad(
-        (eventosPorZona[zSlug] || []).filter((e) => esAptoParaDia(e, fechaDiaDate))
+        (eventosPorZona[zSlug] || []).filter(
+          (e) => Boolean(getArmadorConfigEvento(e)) && esAptoParaDia(e, fechaDiaDate)
+        )
       );
-      const servZona = (serviciosPorZona[zSlug] || []).filter((s) => s.activo !== false);
+      const servZona = (serviciosPorZona[zSlug] || []).filter(
+        (s) => s.activo !== false && Boolean(getArmadorConfigServicio(s))
+      );
 
-      // Separar por categoría y horario real
-      const hospedajesAll = evZona.filter(
-        (e) => e.tipo === "hospedaje" || Boolean(e.categorias?.includes("hospedaje"))
-      );
-      const comidasAll = evZona.filter(
-        (e) =>
-          (e.tipo === "comida" || Boolean(e.categorias?.includes("comida"))) &&
-          e.tipo !== "hospedaje"
-      );
+      const eventoTieneMomento = (e: EventoConNegocio, momento: MomentoDia): boolean => {
+        const cfg = getArmadorConfigEvento(e);
+        if (!cfg) return false;
+        return Array.isArray(cfg.momentos) && cfg.momentos.includes(momento);
+      };
+
+      const servicioEsTransporte = (s: ServicioEsencial): boolean => {
+        const cfg = getArmadorConfigServicio(s);
+        if (!cfg) return false;
+        return !cfg.momentos?.length || cfg.momentos.includes("transporte");
+      };
+
+      const inferirPresupuestoServ = (s: ServicioEsencial): NivelPresupuesto => {
+        const cfg = getArmadorConfigServicio(s);
+        if (cfg?.presupuesto === "economico" || cfg?.presupuesto === "confort" || cfg?.presupuesto === "premium") {
+          return cfg.presupuesto;
+        }
+        return inferirPresupuestoServicio(s);
+      };
+
+      // Separar estrictamente por momentos curados en Admin (+ validación de horario)
+      const hospedajesAll = evZona.filter((e) => eventoTieneMomento(e, "hospedaje"));
       const toursAll = evZona.filter(
-        (e) =>
-          (e.tipo === "tours" ||
-            e.tipo === "bienestar" ||
-            e.tipo === "arte" ||
-            Boolean(e.categorias?.includes("tours")) ||
-            Boolean((e.metadata_hospedaje as any)?.expediciones_data)) &&
-          e.tipo !== "hospedaje" &&
-          puedeIrEnMomento(e, "manana")
+        (e) => eventoTieneMomento(e, "manana") && puedeIrEnMomento(e, "manana")
       );
-      const eventosNocheAll = evZona.filter(
-        (e) =>
-          (e.tipo === "rumba" ||
-            e.tipo === "musica" ||
-            e.tipo === "bienestar" ||
-            e.tipo === "arte" ||
-            Boolean(e.categorias?.includes("rumba"))) &&
-          e.tipo !== "hospedaje" &&
-          puedeIrEnMomento(e, "noche") &&
-          getMinutosInicioEfectivo(e) >= 1020
+      const almuerzosAll = evZona.filter(
+        (e) => eventoTieneMomento(e, "almuerzo") && puedeIrEnMomento(e, "almuerzo")
       );
-      const transportesAll = servZona.filter((s) => s.categoria === "transporte");
+      const tardesAll = evZona.filter((e) => eventoTieneMomento(e, "tarde"));
+      const nochesAll = evZona.filter(
+        (e) => eventoTieneMomento(e, "noche") && puedeIrEnMomento(e, "noche")
+      );
+      const transportesAll = servZona.filter(servicioEsTransporte);
 
-      // Regla de Oro para Tours: estrictamente del nivel elegido (nunca mezclar premium con economico)
-      const toursTier = toursAll.filter((e) => inferirNivelPresupuestoEvento(e) === presupuesto);
-      const comidasAlmuerzoTier = comidasAll.filter(
-        (e) => inferirNivelPresupuestoEvento(e) === presupuesto && puedeIrEnMomento(e, "almuerzo")
-      );
-      const comidasNocheTier = comidasAll.filter(
-        (e) => inferirNivelPresupuestoEvento(e) === presupuesto && puedeIrEnMomento(e, "noche")
-      );
-      const hospedajesTier = hospedajesAll.filter(
-        (e) => inferirNivelPresupuestoEvento(e) === presupuesto
-      );
-      const transportesTier = transportesAll.filter(
-        (s) => inferirPresupuestoServicio(s) === presupuesto
-      );
+      const porPresupuesto = (lista: EventoConNegocio[]) => {
+        const exact = lista.filter((e) => inferirNivelPresupuestoEvento(e) === presupuesto);
+        return soloVipSiExiste(exact.length > 0 ? exact : lista, esVipEvento);
+      };
 
-      // Prioridad estricta VIP (Al Día o Destacado Vigente):
-      // Si hay al menos 1 aliado VIP en ese bloque/presupuesto, solo se recomiendan los VIP.
-      // Si no hay ninguno VIP en esa categoría, hace fallback limpio a los activos para no dejar el itinerario vacío.
-      const toursNoOpuestos = toursAll.filter(
-        (e) =>
-          inferirNivelPresupuestoEvento(e) !==
-          (presupuesto === "economico" ? "premium" : "economico")
-      );
-      const poolTours = soloVipSiExiste(
-        toursTier.length > 0 ? toursTier : toursNoOpuestos,
-        esVipEvento
-      );
-      const poolComidasAlmuerzo = soloVipSiExiste(
-        comidasAlmuerzoTier.length > 0
-          ? comidasAlmuerzoTier
-          : comidasAll.filter((e) => puedeIrEnMomento(e, "almuerzo")),
-        esVipEvento
-      );
-      const poolComidasNoche = soloVipSiExiste(
-        comidasNocheTier.length > 0
-          ? comidasNocheTier
-          : comidasAll.filter((e) => puedeIrEnMomento(e, "noche")),
-        esVipEvento
-      );
-      const poolHospedajes = soloVipSiExiste(
-        hospedajesTier.length > 0 ? hospedajesTier : hospedajesAll,
-        esVipEvento
-      );
+      const poolTours = porPresupuesto(toursAll);
+      const poolAlmuerzos = porPresupuesto(almuerzosAll);
+      const poolTardes = porPresupuesto(tardesAll);
+      const poolNoches = porPresupuesto(nochesAll);
+      const poolHospedajes = porPresupuesto(hospedajesAll);
+      const transportesTier = transportesAll.filter((s) => inferirPresupuestoServ(s) === presupuesto);
       const poolTransportes = soloVipSiExiste(
         transportesTier.length > 0 ? transportesTier : transportesAll,
         esVipServicio
       );
-      const poolEventosNoche = soloVipSiExiste(eventosNocheAll, esVipEvento);
 
       const bloques: PlanBlock[] = [];
+
+      const crearBloqueEvento = (
+        ev: EventoConNegocio,
+        momento: MomentoDia,
+        icono: string,
+        costoCOP: number,
+        esFullDay = false
+      ): PlanBlock => {
+        const tieneExp = Boolean((ev.metadata_hospedaje as any)?.expediciones_data);
+        const esHosp = momento === "hospedaje";
+        return {
+          stopKey: `${dayIdx}-${momento}`,
+          momento,
+          etiqueta: t.momentos[momento],
+          icono,
+          titulo: ev.titulo,
+          aliadoNombre: ev.negocio?.nombre || ev.titulo,
+          zonaSlug: zSlug,
+          mapQuery: buildMapQuery(
+            ev.negocio?.nombre || ev.titulo,
+            zSlug,
+            ev.negocio?.google_maps_url || ev.metadata_hospedaje?.google_reputacion?.maps_url
+          ),
+          imagenUrl: resolverImagenValida(obtenerFotoPortada(ev)),
+          objectPosition: resolverObjectPosition(ev.metadata_hospedaje),
+          rating: ev.negocio?.google_rating ?? ev.metadata_hospedaje?.google_reputacion?.rating ?? null,
+          reviewsCount: ev.negocio?.google_total_reviews ?? ev.metadata_hospedaje?.google_reputacion?.total_reviews ?? null,
+          descripcion: limpiarDescripcionRecurrencia(ev.descripcion) || null,
+          googleMapsUrl: ev.negocio?.google_maps_url || ev.metadata_hospedaje?.google_reputacion?.maps_url || null,
+          precioEstimadoCOP: costoCOP,
+          precioDetalle: costoCOP > 0 ? formatPrecio(costoCOP, "COP") : t.aLaCarta,
+          fichaHref:
+            tieneExp && momento === "manana"
+              ? `/${locale}/${zSlug}/expediciones?eventoId=${ev.id}`
+              : `/${locale}/${zSlug}/${ev.slug || ev.id}`,
+          whatsapp: ev.negocio?.whatsapp || "",
+          negocioId: ev.negocio_id,
+          eventoId: ev.id,
+          tipoCategoria: esHosp ? "hospedaje" : "evento",
+          esDiaCompleto: esFullDay || undefined,
+        };
+      };
 
       // 1. Transporte (solo día 1 o cambio de zona en corredor combinado)
       if (dayIdx === 0 || zSlug !== zonasPorDia[dayIdx - 1]) {
         const trans = pickFromPool(poolTransportes, seed, dayIdx);
         if (trans) {
           const transTr = getServicioEsencialTraducido(trans, locale);
-          const estTrans = presupuesto === "economico" ? 25000 : presupuesto === "confort" ? 70000 : 160000;
+          const cfgTrans = getArmadorConfigServicio(trans);
+          const estTrans =
+            typeof cfgTrans?.ticket_persona === "number" && cfgTrans.ticket_persona > 0
+              ? cfgTrans.ticket_persona * paxMultiplicador
+              : 0;
           acumuladoCOP += estTrans;
           const fotoServicio =
             trans.fotos?.[0] ||
@@ -905,7 +950,7 @@ export function ArmadorPlanClient({
             descripcion: (transTr as any).descripcion || transTr.subtitulo || null,
             googleMapsUrl: trans.google_maps_url || null,
             precioEstimadoCOP: estTrans,
-            precioDetalle: `~${formatPrecio(estTrans, "COP")}`,
+            precioDetalle: estTrans > 0 ? formatPrecio(estTrans, "COP") : t.aLaCarta,
             fichaHref: `/${locale}/${zSlug}?tab=servicios`,
             whatsapp: trans.whatsapp,
             negocioId: trans.negocio_id || undefined,
@@ -919,152 +964,48 @@ export function ArmadorPlanClient({
       let esFullDay = false;
       if (tour) {
         esFullDay = esTourDiaCompleto(tour);
-        const costoGrupo = getPrecioTourGrupo(tour, pax, paxMultiplicador, presupuesto);
+        const costoGrupo = getPrecioTourGrupo(tour, pax, paxMultiplicador);
         acumuladoCOP += costoGrupo;
-        const tieneExp = Boolean((tour.metadata_hospedaje as any)?.expediciones_data);
-        const tieneTarifaReal =
-          Number(tour.precio || 0) > 0 ||
-          Boolean((tour.metadata_hospedaje as any)?.expediciones_data?.expediciones?.length);
-        bloques.push({
-          stopKey: `${dayIdx}-manana`,
-          momento: "manana",
-          etiqueta: t.momentos.manana,
-          icono: "☀️",
-          titulo: tour.titulo,
-          aliadoNombre: tour.negocio?.nombre || tour.titulo,
-          zonaSlug: zSlug,
-          mapQuery: buildMapQuery(
-            tour.negocio?.nombre || tour.titulo,
-            zSlug,
-            tour.negocio?.google_maps_url || tour.metadata_hospedaje?.google_reputacion?.maps_url
-          ),
-          imagenUrl: resolverImagenValida(obtenerFotoPortada(tour)),
-          objectPosition: resolverObjectPosition(tour.metadata_hospedaje),
-          rating: tour.negocio?.google_rating ?? tour.metadata_hospedaje?.google_reputacion?.rating ?? null,
-          reviewsCount: tour.negocio?.google_total_reviews ?? tour.metadata_hospedaje?.google_reputacion?.total_reviews ?? null,
-          descripcion: limpiarDescripcionRecurrencia(tour.descripcion) || null,
-          googleMapsUrl: tour.negocio?.google_maps_url || tour.metadata_hospedaje?.google_reputacion?.maps_url || null,
-          precioEstimadoCOP: costoGrupo,
-          precioDetalle: tieneTarifaReal ? formatPrecio(costoGrupo, "COP") : `~${formatPrecio(costoGrupo, "COP")}`,
-          fichaHref: tieneExp ? `/${locale}/${zSlug}/expediciones?eventoId=${tour.id}` : `/${locale}/${zSlug}/${tour.slug || tour.id}`,
-          whatsapp: tour.negocio?.whatsapp || "",
-          negocioId: tour.negocio_id,
-          eventoId: tour.id,
-          tipoCategoria: "evento",
-          esDiaCompleto: esFullDay,
-        });
+        bloques.push(crearBloqueEvento(tour, "manana", "☀️", costoGrupo, esFullDay));
       }
 
       // 3. Almuerzo (si el tour NO es full day)
-      const comida = pickFromPool(poolComidasAlmuerzo, seed, dayIdx);
-      if (comida && !esFullDay) {
-        const unitComida = getPrecioBaseComida(comida);
-        const costoComida = unitComida * paxMultiplicador;
+      const comida = !esFullDay ? pickFromPool(poolAlmuerzos, seed, dayIdx) : null;
+      if (comida) {
+        const costoComida = getCostoComidaOAntojo(comida, paxMultiplicador);
         acumuladoCOP += costoComida;
-        bloques.push({
-          stopKey: `${dayIdx}-almuerzo`,
-          momento: "almuerzo",
-          etiqueta: t.momentos.almuerzo,
-          icono: "🍽️",
-          titulo: comida.titulo,
-          aliadoNombre: comida.negocio?.nombre || comida.titulo,
-          zonaSlug: zSlug,
-          mapQuery: buildMapQuery(
-            comida.negocio?.nombre || comida.titulo,
-            zSlug,
-            comida.negocio?.google_maps_url || comida.metadata_hospedaje?.google_reputacion?.maps_url
-          ),
-          imagenUrl: resolverImagenValida(obtenerFotoPortada(comida)),
-          objectPosition: resolverObjectPosition(comida.metadata_hospedaje),
-          rating: comida.negocio?.google_rating ?? comida.metadata_hospedaje?.google_reputacion?.rating ?? null,
-          reviewsCount: comida.negocio?.google_total_reviews ?? comida.metadata_hospedaje?.google_reputacion?.total_reviews ?? null,
-          descripcion: limpiarDescripcionRecurrencia(comida.descripcion) || null,
-          googleMapsUrl: comida.negocio?.google_maps_url || comida.metadata_hospedaje?.google_reputacion?.maps_url || null,
-          precioEstimadoCOP: costoComida,
-          precioDetalle: `~${formatPrecio(costoComida, "COP")}`,
-          fichaHref: `/${locale}/${zSlug}/${comida.slug || comida.id}`,
-          whatsapp: comida.negocio?.whatsapp || "",
-          negocioId: comida.negocio_id,
-          eventoId: comida.id,
-          tipoCategoria: "evento",
-        });
+        bloques.push(crearBloqueEvento(comida, "almuerzo", "🍽️", costoComida));
       }
 
-      // 4. Noche / Cena (respetando horario nocturno / >= 2 PM)
-      const nochePool = esFullDay
-        ? poolComidasNoche
-        : poolEventosNoche.length > 0
-        ? poolEventosNoche
-        : poolComidasNoche;
-      const nocheItem = pickFromPool(nochePool, seed, dayIdx + 1);
-      if (nocheItem && nocheItem.id !== comida?.id) {
-        const unitNoche = getPrecioBaseComida(nocheItem);
-        const costoNoche = unitNoche * paxMultiplicador;
+      // 4. Tarde / Café & Antojo (heladerías, cafés, miradores)
+      const tardeItem = pickFromPool(poolTardes, seed, dayIdx);
+      if (tardeItem && tardeItem.id !== comida?.id && tardeItem.id !== tour?.id) {
+        const costoTarde = getCostoComidaOAntojo(tardeItem, paxMultiplicador);
+        acumuladoCOP += costoTarde;
+        bloques.push(crearBloqueEvento(tardeItem, "tarde", "🍦", costoTarde));
+      }
+
+      // 5. Cena / Noche
+      const nocheItem = pickFromPool(poolNoches, seed, dayIdx + 1);
+      if (nocheItem && nocheItem.id !== comida?.id && nocheItem.id !== tardeItem?.id) {
+        const costoNoche = getCostoComidaOAntojo(nocheItem, paxMultiplicador);
         acumuladoCOP += costoNoche;
-        bloques.push({
-          stopKey: `${dayIdx}-noche`,
-          momento: "noche",
-          etiqueta: t.momentos.noche,
-          icono: "🌙",
-          titulo: nocheItem.titulo,
-          aliadoNombre: nocheItem.negocio?.nombre || nocheItem.titulo,
-          zonaSlug: zSlug,
-          mapQuery: buildMapQuery(
-            nocheItem.negocio?.nombre || nocheItem.titulo,
-            zSlug,
-            nocheItem.negocio?.google_maps_url || nocheItem.metadata_hospedaje?.google_reputacion?.maps_url
-          ),
-          imagenUrl: resolverImagenValida(obtenerFotoPortada(nocheItem)),
-          objectPosition: resolverObjectPosition(nocheItem.metadata_hospedaje),
-          rating: nocheItem.negocio?.google_rating ?? nocheItem.metadata_hospedaje?.google_reputacion?.rating ?? null,
-          reviewsCount: nocheItem.negocio?.google_total_reviews ?? nocheItem.metadata_hospedaje?.google_reputacion?.total_reviews ?? null,
-          descripcion: limpiarDescripcionRecurrencia(nocheItem.descripcion) || null,
-          googleMapsUrl: nocheItem.negocio?.google_maps_url || nocheItem.metadata_hospedaje?.google_reputacion?.maps_url || null,
-          precioEstimadoCOP: costoNoche,
-          precioDetalle: `~${formatPrecio(costoNoche, "COP")}`,
-          fichaHref: `/${locale}/${zSlug}/${nocheItem.slug || nocheItem.id}`,
-          whatsapp: nocheItem.negocio?.whatsapp || "",
-          negocioId: nocheItem.negocio_id,
-          eventoId: nocheItem.id,
-          tipoCategoria: "evento",
-        });
+        bloques.push(crearBloqueEvento(nocheItem, "noche", "🌙", costoNoche));
       }
 
-      // 5. Dónde Dormir (solo si duracion > 1 y no es la última noche de salida)
+      // 6. Dónde Dormir (solo si duracion > 1 y no es la última noche de salida)
       if (duracion > 1 && dayIdx < duracion - 1) {
         const hosp = pickFromPool(poolHospedajes, seed, dayIdx);
         if (hosp) {
-          const baseNoche = getPrecioBaseHospedaje(hosp) || (presupuesto === "economico" ? 80000 : presupuesto === "confort" ? 210000 : 420000);
+          const cfgHosp = getArmadorConfigEvento(hosp);
           const habitacionesNecesarias = pax === 3 ? 2 : 1;
-          const costoHosp = baseNoche * habitacionesNecesarias;
+          const baseNoche =
+            typeof cfgHosp?.ticket_persona === "number" && cfgHosp.ticket_persona > 0
+              ? cfgHosp.ticket_persona
+              : getPrecioBaseHospedaje(hosp);
+          const costoHosp = baseNoche > 0 ? baseNoche * habitacionesNecesarias : 0;
           acumuladoCOP += costoHosp;
-          bloques.push({
-            stopKey: `${dayIdx}-hospedaje`,
-            momento: "hospedaje",
-            etiqueta: t.momentos.hospedaje,
-            icono: "🏡",
-            titulo: hosp.titulo,
-            aliadoNombre: hosp.negocio?.nombre || hosp.titulo,
-            zonaSlug: zSlug,
-            mapQuery: buildMapQuery(
-              hosp.negocio?.nombre || hosp.titulo,
-              zSlug,
-              hosp.negocio?.google_maps_url || hosp.metadata_hospedaje?.google_reputacion?.maps_url
-            ),
-            imagenUrl: resolverImagenValida(obtenerFotoPortada(hosp)),
-            objectPosition: resolverObjectPosition(hosp.metadata_hospedaje),
-            rating: hosp.negocio?.google_rating ?? hosp.metadata_hospedaje?.google_reputacion?.rating ?? null,
-            reviewsCount: hosp.negocio?.google_total_reviews ?? hosp.metadata_hospedaje?.google_reputacion?.total_reviews ?? null,
-            descripcion: limpiarDescripcionRecurrencia(hosp.descripcion) || null,
-            googleMapsUrl: hosp.negocio?.google_maps_url || hosp.metadata_hospedaje?.google_reputacion?.maps_url || null,
-            precioEstimadoCOP: costoHosp,
-            precioDetalle: formatPrecio(costoHosp, "COP"),
-            fichaHref: `/${locale}/${zSlug}/${hosp.slug || hosp.id}`,
-            whatsapp: hosp.negocio?.whatsapp || "",
-            negocioId: hosp.negocio_id,
-            eventoId: hosp.id,
-            tipoCategoria: "hospedaje",
-          });
+          bloques.push(crearBloqueEvento(hosp, "hospedaje", "🏡", costoHosp));
         }
       }
 
