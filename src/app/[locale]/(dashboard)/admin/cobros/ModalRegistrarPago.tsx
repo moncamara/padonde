@@ -33,6 +33,7 @@ export function ModalRegistrarPago({
   const [metodoPago, setMetodoPago] = useState<string>("nequi");
   const [monto, setMonto] = useState<number>(125000);
   const [fechaPago, setFechaPago] = useState<string>("");
+  const [proximoCobroManual, setProximoCobroManual] = useState<string>("");
   const [notas, setNotas] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -43,6 +44,7 @@ export function ModalRegistrarPago({
       setExtenderAnualMenu(false);
       setMonto(Number(aliado.tarifa_pactada_cop) || 125000);
       setFechaPago(getHoyColombia());
+      setProximoCobroManual("");
       setMetodoPago("nequi");
       setNotas("");
       setErrorMsg(null);
@@ -61,12 +63,21 @@ export function ModalRegistrarPago({
     ? 1
     : 3;
 
-  // Proyección de la nueva fecha
-  const hoy = fechaPago || getHoyColombia();
+  // Proyección de la nueva fecha: si estaba en cortesía, partir desde fechaPago para no regalar el mes de cortesía encima salvo que admin lo ajuste
+  const hoyColombia = getHoyColombia();
+  const hoy = fechaPago || hoyColombia;
   const proximoCobroLimpio = aliado.proximo_cobro ? aliado.proximo_cobro.split("T")[0] : hoy;
-  const fechaBase = proximoCobroLimpio > hoy ? proximoCobroLimpio : hoy;
-  const nuevaFechaCobro =
+  const estabaEnCortesia = aliado.estado_pago === "en_cortesia";
+  const fechaBase =
+    estabaEnCortesia || proximoCobroLimpio <= hoy ? hoy : proximoCobroLimpio;
+  const nuevaFechaSugerida =
     mesesASumar > 0 ? sumarMesesAFecha(fechaBase, mesesASumar) : proximoCobroLimpio || hoy;
+  const nuevaFechaCobro = proximoCobroManual || nuevaFechaSugerida;
+  const fechaRegistroNegocio = aliado.fecha_registro_app
+    ? aliado.fecha_registro_app.split("T")[0]
+    : "";
+  const alertaFechaAnterior =
+    Boolean(fechaRegistroNegocio && fechaPago && fechaPago < fechaRegistroNegocio);
 
   const handleSeleccionarConcepto = (nuevo: ConceptoCobro) => {
     setConcepto(nuevo);
@@ -103,6 +114,7 @@ export function ModalRegistrarPago({
         notas: notas.trim() ? notas.trim() : undefined,
         concepto: getEtiquetaConcepto(),
         mesesVigencia: mesesASumar,
+        proximoCobroManual: nuevaFechaCobro,
       });
 
       if (!res.success) {
@@ -215,14 +227,23 @@ export function ModalRegistrarPago({
                 {proximoCobroLimpio || "Sin registro"}
               </span>
             </div>
-            <div className="pt-2 border-t border-stone-light/40 flex justify-between items-center text-forest font-bold">
+            <div className="pt-2 border-t border-stone-light/40 flex justify-between items-center gap-2 text-forest font-bold flex-wrap">
               <span>
                 {mesesASumar === 0 ? "Próximo cobro Cartelera (intacto):" : "Nueva fecha próximo cobro:"}
               </span>
-              <span className="bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full text-xs font-mono">
-                📅 {nuevaFechaCobro}
-              </span>
+              <input
+                type="date"
+                value={nuevaFechaCobro}
+                onChange={(e) => setProximoCobroManual(e.target.value)}
+                className="bg-emerald-50 text-emerald-900 border border-emerald-300 px-2.5 py-1 rounded-xl text-xs font-mono font-bold outline-none focus:ring-1 focus:ring-forest"
+                title="Puedes ajustar manualmente la fecha exacta de próximo corte"
+              />
             </div>
+            {estabaEnCortesia && (
+              <p className="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">
+                💡 Venía de cortesía: calculado desde la fecha de pago (puedes ajustarlo arriba si deseas).
+              </p>
+            )}
           </div>
 
           {/* Selección de Método de Pago */}
@@ -280,6 +301,11 @@ export function ModalRegistrarPago({
                 onChange={(e) => setFechaPago(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-stone-light/80 text-xs font-mono font-medium focus:border-forest focus:ring-1 focus:ring-forest outline-hidden bg-white text-stone-dark"
               />
+              {alertaFechaAnterior && (
+                <p className="text-[10px] text-amber-800 mt-1 font-medium">
+                  ⚠️ Fecha anterior al ingreso ({fechaRegistroNegocio}). Verifica que no sea un error.
+                </p>
+              )}
             </div>
           </div>
 

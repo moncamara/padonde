@@ -471,7 +471,11 @@ export async function registrarRenovacionPagoAction(
 
     const fechaBase = proximoCobroActual > fechaPago ? proximoCobroActual : fechaPago;
     const nuevoProximoCobro =
-      mesesASumar > 0 ? sumarMesesAFecha(fechaBase, mesesASumar) : proximoCobroActual;
+      input.proximoCobroManual && /^\d{4}-\d{2}-\d{2}$/.test(input.proximoCobroManual)
+        ? input.proximoCobroManual
+        : mesesASumar > 0
+        ? sumarMesesAFecha(fechaBase, mesesASumar)
+        : proximoCobroActual;
 
     // 4. Generar nota de auditoría del pago
     const monto = input.montoCobrado !== undefined ? input.montoCobrado : acuerdoActual.tarifa_pactada_cop;
@@ -533,5 +537,82 @@ export async function registrarRenovacionPagoAction(
   } catch (err: any) {
     console.error("[registrarRenovacionPagoAction] Error inesperado:", err);
     return { success: false, error: err?.message || "Error al registrar renovación de pago." };
+  }
+}
+
+export async function corregirPagoEnHistorialAction(input: {
+  acuerdoId: string;
+  lineaOriginal: string;
+  nuevaLinea: string | null;
+}): Promise<ActionCobroResult> {
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return { success: false, error: "No autorizado. Inicia sesión en el panel." };
+    }
+
+    const { data: acuerdoActual, error: fetchError } = await supabase
+      .from("acuerdos_comerciales")
+      .select("id, notas_acuerdo")
+      .eq("id", input.acuerdoId)
+      .single();
+
+    if (fetchError || !acuerdoActual) {
+      return { success: false, error: "No se encontró el acuerdo comercial." };
+    }
+
+    const lineas = (acuerdoActual.notas_acuerdo || "")
+      .split(/\r?\n/)
+      .map((l: string) => l.trim())
+      .filter(Boolean);
+
+    let replaced = false;
+    const actualizadas: string[] = [];
+    for (const l of lineas) {
+      if (!replaced && l === input.lineaOriginal.trim()) {
+        replaced = true;
+        if (input.nuevaLinea && input.nuevaLinea.trim()) {
+          actualizadas.push(input.nuevaLinea.trim());
+        }
+      } else {
+        actualizadas.push(l);
+      }
+    }
+
+    if (!replaced) {
+      return { success: false, error: "No se encontró esa línea de pago en el historial." };
+    }
+
+    const { data: acuerdoActualizado, error: updateError } = await supabase
+      .from("acuerdos_comerciales")
+      .update({
+        notas_acuerdo: actualizadas.join("\n") || null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", acuerdoActual.id)
+      .select()
+      .single();
+
+    if (updateError) {
+      return { success: false, error: updateError.message };
+    }
+
+    await sincronizarRankingPublicoAliados(supabase, true);
+    revalidarRutasCobrosYPlanificador();
+
+    return {
+      success: true,
+      acuerdo: acuerdoActualizado as AcuerdoComercial,
+    };
+  } catch (err: any) {
+    return {
+      success: false,
+      error: err?.message || "No se pudo actualizar el historial de pagos.",
+    };
   }
 }

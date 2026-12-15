@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { FilaCobroCalculada } from "@/lib/types";
+import { corregirPagoEnHistorialAction } from "./actions";
 
 export interface AnuncioHistorialItem {
   id: string;
@@ -26,6 +28,64 @@ interface ModalHistorialCobroProps {
   onClose: () => void;
 }
 
+interface PagoRegistradoParsed {
+  lineaOriginal: string;
+  fecha: string;
+  metodo: string;
+  concepto?: string;
+  valor: string;
+  comentario?: string;
+}
+
+function parsearPagosYNotas(notasAcuerdo?: string | null): {
+  pagos: PagoRegistradoParsed[];
+  notasGenerales: string[];
+} {
+  if (!notasAcuerdo || typeof notasAcuerdo !== "string") {
+    return { pagos: [], notasGenerales: [] };
+  }
+
+  const pagos: PagoRegistradoParsed[] = [];
+  const notasGenerales: string[] = [];
+
+  const lineas = notasAcuerdo
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  for (const linea of lineas) {
+    // Formato: [Renovación YYYY-MM-DD | METODO | (Concepto opcional | ) $MONTO COP] - Comentario opcional
+    const match = linea.match(/^\[Renovaci[oó]n\s+([^\]]+)\](?:\s*-\s*(.*))?$/i);
+    if (match) {
+      const partes = match[1]
+        .split("|")
+        .map((p) => p.trim())
+        .filter(Boolean);
+      const fecha = partes[0] || "—";
+      const metodo = partes[1] || "Pago";
+      let concepto: string | undefined;
+      let valor = "—";
+      if (partes.length >= 4) {
+        concepto = partes.slice(2, partes.length - 1).join(" · ");
+        valor = partes[partes.length - 1];
+      } else if (partes.length === 3) {
+        valor = partes[2];
+      }
+      const comentario = match[2]?.trim() || undefined;
+      pagos.push({ lineaOriginal: linea, fecha, metodo, concepto, valor, comentario });
+      continue;
+    }
+
+    // Limpiar tags técnicos internos como [MENU_DIGITAL:...]
+    const limpia = linea.replace(/\[MENU_DIGITAL:[^\]]+\]/gi, "").trim();
+    if (limpia) {
+      notasGenerales.push(limpia);
+    }
+  }
+
+  return { pagos, notasGenerales };
+}
+
 const BADGE_ESTADO: Record<string, { label: string; cls: string }> = {
   al_dia: { label: "✅ Al Día", cls: "bg-emerald-100 text-emerald-900 border-emerald-300" },
   por_vencer: { label: "⏳ Por Vencer", cls: "bg-amber-100 text-amber-900 border-amber-300" },
@@ -40,7 +100,22 @@ export function ModalHistorialCobro({
   isOpen,
   onClose,
 }: ModalHistorialCobroProps) {
+  const router = useRouter();
   const [copiado, setCopiado] = useState(false);
+  const [notasLocales, setNotasLocales] = useState<string | null>(null);
+  const [editandoIdx, setEditandoIdx] = useState<number | null>(null);
+  const [editFecha, setEditFecha] = useState("");
+  const [editComentario, setEditComentario] = useState("");
+  const [guardandoPago, setGuardandoPago] = useState(false);
+
+  // Reiniciar estado local cada vez que cambia el aliado o se cierra/abre el modal
+  useEffect(() => {
+    setNotasLocales(null);
+    setEditandoIdx(null);
+    setEditFecha("");
+    setEditComentario("");
+    setCopiado(false);
+  }, [aliado?.acuerdo_id, aliado?.negocio_id, isOpen]);
 
   if (!isOpen || !aliado) return null;
 
@@ -71,6 +146,43 @@ export function ModalHistorialCobro({
   const modalidadStr = aliado.modalidad === "mensual" ? "Mensual" : "Trimestral";
   const proximoCorte = aliado.proximo_cobro ? aliado.proximo_cobro.split("T")[0] : "—";
   const badge = BADGE_ESTADO[aliado.estado_calculado] || BADGE_ESTADO.en_cortesia;
+  const { pagos, notasGenerales } = parsearPagosYNotas(
+    notasLocales !== null ? notasLocales : aliado.notas_acuerdo
+  );
+
+  const handleGuardarEdicionPago = async (p: PagoRegistradoParsed) => {
+    if (!aliado.acuerdo_id || !/^\d{4}-\d{2}-\d{2}$/.test(editFecha)) return;
+    setGuardandoPago(true);
+    const cabecera = [editFecha, p.metodo, p.concepto, p.valor].filter(Boolean).join(" | ");
+    const nuevaLinea = `[Renovación ${cabecera}]${editComentario.trim() ? ` - ${editComentario.trim()}` : ""}`;
+    const res = await corregirPagoEnHistorialAction({
+      acuerdoId: aliado.acuerdo_id,
+      lineaOriginal: p.lineaOriginal,
+      nuevaLinea,
+    });
+    setGuardandoPago(false);
+    if (res.success && res.acuerdo) {
+      setNotasLocales(res.acuerdo.notas_acuerdo || "");
+      setEditandoIdx(null);
+      router.refresh();
+    }
+  };
+
+  const handleEliminarPago = async (p: PagoRegistradoParsed) => {
+    if (!aliado.acuerdo_id || guardandoPago) return;
+    setGuardandoPago(true);
+    const res = await corregirPagoEnHistorialAction({
+      acuerdoId: aliado.acuerdo_id,
+      lineaOriginal: p.lineaOriginal,
+      nuevaLinea: null,
+    });
+    setGuardandoPago(false);
+    if (res.success && res.acuerdo) {
+      setNotasLocales(res.acuerdo.notas_acuerdo || "");
+      setEditandoIdx(null);
+      router.refresh();
+    }
+  };
 
   const resumenWhatsApp = `🧾 *Resumen de Cuenta PaDónde — ${aliado.negocio_nombre}* (${aliado.zona_nombre || "PaDónde"})
 
@@ -204,6 +316,120 @@ export function ModalHistorialCobro({
                         : "⚪ Concluido"}
                     </span>
                   </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Historial de Pagos Registrados */}
+          <div className="bg-white rounded-2xl border border-stone-light/80 p-3.5 space-y-2 shadow-2xs">
+            <p className="text-[11px] uppercase tracking-wider font-bold text-stone">
+              💳 Historial de Pagos Registrados ({pagos.length})
+            </p>
+            {pagos.length === 0 ? (
+              <p className="text-xs text-stone py-1.5">
+                Aún no hay pagos registrados en este acuerdo.
+              </p>
+            ) : (
+              <div className="max-h-44 overflow-y-auto divide-y divide-stone-light/40 pr-1">
+                {pagos.map((p, idx) => (
+                  <div key={`${p.fecha}-${idx}`} className="py-2 space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                        <span className="font-mono font-bold text-[#1B382B]">{p.fecha}</span>
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                          {p.metodo}
+                          {p.concepto ? ` · ${p.concepto}` : ""}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="font-serif font-bold text-emerald-900">
+                          {p.valor}
+                        </span>
+                        {aliado.acuerdo_id && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (editandoIdx === idx) {
+                                setEditandoIdx(null);
+                              } else {
+                                setEditandoIdx(idx);
+                                setEditFecha(p.fecha);
+                                setEditComentario(p.comentario || "");
+                              }
+                            }}
+                            title="Corregir fecha o comentario de este pago"
+                            className="text-[11px] px-1.5 py-0.5 rounded-md border border-stone-light hover:bg-stone-100 cursor-pointer"
+                          >
+                            ✏️
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    {p.comentario && editandoIdx !== idx && (
+                      <p className="text-[11px] text-stone italic leading-snug">
+                        💬 {p.comentario}
+                      </p>
+                    )}
+                    {editandoIdx === idx && (
+                      <div className="p-2.5 rounded-xl bg-stone-50 border border-stone-light space-y-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <input
+                            type="date"
+                            value={editFecha}
+                            onChange={(e) => setEditFecha(e.target.value)}
+                            className="px-2 py-1 rounded-lg border border-stone-light bg-white text-[11px] font-mono text-[#1B382B]"
+                          />
+                          <input
+                            type="text"
+                            value={editComentario}
+                            onChange={(e) => setEditComentario(e.target.value)}
+                            placeholder="Comentario del pago"
+                            className="px-2 py-1 rounded-lg border border-stone-light bg-white text-[11px] text-[#1B382B]"
+                          />
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            disabled={guardandoPago}
+                            onClick={() => handleEliminarPago(p)}
+                            className="text-[10px] text-rose-700 hover:underline font-semibold cursor-pointer"
+                          >
+                            🗑️ Eliminar registro
+                          </button>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setEditandoIdx(null)}
+                              className="px-2.5 py-1 rounded-lg border border-stone-light bg-white text-[10px] text-stone cursor-pointer"
+                            >
+                              Cancelar
+                            </button>
+                            <button
+                              type="button"
+                              disabled={guardandoPago}
+                              onClick={() => handleGuardarEdicionPago(p)}
+                              className="px-2.5 py-1 rounded-lg bg-[#1B382B] text-white text-[10px] font-bold cursor-pointer disabled:opacity-50"
+                            >
+                              {guardandoPago ? "..." : "Guardar"}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            {notasGenerales.length > 0 && (
+              <div className="pt-2 border-t border-stone-light/50 space-y-1">
+                <p className="text-[10px] uppercase tracking-wider font-bold text-stone">
+                  📝 Notas del acuerdo
+                </p>
+                {notasGenerales.map((nota, i) => (
+                  <p key={i} className="text-[11px] text-stone-dark leading-snug">
+                    • {nota}
+                  </p>
                 ))}
               </div>
             )}

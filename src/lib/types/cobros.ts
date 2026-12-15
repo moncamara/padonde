@@ -112,6 +112,7 @@ export type RegistrarRenovacionInput = {
   fechaPago?: string;              // YYYY-MM-DD (por defecto hoy)
   concepto?: string;               // ej: "Menú Digital Estándar (Anual)"
   mesesVigencia?: number;          // ej: 12 para anual, 0 para no mover proximo_cobro
+  proximoCobroManual?: string;     // YYYY-MM-DD explícito elegido por admin
 };
 
 /** Respuesta estándar de operaciones de mutación de acuerdos */
