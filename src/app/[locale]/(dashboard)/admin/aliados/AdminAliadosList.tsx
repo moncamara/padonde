@@ -93,6 +93,7 @@ interface AdminAliadosListProps {
   negociosList?: { id: string; nombre: string }[];
   locale: string;
   metricasDinamicas?: Record<string, MetricaHistoricaAliado> | null;
+  fechaInicioGA4?: string | null;
   fechaCorteGA4?: string | null;
   estrategiaOrdenPublicoInicial?: EstrategiaOrdenPublico;
   posicionesManualesIniciales?: Record<string, number>;
@@ -113,6 +114,7 @@ export function AdminAliadosList({
   negociosList = [],
   locale,
   metricasDinamicas = null,
+  fechaInicioGA4 = null,
   fechaCorteGA4 = "2026-10-27",
   estrategiaOrdenPublicoInicial = "prioridad_aliados",
   posicionesManualesIniciales = {},
@@ -519,7 +521,7 @@ export function AdminAliadosList({
         : aliado.zonaSlug === "taganga"
         ? "Taganga"
         : "Minca");
-    const info = calcularPeriodoReporteAliado(aliado, metricasDinamicas, fechaCorteGA4);
+    const info = calcularPeriodoReporteAliado(aliado, metricasDinamicas, fechaCorteGA4, fechaInicioGA4);
 
     const estadoAlAire = info.esEventoPuntual
       ? "convocatoria finalizada 🏁"
@@ -1053,7 +1055,7 @@ export function AdminAliadosList({
         {aliadosFiltrados.map((aliado) => {
           const est = getEstadoExpiracion(aliado);
           const cleanWa = cleanPhoneNumber(aliado.whatsapp);
-          const infoPeriodo = calcularPeriodoReporteAliado(aliado, metricasDinamicas, fechaCorteGA4);
+          const infoPeriodo = calcularPeriodoReporteAliado(aliado, metricasDinamicas, fechaCorteGA4, fechaInicioGA4);
 
           return (
             <article
@@ -1676,7 +1678,8 @@ export function AdminAliadosList({
         const infoPeriodo = calcularPeriodoReporteAliado(
           reporteNegocio,
           metricasDinamicas,
-          fechaCorteGA4
+          fechaCorteGA4,
+          fechaInicioGA4
         );
 
         const visitasTexto =

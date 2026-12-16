@@ -516,6 +516,7 @@ export default async function AdminAliadosPage({
             negociosList={negociosList}
             locale={locale}
             metricasDinamicas={ga4Config?.metricasPorAliado || null}
+            fechaInicioGA4={ga4Config?.fechaInicio || null}
             fechaCorteGA4={ga4Config?.fechaFin || "2026-10-27"}
             estrategiaOrdenPublicoInicial={estrategiaOrdenPublico}
             posicionesManualesIniciales={mapaPosicionesManuales}

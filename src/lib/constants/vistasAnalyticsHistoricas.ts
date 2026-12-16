@@ -457,13 +457,23 @@ export function calcularPeriodoReporteAliado(
     }>;
   },
   metricasDinamicas?: Record<string, MetricaHistoricaAliado> | null,
-  fechaCortePersonalizada?: string | null
+  fechaCortePersonalizada?: string | null,
+  fechaInicioGA4Personalizada?: string | null
 ): PeriodoReporteAliado {
   const metricas = obtenerMetricasGA4Aliado(aliado.nombre, metricasDinamicas);
 
+  // Parsear fechas YYYY-MM-DD siempre en hora Colombia (evita desfase -1 día por UTC 00:00)
+  const parsearFechaColombia = (raw: string, finDeDia: boolean): Date => {
+    const clean = raw.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) {
+      return new Date(`${clean}T${finDeDia ? "23:59:59" : "00:00:00"}-05:00`);
+    }
+    return new Date(clean);
+  };
+
   // 1. Fecha de corte del reporte de Google Analytics (por defecto 27 de octubre de 2026)
   const fechaCorteGA4 = fechaCortePersonalizada
-    ? new Date(fechaCortePersonalizada)
+    ? parsearFechaColombia(fechaCortePersonalizada, true)
     : new Date("2026-10-27T23:59:59-05:00");
 
   const fechaCorteLabel = formatearFechaCortaDeterminista(fechaCorteGA4, true);
@@ -472,6 +482,10 @@ export function calcularPeriodoReporteAliado(
   const fechaCreacion = aliado.created_at
     ? new Date(aliado.created_at)
     : new Date("2026-10-14T00:57:00Z");
+
+  const fechaInicioGA4Obj = fechaInicioGA4Personalizada
+    ? parsearFechaColombia(fechaInicioGA4Personalizada, false)
+    : null;
 
   const fechaPubStr = formatearFechaCortaDeterminista(fechaCreacion, true);
 
@@ -505,7 +519,10 @@ export function calcularPeriodoReporteAliado(
   const tieneEventosVigentes = eventosVigentes.length > 0 && aliado.activo !== false;
   let esEventoPuntual = false;
   let nombreEventoPuntual: string | undefined = undefined;
-  let fechaInicioEfectiva = fechaCreacion;
+  let fechaInicioEfectiva =
+    fechaInicioGA4Obj && fechaInicioGA4Obj.getTime() > fechaCreacion.getTime()
+      ? fechaInicioGA4Obj
+      : fechaCreacion;
   let fechaFinEfectiva = fechaCorteGA4;
 
   if (!tieneEventosVigentes && eventos.length > 0) {
