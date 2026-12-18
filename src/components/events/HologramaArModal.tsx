@@ -82,12 +82,25 @@ export function HologramaArTriggerCard({
   const [mounted, setMounted] = useState(false);
   const [viewerReady, setViewerReady] = useState(false);
   const [modoHolograma, setModoHolograma] = useState(true);
+  const [esIOS, setEsIOS] = useState(false);
+  const [esStandalone, setEsStandalone] = useState(false);
 
   const lang = (["es", "en", "fr", "de"].includes(locale) ? locale : "es") as keyof typeof COPY;
   const t = COPY[lang];
 
   useEffect(() => {
     setMounted(true);
+    if (typeof window !== "undefined") {
+      const ua = window.navigator.userAgent || "";
+      const ios =
+        /iPad|iPhone|iPod/.test(ua) ||
+        (ua.includes("Mac") && "ontouchend" in document);
+      setEsIOS(ios);
+      setEsStandalone(
+        window.matchMedia?.("(display-mode: standalone)").matches ||
+          (window.navigator as any).standalone === true
+      );
+    }
   }, []);
 
   // Carga diferida del script oficial <model-viewer> SOLO al abrir el modal (0 KB en carga inicial)
@@ -279,6 +292,32 @@ export function HologramaArTriggerCard({
                   )
                 )}
               </div>
+
+              {/* Acción directa AR para iPhone/iPad (requiere <a rel="ar"> con <img> para Apple Quick Look) */}
+              {esIOS && usdzUrl && (
+                <div className="px-4 py-2.5 border-t border-white/10 bg-[#091214] flex flex-col items-center gap-1.5">
+                  <a
+                    rel="ar"
+                    href={usdzUrl}
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-emerald-400 to-teal-300 text-[#071311] text-xs font-extrabold shadow-[0_0_20px_rgba(52,211,153,0.35)]"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                      alt=""
+                      width={1}
+                      height={1}
+                      className="w-px h-px opacity-0"
+                    />
+                    <span>{t.arBtn}</span>
+                  </a>
+                  {esStandalone && (
+                    <p className="text-[10px] text-amber-200/90 text-center">
+                      En iPhone, si estás en la app instalada y no abre la cámara, abre este enlace en <strong>Safari</strong>.
+                    </p>
+                  )}
+                </div>
+              )}
 
               {/* Atribución CC-BY 4.0 */}
               <div className="px-4 py-2.5 border-t border-white/10 bg-[#050709] text-center text-[10px] text-stone-400">
