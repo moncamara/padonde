@@ -28,7 +28,6 @@ import { resolverModoVisualizacion } from "@/lib/types";
 import { GoogleRatingBadge } from "@/components/events/GoogleRatingBadge";
 import { DetailBackButton } from "@/components/events/DetailBackButton";
 import { DetailSlideWrapper } from "@/components/events/DetailSlideWrapper";
-import { HologramaArTriggerCard } from "@/components/events/HologramaArModal";
 import { EventVideoPlayer } from "@/components/events/EventVideoPlayer";
 import { ZonaPersistence } from "@/components/layout/ZonaPersistence";
 import { EventHeroGallery } from "@/components/events/EventHeroGallery";
@@ -775,29 +774,6 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
               tema={(evento.metadata_hospedaje?.menu_tema as TemaMenuId) || "sierra"}
             />
           )}
-
-          {/* Experiencia 3D / Holograma AR (Bajo demanda, cero impacto inicial) */}
-          {(() => {
-            const modeloMeta = (evento.metadata_hospedaje as any)?.modelo_3d;
-            const esCaracoli =
-              evento.id === "095f2e5e-c5d5-4acd-b9e1-84d4760df3ba" ||
-              Boolean(evento.slug?.includes("reserva-natural-caracoli"));
-            const glbUrl = modeloMeta?.glb_url || (esCaracoli ? "/models/jaguar.glb" : "");
-            const usdzUrl = modeloMeta?.usdz_url || (esCaracoli ? "/models/jaguar.usdz" : undefined);
-
-            if (!glbUrl) return null;
-
-            return (
-              <HologramaArTriggerCard
-                glbUrl={glbUrl}
-                usdzUrl={usdzUrl}
-                titulo={modeloMeta?.titulo}
-                locale={locale}
-                creditoAutor={modeloMeta?.credito_autor || "Ear.Rodriguez"}
-                creditoUrl={modeloMeta?.credito_url || "https://skfb.ly/ovD7z"}
-              />
-            );
-          })()}
 
           {/* Descripción detallada */}
           <section className="space-y-2">
