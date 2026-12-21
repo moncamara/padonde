@@ -34,6 +34,7 @@ import { EventHeroGallery } from "@/components/events/EventHeroGallery";
 import { RestaurantMenuSection } from "@/components/events/RestaurantMenuSection";
 import { SeccionTarifarioEvento } from "@/components/events/SeccionTarifarioEvento";
 import { ExpedicionesEntryCard } from "@/components/events/ExpedicionesEntryCard";
+import { CaracoliEntryCard } from "@/components/microsites/CaracoliEntryCard";
 import type { TemaMenuId } from "@/components/menu/menuThemes";
 import { SocialProofBadge } from "@/components/ui/SocialProofBadge";
 import { getTarifarioPorId } from "@/data/tarifas";
@@ -772,6 +773,14 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
               }
               locale={locale}
               tema={(evento.metadata_hospedaje?.menu_tema as TemaMenuId) || "sierra"}
+            />
+          )}
+
+          {/* Micrositio Oficial Reserva Natural Caracolí */}
+          {evento.negocio_id === "f983e7a9-844c-475f-bd78-86fc7d9a56e0" && (
+            <CaracoliEntryCard
+              href={`/${zona.slug}/caracoli`}
+              locale={locale}
             />
           )}
 
