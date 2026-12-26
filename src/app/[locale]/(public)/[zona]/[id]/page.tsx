@@ -2,7 +2,7 @@ import Image from "next/image";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/routing";
-import { getEventoById } from "@/lib/supabase/queries";
+import { getEventoById, getMenuEventoDeNegocio } from "@/lib/supabase/queries";
 import { getCategoria, getCategoriaCTA, getZona, whatsappLink } from "@/constants";
 import { esZonaEnPreview } from "@/lib/preview";
 import {
@@ -653,7 +653,7 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
           </div>
 
           {/* Menú Digital de Restaurante & Solicitud de Reseña Google */}
-          {(() => {
+          {(await (async () => {
             const isPepeMojito =
               evento.id === "0274476c-aa64-42d9-9cbc-1e0a41940c2d" ||
               evento.negocio.nombre.toLowerCase().includes("pepe mojito");
@@ -663,10 +663,22 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
               (evento.negocio?.nombre || "").toLowerCase().includes("silocibe") ||
               (evento.titulo || "").toLowerCase().includes("silocibe");
 
+            const meta = evento.metadata_hospedaje;
+            const tieneMenuPropio =
+              Boolean(meta?.menu_interactivo) ||
+              (Array.isArray(meta?.menu_fotos) && meta.menu_fotos.length > 0) ||
+              Boolean(meta?.menu_url);
+
+            const menuHermano =
+              !tieneMenuPropio && evento.negocio_id
+                ? await getMenuEventoDeNegocio(evento.negocio_id)
+                : null;
+
             const menuFotos =
-              evento.metadata_hospedaje?.menu_fotos &&
-              evento.metadata_hospedaje.menu_fotos.length > 0
-                ? evento.metadata_hospedaje.menu_fotos
+              meta?.menu_fotos && meta.menu_fotos.length > 0
+                ? meta.menu_fotos
+                : menuHermano?.menuFotos && menuHermano.menuFotos.length > 0
+                ? menuHermano.menuFotos
                 : isSilocibe
                 ? SILOCIBE_FOTOS_MENU
                 : isPepeMojito
@@ -674,7 +686,8 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
                 : undefined;
 
             const menuUrl =
-              evento.metadata_hospedaje?.menu_url ||
+              meta?.menu_url ||
+              menuHermano?.menuUrl ||
               (isSilocibe
                 ? "https://gvrroyncnrnjsaldlges.supabase.co/storage/v1/object/public/eventos/eventos/silocibe-menu-oficial-minca.pdf"
                 : isPepeMojito
@@ -688,7 +701,7 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
 
             const googleReviewUrl =
               evento.negocio?.google_review_url ||
-              evento.metadata_hospedaje?.google_review_url ||
+              meta?.google_review_url ||
               extraerGoogleReviewUrl(googleReputacion?.maps_url) ||
               (isSilocibe
                 ? "https://search.google.com/local/writereview?placeid=ChIJKy680-Lx9I4Rk89-h79nh9s"
@@ -710,19 +723,24 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
               evento.negocio.nombre.toLowerCase().includes("lazy cat") ||
               evento.titulo.toLowerCase().includes("lazy cat");
 
-            const meta = evento.metadata_hospedaje;
             const tieneMenuInteractivo =
-              meta?.menu_interactivo !== undefined
-                ? Boolean(meta.menu_interactivo)
-                : isSilocibe || isLazyCat;
+              Boolean(meta?.menu_interactivo) ||
+              Boolean(menuHermano?.menuInteractivo) ||
+              (meta?.menu_interactivo === undefined && (isSilocibe || isLazyCat));
 
+            type MenuTemaAllowed = "fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | "perla_seda" | "origen_mural" | "hacienda_caoba";
             const menuTema =
-              (meta?.menu_tema as "fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | "perla_seda" | "origen_mural" | "hacienda_caoba") ||
-              ((meta?.menu_data as any)?.tema as "fogon" | "sierra" | "caribe" | "oro" | "oceano_plata" | "velvet_crema" | "perla_seda" | "origen_mural" | "hacienda_caoba") ||
+              (meta?.menu_tema as MenuTemaAllowed) ||
+              ((meta?.menu_data as any)?.tema as MenuTemaAllowed) ||
+              (menuHermano?.menuTema as MenuTemaAllowed) ||
               (isSilocibe ? "oro" : isLazyCat ? "fogon" : "fogon");
 
+            const menuEventoIdDestino = meta?.menu_interactivo
+              ? evento.id
+              : menuHermano?.menuEventoId || evento.id;
+
             const luxuryMenuUrl = tieneMenuInteractivo
-              ? `/${locale}/${zonaSlug}/menu-demo?eventoId=${evento.id}`
+              ? `/${locale}/${zonaSlug}/menu-demo?eventoId=${menuEventoIdDestino}`
               : undefined;
 
             return (
@@ -739,7 +757,7 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
                 menuTema={menuTema}
               />
             );
-          })()}
+          })())}
 
           {/* Tarifario Oficial de Rutas y Excursiones (ej. Aventura 4X4, Minca VIP) */}
           {(() => {

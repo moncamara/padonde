@@ -607,3 +607,73 @@ export async function getStoriesConfigAsync(): Promise<{
   }
 }
 
+export interface MenuNegocioResuelto {
+  menuEventoId: string;
+  menuInteractivo: boolean;
+  menuTema?: string;
+  menuFotos?: string[];
+  menuUrl?: string;
+}
+
+/**
+ * Busca si un negocio tiene un menú digital (interactivo, fotos o PDF) en alguna
+ * de sus publicaciones activas, para mostrarlo también cuando el usuario entra a
+ * un evento puntual de ese mismo restaurante (100% SSG con cliente anónimo).
+ */
+export async function getMenuEventoDeNegocio(
+  negocioId: string
+): Promise<MenuNegocioResuelto | null> {
+  if (!negocioId) return null;
+
+  try {
+    const supabase = getPublicSupabaseClient();
+    const { data, error } = await supabase
+      .from("eventos")
+      .select("id, tipo, metadata_hospedaje")
+      .eq("negocio_id", negocioId)
+      .eq("activo", true)
+      .order("destacado", { ascending: false })
+      .limit(12);
+
+    if (error || !data || data.length === 0) return null;
+
+    // Prioridad: 1) ficha comida con menu_interactivo + menu_data, 2) cualquier menu_interactivo, 3) menu_fotos o menu_url
+    const sorted = [...data].sort((a, b) => {
+      const score = (row: any) => {
+        const m = row.metadata_hospedaje || {};
+        let s = row.tipo === "comida" ? 10 : 0;
+        if (m.menu_interactivo && m.menu_data) s += 8;
+        else if (m.menu_interactivo) s += 5;
+        if (Array.isArray(m.menu_fotos) && m.menu_fotos.length > 0) s += 3;
+        if (m.menu_url) s += 2;
+        return s;
+      };
+      return score(b) - score(a);
+    });
+
+    for (const row of sorted) {
+      const m = (row.metadata_hospedaje || {}) as Record<string, any>;
+      const hasInteractivo = Boolean(m.menu_interactivo);
+      const hasFotos = Array.isArray(m.menu_fotos) && m.menu_fotos.length > 0;
+      const hasUrl = Boolean(m.menu_url);
+
+      if (hasInteractivo || hasFotos || hasUrl) {
+        return {
+          menuEventoId: row.id,
+          menuInteractivo: hasInteractivo,
+          menuTema:
+            (typeof m.menu_tema === "string" && m.menu_tema) ||
+            (typeof m.menu_data?.tema === "string" && m.menu_data.tema) ||
+            undefined,
+          menuFotos: hasFotos ? m.menu_fotos : undefined,
+          menuUrl: hasUrl ? String(m.menu_url) : undefined,
+        };
+      }
+    }
+  } catch {
+    // Silencioso en caso de error transitorio
+  }
+
+  return null;
+}
+
