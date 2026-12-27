@@ -5,9 +5,11 @@ import { useTranslations, useLocale } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { EventCard } from "@/components/events/EventCard";
 import { EventFilters } from "@/components/events/EventFilters";
+import { TopVitrinaBanner, type TopVitrinaItem } from "@/components/events/TopVitrinaBanner";
 import { CapsulaTerritorial } from "@/components/layout/CapsulaTerritorial";
 import type { CategoriaEvento, EventoConNegocio, FiltroTiempo } from "@/lib/types";
 import {
+  getCategoria,
   getTerritorialConfig,
   getCategoriasParaZona,
   type TerritorialUXConfig,
@@ -525,6 +527,34 @@ export function EventFeed({
     onCategoriaChange: setFiltroCategoria,
   });
 
+  const topVitrinaItems = useMemo<TopVitrinaItem[]>(() => {
+    const items: TopVitrinaItem[] = [];
+    const seenNegocios = new Set<string>();
+
+    // Toma todos los destacados vigentes de la región (respetando el filtro de categoría si hay uno activo)
+    const destacados = eventosFiltrados.filter((e) => esDestacadoVigente(e));
+
+    for (const ev of destacados) {
+      if (ev.negocio_id && seenNegocios.has(ev.negocio_id)) continue;
+      if (ev.negocio_id) seenNegocios.add(ev.negocio_id);
+
+      const catInfo = getCategoria(ev.tipo);
+      const catLabel =
+        (locale === "en" ? catInfo?.labelEn : catInfo?.label) ||
+        (ev.tipo ? ev.tipo.charAt(0).toUpperCase() + ev.tipo.slice(1) : "Destacado");
+
+      items.push({
+        id: ev.id,
+        href: `/${zona}/${ev.slug || ev.id}?utm_source=padonde&utm_medium=cintillo_${zona}`,
+        nombre: ev.negocio?.nombre || ev.titulo,
+        categoriaLabel: catLabel,
+        titulo: ev.titulo,
+      });
+    }
+
+    return items;
+  }, [zona, eventosFiltrados]);
+
   return (
     <div className="space-y-6">
       {/* Cápsula de Vibra Territorial (bajo demanda, no invasiva) */}
@@ -541,6 +571,15 @@ export function EventFeed({
         onTiempoChange={setFiltroTiempo}
         onCategoriaChange={setFiltroCategoria}
       />
+
+      {/* Cintillo editorial animado debajo de categorías, habilitado automáticamente si hay destacados en la región */}
+      {!busqueda.trim() && topVitrinaItems.length > 0 && (
+        <TopVitrinaBanner
+          region={zona}
+          locale={locale}
+          items={topVitrinaItems}
+        />
+      )}
 
 
 

@@ -268,3 +268,34 @@ body {
   width: 0 !important;
   height: 0 !important;
 }
+
+/* Cintillo editorial animado (100% CSS, cero timers JS) */
+@keyframes padonde-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-padonde-marquee {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  width: max-content;
+  animation: padonde-marquee 32s linear infinite;
+  will-change: transform;
+}
+
+.group:hover .animate-padonde-marquee,
+.animate-padonde-marquee:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-padonde-marquee {
+    animation: none;
+  }
+}
