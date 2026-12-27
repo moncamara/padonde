@@ -7,7 +7,6 @@ import { routing } from "@/i18n/routing";
 import GoogleAnalytics from "@/components/analytics/GoogleAnalytics";
 import { ServiceWorkerRegister } from "@/components/layout/ServiceWorkerRegister";
 import { OfflineBanner } from "@/components/layout/OfflineBanner";
-import { InitialCompassSplash } from "@/components/ui/InitialCompassSplash";
 import "../globals.css";
 
 const playfair = Playfair_Display({
@@ -149,7 +148,6 @@ export default async function LocaleLayout({
       >
         <GoogleAnalytics />
         <NextIntlClientProvider messages={messages}>
-          <InitialCompassSplash />
           <ServiceWorkerRegister />
           <OfflineBanner />
           {children}
