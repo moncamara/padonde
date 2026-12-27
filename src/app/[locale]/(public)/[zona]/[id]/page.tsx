@@ -1,3 +1,4 @@
+import { cache } from "react";
 import Image from "next/image";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -50,6 +51,10 @@ interface EventoDetailPageProps {
 export const revalidate = 3600;
 export const dynamicParams = true;
 
+const getCachedEventoById = cache(async (id: string, preview?: boolean) => {
+  return getEventoById(id, preview ? { preview: true } : undefined);
+});
+
 export async function generateStaticParams() {
   try {
     const { getPublicSupabaseClient } = await import("@/lib/supabase/public");
@@ -58,14 +63,14 @@ export async function generateStaticParams() {
       .from("eventos")
       .select("id, slug, zona_id, zonas(slug)")
       .eq("activo", true)
-      .limit(60);
+      .limit(150);
 
     if (error && error.code === "42703") {
       const fallback = await supabase
         .from("eventos")
         .select("id, zona_id, zonas(slug)")
         .eq("activo", true)
-        .limit(60);
+        .limit(150);
       eventos = fallback.data as any;
     }
 
@@ -103,7 +108,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: EventoDetailPageProps): Promise<Metadata> {
   const { locale, zona: zonaSlug, id } = await params;
-  const rawEvento = await getEventoById(id);
+  const rawEvento = await getCachedEventoById(id);
   if (!rawEvento) return {};
   const evento = await getEventoTraducidoAsync(rawEvento, locale);
 
@@ -191,7 +196,7 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
     return !fechaRef || fechaRef >= hoyYmd;
   };
 
-  const rawEvento = await getEventoById(id, { preview });
+  const rawEvento = await getCachedEventoById(id, preview || undefined);
 
   // Si el evento no existe/está inactivo o ya venció, redirigir al evento vigente del mismo aliado (protección de QR físicos)
   if (!preview && (!rawEvento || !esEventoVigenteHoy(rawEvento))) {
