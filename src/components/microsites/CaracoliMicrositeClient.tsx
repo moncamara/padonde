@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Link } from "@/i18n/routing";
+import { ShareButton } from "@/components/events/ShareButton";
 import { trackWhatsAppClick, trackEvent } from "@/lib/analytics";
 
 export interface CaracoliMicrositeProps {
@@ -848,7 +849,6 @@ export function CaracoliMicrositeClient({
   const [showVideoModal, setShowVideoModal] = useState(false);
   const [galleryFilter, setGalleryFilter] = useState<GalleryCategory>("all");
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-  const [copiedShare, setCopiedShare] = useState(false);
 
   const filteredGallery =
     galleryFilter === "all"
@@ -900,46 +900,14 @@ export function CaracoliMicrositeClient({
     }
   };
 
-  const shareCopy =
+  const shareText =
     lang === "en"
-      ? { btn: "Share", copied: "Copied", text: "Discover Reserva Natural Caracolí in Minca (81 ha of rainforest) on PaDónde." }
+      ? "Discover Reserva Natural Caracolí in Minca (81 ha of rainforest) on PaDónde."
       : lang === "fr"
-      ? { btn: "Partager", copied: "Copié", text: "Découvrez la Réserve Naturelle Caracolí à Minca (81 ha de forêt) sur PaDónde." }
+      ? "Découvrez la Réserve Naturelle Caracolí à Minca (81 ha de forêt) sur PaDónde."
       : lang === "de"
-      ? { btn: "Teilen", copied: "Kopiert", text: "Entdecke die Reserva Natural Caracolí in Minca (81 ha Regenwald) auf PaDónde." }
-      : { btn: "Compartir", copied: "Copiado", text: "Conoce la Reserva Natural Caracolí en Minca (81 ha de bosque) en PaDónde." };
-
-  const handleShare = async () => {
-    const shareUrl =
-      typeof window !== "undefined"
-        ? window.location.href
-        : `https://padonde.lat/${lang}/${zonaSlug}/caracoli`;
-
-    trackEvent("share_micrositio_caracoli", { locale: lang, region_destino: zonaSlug });
-
-    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
-      try {
-        await navigator.share({
-          title: "Reserva Natural Caracolí — PaDónde",
-          text: shareCopy.text,
-          url: shareUrl,
-        });
-        return;
-      } catch {
-        // Si el usuario cancela o falla Web Share API, hacemos fallback a portapapeles
-      }
-    }
-
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      try {
-        await navigator.clipboard.writeText(shareUrl);
-        setCopiedShare(true);
-        setTimeout(() => setCopiedShare(false), 2000);
-      } catch {
-        // Silencioso si el navegador bloquea portapapeles
-      }
-    }
-  };
+      ? "Entdecke die Reserva Natural Caracolí in Minca (81 ha Regenwald) auf PaDónde."
+      : "Conoce la Reserva Natural Caracolí en Minca (81 ha de bosque) en PaDónde.";
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#1B382B] font-sans selection:bg-[#07631F]/20">
@@ -972,15 +940,13 @@ export function CaracoliMicrositeClient({
               ))}
             </div>
 
-            <button
-              type="button"
-              onClick={handleShare}
-              aria-label={shareCopy.btn}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#1B382B]/20 bg-white/80 hover:bg-white text-[11px] font-semibold text-[#1B382B] shadow-2xs transition-colors cursor-pointer shrink-0"
-            >
-              <span aria-hidden="true">{copiedShare ? "✓" : "🔗"}</span>
-              <span>{copiedShare ? shareCopy.copied : shareCopy.btn}</span>
-            </button>
+            <ShareButton
+              title="Reserva Natural Caracolí — PaDónde"
+              text={shareText}
+              url={`https://padonde.lat/${lang}/${zonaSlug}/caracoli`}
+              zonaNombre="Minca"
+              variant="header"
+            />
           </div>
         </div>
       </header>
