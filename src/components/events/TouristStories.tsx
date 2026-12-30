@@ -247,7 +247,18 @@ export function TouristStories({
     setProgress(0);
 
     if (photoIndex < activePhotos.length - 1) {
-      setPhotoIndex((idx) => idx + 1);
+      const nextIdx = photoIndex + 1;
+      setPhotoIndex(nextIdx);
+      if (!isAdminRoute && activeGroup) {
+        trackEvent("story_gallery_photo_tap", {
+          aliado_nombre: activeGroup.negocioNombre,
+          evento_id: activeGroup.id,
+          foto_index: nextIdx + 1,
+          total_fotos: activePhotos.length,
+          region_destino: regionActiva,
+          locale,
+        });
+      }
     } else if (groupIndex < storyGroups.length - 1) {
       setGroupIndex((g) => g + 1);
       setPhotoIndex(0);
@@ -340,11 +351,23 @@ export function TouristStories({
     }
   }, [isPaused, isCurrentVideo]);
 
-  // 6. Ritmo de exploración natural: las fotos permanecen estáticas para contemplarlas sin prisa; los videos avanzan en onEnded
+  // 6. Ritmo de exploración natural + registrar vista de cada comercio en GA4
   useEffect(() => {
     elapsedMsRef.current = 0;
     setProgress(0);
   }, [groupIndex, photoIndex, abierto]);
+
+  useEffect(() => {
+    if (!abierto || !activeGroup || isAdminRoute) return;
+    trackEvent("story_commerce_view", {
+      aliado_nombre: activeGroup.negocioNombre,
+      evento_id: activeGroup.id,
+      region_destino: regionActiva,
+      total_fotos: activeGroup.fotos.length,
+      posicion: groupIndex + 1,
+      locale,
+    });
+  }, [abierto, groupIndex, activeGroup, isAdminRoute, regionActiva, locale]);
 
   // 7. Bloquear scroll del body y navegación con teclado cuando el visor está abierto
   useEffect(() => {
@@ -856,6 +879,16 @@ export function TouristStories({
                       onClick={(e) => {
                         e.stopPropagation();
                         setPhotoIndex(pIdx);
+                        if (!isAdminRoute && activeGroup && pIdx !== photoIndex) {
+                          trackEvent("story_gallery_photo_tap", {
+                            aliado_nombre: activeGroup.negocioNombre,
+                            evento_id: activeGroup.id,
+                            foto_index: pIdx + 1,
+                            total_fotos: activePhotos.length,
+                            region_destino: regionActiva,
+                            locale,
+                          });
+                        }
                       }}
                       aria-label={`Ver foto ${pIdx + 1}`}
                       className={`shrink-0 w-11 h-11 rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${
