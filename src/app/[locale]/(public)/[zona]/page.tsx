@@ -22,6 +22,7 @@ import { getCategoria, getZona, whatsappLink, WHATSAPP_CONTACTO } from "@/consta
 import { esDestacadoVigente, esEventoVigente } from "@/lib/utils";
 import { esZonaEnPreview } from "@/lib/preview";
 import { getEventoTraducidoAsync } from "@/lib/translations/eventosTraducciones";
+import { getTasaUsdCopAsync } from "@/lib/utils/trm";
 import type { ZonaSlug } from "@/lib/types";
 import type { Metadata } from "next";
 
@@ -119,12 +120,13 @@ export default async function ZonaPage({ params }: ZonaPageProps) {
   const tFooter = await getTranslations("footer");
   const tWa = await getTranslations("whatsapp");
 
-  // Obtener eventos, servicios esenciales, configuración territorial e historias efímeras (100% SSG)
-  const [eventosRaw, servicios, configTerritorial, storiesConfig] = await Promise.all([
+  // Obtener eventos, servicios esenciales, configuración territorial, historias y TRM 24h (100% SSG)
+  const [eventosRaw, servicios, configTerritorial, storiesConfig, tasaUsdCop] = await Promise.all([
     getEventosByZona(zona.slug as ZonaSlug, { preview }),
     getServiciosEsencialesByZona(zona.slug as ZonaSlug, { preview }),
     getConfigTerritorialAsync(),
     getStoriesConfigAsync(),
+    getTasaUsdCopAsync(),
   ]);
   let eventos = eventosRaw;
 
@@ -229,6 +231,7 @@ export default async function ZonaPage({ params }: ZonaPageProps) {
             zona={zonaSlug}
             zonaNombre={zona.nombre}
             configTerritorial={configTerritorial}
+            tasaUsdCop={tasaUsdCop}
           />
         </div>
       </SearchProvider>

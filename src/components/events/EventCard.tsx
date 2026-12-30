@@ -14,6 +14,7 @@ import {
   esDestacadoVigente,
 } from "@/lib/utils";
 import { getEventoTraducido } from "@/lib/translations/eventosTraducciones";
+import { formatApproxUsd, TASA_USD_COP_FALLBACK } from "@/lib/utils/trm";
 import type { EventoConNegocio } from "@/lib/types";
 import { trackEvent } from "@/lib/analytics";
 import {
@@ -25,6 +26,7 @@ interface EventCardProps {
   evento: EventoConNegocio;
   zona: string;
   priority?: boolean;
+  tasaUsdCop?: number;
 }
 
 /**
@@ -32,7 +34,12 @@ interface EventCardProps {
  * Toda la tarjeta es clickeable para abrir el detalle del plan,
  * manteniendo el botón de WhatsApp como acción directa de reserva.
  */
-export function EventCard({ evento: rawEvento, zona, priority = false }: EventCardProps) {
+export function EventCard({
+  evento: rawEvento,
+  zona,
+  priority = false,
+  tasaUsdCop = TASA_USD_COP_FALLBACK,
+}: EventCardProps) {
   const locale = useLocale();
   const evento = rawEvento.traducciones?.[locale]?.titulo
     ? {
@@ -322,16 +329,29 @@ export function EventCard({ evento: rawEvento, zona, priority = false }: EventCa
                 <span className="text-forest font-sans font-bold text-base tracking-tight">
                   {evento.tipo === "hospedaje" && evento.precio ? `Desde ${precioDisplay}` : precioDisplay}
                   {evento.precio !== null && evento.precio > 0 && (
-                    <span className="text-[10px] font-normal text-stone ml-1">COP</span>
+                    <span className="text-[10px] font-normal text-stone ml-1">
+                      {evento.precio_moneda === "USD" ? "USD" : "COP"}
+                    </span>
                   )}
                 </span>
                 {evento.precio !== null && evento.precio > 0 && (
-                  <span className="text-stone text-[10px] font-sans">
-                    {evento.tipo === "hospedaje"
-                      ? locale === "en"
-                        ? "per night"
-                        : "por noche"
-                      : tCard("perPerson")}
+                  <span className="text-stone text-[10px] font-sans whitespace-nowrap">
+                    {evento.tipo === "hospedaje" ? (
+                      <>
+                        {locale === "en" ? "per night" : "por noche"}
+                        {evento.precio_moneda !== "USD" && (
+                          <span className="ml-1 text-stone/80">
+                            · {formatApproxUsd(evento.precio, tasaUsdCop)}
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      evento.precio_moneda !== "USD" && (
+                        <span className="text-stone/85">
+                          {formatApproxUsd(evento.precio, tasaUsdCop)}
+                        </span>
+                      )
+                    )}
                   </span>
                 )}
               </>

@@ -30,6 +30,7 @@ interface EventFeedProps {
   zona: string;
   configTerritorial?: Record<string, TerritorialUXConfig>;
   onIrATransporte?: () => void;
+  tasaUsdCop?: number;
 }
 
 /**
@@ -112,6 +113,7 @@ export function EventFeed({
   zona,
   configTerritorial,
   onIrATransporte,
+  tasaUsdCop,
 }: EventFeedProps) {
   const tFeed = useTranslations("feed");
   const tFilters = useTranslations("filters");
@@ -677,6 +679,7 @@ export function EventFeed({
                   evento={evento}
                   zona={zona}
                   priority={index === 0}
+                  tasaUsdCop={tasaUsdCop}
                 />
                 {mostrarArmadorRuta && index === indiceArmador && (
                   <Link

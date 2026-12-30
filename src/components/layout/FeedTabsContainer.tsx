@@ -16,6 +16,7 @@ interface FeedTabsContainerProps {
   zona: string;
   zonaNombre: string;
   configTerritorial?: Record<string, TerritorialUXConfig>;
+  tasaUsdCop?: number;
 }
 
 export function FeedTabsContainer({
@@ -24,6 +25,7 @@ export function FeedTabsContainer({
   zona,
   zonaNombre,
   configTerritorial,
+  tasaUsdCop,
 }: FeedTabsContainerProps) {
   const t = useTranslations("essentialServices");
   const locale = useLocale();
@@ -191,6 +193,7 @@ export function FeedTabsContainer({
           zona={zona}
           configTerritorial={configTerritorial}
           onIrATransporte={handleIrATransporte}
+          tasaUsdCop={tasaUsdCop}
         />
       ) : (
         <ServiciosList

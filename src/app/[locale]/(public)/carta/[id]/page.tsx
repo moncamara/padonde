@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import type { Metadata } from "next";
 import { LuxuryRestaurantMenu } from "@/components/menu/LuxuryRestaurantMenu";
+import { getTasaUsdCopAsync } from "@/lib/utils/trm";
 import { TEMAS_MENU, type TemaMenuId } from "@/components/menu/menuThemes";
 import { LAZY_CAT_MENU } from "@/data/menus/lazyCatMenu";
 import { SILOCIBE_MENU } from "@/data/menus/silocibeMenu";
@@ -152,6 +153,7 @@ export default async function CartaPublicaPage({ params }: CartaPublicaPageProps
   const rawTema = meta?.menu_tema || dbMenu?.tema;
   const temaFinal: TemaMenuId =
     rawTema && rawTema in TEMAS_MENU ? (rawTema as TemaMenuId) : "fogon";
+  const tasaUsdCop = await getTasaUsdCopAsync();
 
   return (
     <div className="w-full min-h-screen">
@@ -166,6 +168,7 @@ export default async function CartaPublicaPage({ params }: CartaPublicaPageProps
         zonaSlug="minca"
         eventoId={evento.id}
         pedidosConfig={pedidosConfig}
+        tasaUsdCop={tasaUsdCop}
       />
     </div>
   );

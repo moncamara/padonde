@@ -20,6 +20,7 @@ import {
 import { esUuidValido } from "@/lib/utils/text";
 
 import { getEventoTraducido, getEventoTraducidoAsync } from "@/lib/translations/eventosTraducciones";
+import { formatApproxUsd, getTasaUsdCopAsync } from "@/lib/utils/trm";
 import { Button } from "@/components/ui/Button";
 import { ShareButton } from "@/components/events/ShareButton";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
@@ -196,7 +197,10 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
     return !fechaRef || fechaRef >= hoyYmd;
   };
 
-  const rawEvento = await getCachedEventoById(id, preview || undefined);
+  const [rawEvento, tasaUsdCop] = await Promise.all([
+    getCachedEventoById(id, preview || undefined),
+    getTasaUsdCopAsync(),
+  ]);
 
   // Si el evento no existe/está inactivo o ya venció, redirigir al evento vigente del mismo aliado (protección de QR físicos)
   if (!preview && (!rawEvento || !esEventoVigenteHoy(rawEvento))) {
@@ -651,7 +655,22 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
               </p>
               {evento.precio !== null && evento.precio > 0 && (
                 <p className="text-[10px] text-stone">
-                  {evento.tipo === "hospedaje" ? (locale === "en" ? "per night" : "por noche") : tDetail("perPerson")}
+                  {evento.tipo === "hospedaje" ? (
+                    <>
+                      {locale === "en" ? "per night" : "por noche"}
+                      {evento.precio_moneda !== "USD" && (
+                        <span className="ml-1 text-stone/80">
+                          · {formatApproxUsd(evento.precio, tasaUsdCop)}
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    evento.precio_moneda !== "USD" && (
+                      <span className="text-stone/85">
+                        {formatApproxUsd(evento.precio, tasaUsdCop)}
+                      </span>
+                    )
+                  )}
                 </p>
               )}
             </div>
@@ -842,6 +861,7 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
                   evento.metadata_hospedaje?.modo_visualizacion
                 )}
                 galeriaHabitaciones={evento.metadata_hospedaje?.galeria_habitaciones}
+                tasaUsdCop={tasaUsdCop}
                 labels={{
                   sectionTitle: tStay("sectionTitle"),
                   sectionSubtitle: tStay("sectionSubtitle"),
@@ -881,8 +901,15 @@ export default async function EventoDetailPage({ params }: EventoDetailPageProps
               {tDetail("price")}
               {esPrecioDesde ? ` | ${desdeLabel}` : ""}
             </p>
-            <p className="font-serif text-lg font-bold text-forest">
-              {precioConMoneda}
+            <p className="font-serif text-lg font-bold text-forest flex items-baseline flex-wrap gap-x-1.5">
+              <span>{precioConMoneda}</span>
+              {evento.precio !== null &&
+                evento.precio > 0 &&
+                evento.precio_moneda !== "USD" && (
+                  <span className="text-[11px] font-sans font-normal text-stone whitespace-nowrap">
+                    {formatApproxUsd(evento.precio, tasaUsdCop)}
+                  </span>
+                )}
             </p>
           </div>
 

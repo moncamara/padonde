@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@/i18n/routing";
 import type { ArmadorConfig, EventoConNegocio, ServicioEsencial } from "@/lib/types";
+import { formatApproxUsd } from "@/lib/utils/trm";
 import {
   esDestacadoVigente,
   esEventoVigente,
@@ -929,7 +930,10 @@ export function ArmadorPlanClient({
           descripcion: limpiarDescripcionRecurrencia(ev.descripcion) || null,
           googleMapsUrl: ev.negocio?.google_maps_url || ev.metadata_hospedaje?.google_reputacion?.maps_url || null,
           precioEstimadoCOP: costoCOP,
-          precioDetalle: costoCOP > 0 ? formatPrecio(costoCOP, "COP") : t.aLaCarta,
+          precioDetalle:
+            costoCOP > 0
+              ? `${formatPrecio(costoCOP, "COP")} · ${formatApproxUsd(costoCOP, TASA_USD_COP)}`
+              : t.aLaCarta,
           fichaHref:
             tieneExp && momento === "manana"
               ? `/${locale}/${zSlug}/expediciones?eventoId=${ev.id}`
@@ -974,7 +978,10 @@ export function ArmadorPlanClient({
             descripcion: (transTr as any).descripcion || transTr.subtitulo || null,
             googleMapsUrl: trans.google_maps_url || null,
             precioEstimadoCOP: estTrans,
-            precioDetalle: estTrans > 0 ? formatPrecio(estTrans, "COP") : t.aLaCarta,
+            precioDetalle:
+              estTrans > 0
+                ? `${formatPrecio(estTrans, "COP")} · ${formatApproxUsd(estTrans, TASA_USD_COP)}`
+                : t.aLaCarta,
             fichaHref: `/${locale}/${zSlug}?tab=servicios`,
             whatsapp: trans.whatsapp,
             negocioId: trans.negocio_id || undefined,

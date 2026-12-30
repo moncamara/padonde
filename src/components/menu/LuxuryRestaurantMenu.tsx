@@ -15,6 +15,7 @@ import { normalizarTextoBusqueda } from "@/lib/utils/text";
 import { trackWhatsAppClick, isAdminDevice } from "@/lib/analytics";
 import { generarCodigoRefPaDonde } from "@/lib/whatsappHospedaje";
 import { esUuidValido } from "@/lib/utils/text";
+import { formatApproxUsd, TASA_USD_COP_FALLBACK } from "@/lib/utils/trm";
 import "./luxury-menu.css";
 
 interface LuxuryRestaurantMenuProps {
@@ -34,6 +35,8 @@ interface LuxuryRestaurantMenuProps {
   pedidosConfig?: PedidosMenuConfig;
   /** Modo SaaS Marca Blanca: oculta navegación a carteleras de PaDónde. */
   soloMenu?: boolean;
+  /** Tasa USD/COP aproximada (inyectada desde servidor ISR 24h). */
+  tasaUsdCop?: number;
 }
 
 
@@ -320,6 +323,7 @@ export function LuxuryRestaurantMenu({
   eventoId,
   pedidosConfig,
   soloMenu = false,
+  tasaUsdCop = TASA_USD_COP_FALLBACK,
 }: LuxuryRestaurantMenuProps) {
   // Idioma activo: soporta ES, EN, FR, DE
   const [idioma, setIdioma] = useState<IdiomaCodigo>(() => {
@@ -2366,9 +2370,19 @@ export function LuxuryRestaurantMenu({
                         >
                           {getNombrePlato(item, idioma)}
                         </h3>
-                        <span className="luxury-price-gold">
-                          {formatearPrecio(item.precio)}
-                        </span>
+                        <div className="text-right shrink-0">
+                          <span className="luxury-price-gold block">
+                            {formatearPrecio(item.precio)}
+                          </span>
+                          {item.precio > 0 && (
+                            <span
+                              className="block text-[10px] font-sans opacity-75"
+                              style={{ color: th.textMuted }}
+                            >
+                              {formatApproxUsd(item.precio, tasaUsdCop)}
+                            </span>
+                          )}
+                        </div>
                       </div>
 
                       {getDescripcionPlato(item, idioma) && (
@@ -2732,12 +2746,22 @@ export function LuxuryRestaurantMenu({
               >
                 🛒 {totalItems} {totalItems === 1 ? t.itemSingular : t.itemPlural}
               </span>
-              <span
-                className="text-base font-extrabold font-mono whitespace-nowrap"
-                style={{ color: th.accent }}
-              >
-                {formatearPrecio(totalFinalCop)}
-              </span>
+              <div className="text-right shrink-0">
+                <span
+                  className="text-base font-extrabold font-mono whitespace-nowrap block"
+                  style={{ color: th.accent }}
+                >
+                  {formatearPrecio(totalFinalCop)}
+                </span>
+                {totalFinalCop > 0 && (
+                  <span
+                    className="block text-[10px] font-sans opacity-80"
+                    style={{ color: th.textMuted }}
+                  >
+                    {formatApproxUsd(totalFinalCop, tasaUsdCop)}
+                  </span>
+                )}
+              </div>
             </div>
 
             {/* Fila 2: Botones táctiles con aire y sin saltos de línea */}
@@ -2806,12 +2830,22 @@ export function LuxuryRestaurantMenu({
                   {t.limpiarLabel}
                 </button>
               </div>
-              <span
-                className="text-base font-extrabold font-mono whitespace-nowrap"
-                style={{ color: th.accent }}
-              >
-                {formatearPrecio(totalCop)}
-              </span>
+              <div className="text-right shrink-0">
+                <span
+                  className="text-base font-extrabold font-mono whitespace-nowrap block"
+                  style={{ color: th.accent }}
+                >
+                  {formatearPrecio(totalCop)}
+                </span>
+                {totalCop > 0 && (
+                  <span
+                    className="block text-[10px] font-sans opacity-80"
+                    style={{ color: th.textMuted }}
+                  >
+                    {formatApproxUsd(totalCop, tasaUsdCop)}
+                  </span>
+                )}
+              </div>
             </div>
 
             {/* Fila 2: Botones táctiles con aire */}

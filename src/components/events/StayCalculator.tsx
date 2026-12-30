@@ -7,6 +7,7 @@ import {
 } from "@/lib/whatsappHospedaje";
 import { trackWhatsAppClick } from "@/lib/analytics";
 import { getFechaYMDColombia } from "@/lib/utils";
+import { formatApproxUsd, TASA_USD_COP_FALLBACK } from "@/lib/utils/trm";
 import { RoomCard } from "./RoomCard";
 import type { HabitacionHospedaje, ModoVisualizacionHospedaje } from "@/lib/types";
 
@@ -22,6 +23,7 @@ interface StayCalculatorProps {
   modoVisualizacion?: ModoVisualizacionHospedaje;
   /** Fotos de habitaciones para el modo "galeria_y_lista_precios" */
   galeriaHabitaciones?: string[];
+  tasaUsdCop?: number;
   labels: {
     sectionTitle: string;
     sectionSubtitle: string;
@@ -50,6 +52,7 @@ export function StayCalculator({
   zonaSlug,
   modoVisualizacion = "habitaciones_con_fotos",
   galeriaHabitaciones,
+  tasaUsdCop = TASA_USD_COP_FALLBACK,
   labels,
 }: StayCalculatorProps) {
   const esCompacto = modoVisualizacion === "galeria_y_lista_precios";
@@ -322,10 +325,17 @@ export function StayCalculator({
           </div>
           <div className="flex justify-between items-baseline font-serif pt-1 border-t border-stone-light/40">
             <span className="text-xs font-bold text-forest">{labels.estimatedTotal}:</span>
-            <span className="text-base font-bold text-terra">
-              ${precioTotal.toLocaleString("es-CO")}{" "}
-              <span className="text-[10px] font-sans font-normal text-stone">COP</span>
-            </span>
+            <div className="text-right">
+              <span className="text-base font-bold text-terra">
+                ${precioTotal.toLocaleString("es-CO")}{" "}
+                <span className="text-[10px] font-sans font-normal text-stone">COP</span>
+              </span>
+              {precioTotal > 0 && (
+                <span className="block text-[10px] font-sans text-stone/85">
+                  {formatApproxUsd(precioTotal, tasaUsdCop)}
+                </span>
+              )}
+            </div>
           </div>
         </div>
 

@@ -1,5 +1,6 @@
 import { setRequestLocale } from "next-intl/server";
 import { LuxuryRestaurantMenu } from "@/components/menu/LuxuryRestaurantMenu";
+import { getTasaUsdCopAsync } from "@/lib/utils/trm";
 import { LAZY_CAT_MENU } from "@/data/menus/lazyCatMenu";
 import { SILOCIBE_MENU } from "@/data/menus/silocibeMenu";
 import { MAMO_MENU } from "@/data/menus/mamoMenu";
@@ -241,6 +242,7 @@ export default async function MenuDemoPage({
   // El selector de temas flotante NUNCA se muestra al comensal o cliente público.
   // Solo se activa si el administrador lo solicita expresamente con ?selector=true para pruebas.
   const mostrarSelector = search.selector === "true";
+  const tasaUsdCop = await getTasaUsdCopAsync();
 
   return (
     <div className="w-full min-h-screen">
@@ -255,6 +257,7 @@ export default async function MenuDemoPage({
         zonaSlug={targetZonaSlug}
         eventoId={targetEventoId}
         pedidosConfig={pedidosConfig}
+        tasaUsdCop={tasaUsdCop}
       />
     </div>
   );

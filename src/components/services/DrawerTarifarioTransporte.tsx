@@ -8,6 +8,7 @@ import { TEXTOS_TARIFARIO } from "@/data/tarifas/traducciones";
 import { normalizarTextoBusqueda } from "@/lib/utils/text";
 import { trackWhatsAppClick } from "@/lib/analytics";
 import { generarCodigoRefPaDonde } from "@/lib/whatsappHospedaje";
+import { formatApproxUsd, TASA_USD_COP_FALLBACK } from "@/lib/utils/trm";
 
 interface DrawerTarifarioTransporteProps {
   tarifario: TarifarioTransporte;
@@ -401,9 +402,16 @@ export function DrawerTarifarioTransporte({
                   </div>
 
                   <div className="flex items-center gap-2.5 shrink-0">
-                    <span className="font-mono font-bold text-xs sm:text-sm text-forest bg-stone-100 group-hover:bg-emerald-100 group-hover:text-emerald-900 px-2.5 py-1 rounded-xl transition-colors">
-                      ${item.precio.toLocaleString("es-CO")} COP
-                    </span>
+                    <div className="text-right bg-stone-100 group-hover:bg-emerald-100 px-2.5 py-1 rounded-xl transition-colors">
+                      <span className="block font-mono font-bold text-xs sm:text-sm text-forest group-hover:text-emerald-900">
+                        ${item.precio.toLocaleString("es-CO")} COP
+                      </span>
+                      {item.precio > 0 && (
+                        <span className="block text-[10px] font-sans text-stone/85">
+                          {formatApproxUsd(item.precio, TASA_USD_COP_FALLBACK)}
+                        </span>
+                      )}
+                    </div>
                     <span className="w-8 h-8 rounded-full bg-emerald-600 group-hover:bg-emerald-700 text-white flex items-center justify-center text-sm shadow-2xs group-hover:scale-105 transition-all">
                       💬
                     </span>

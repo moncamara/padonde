@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useTranslations, useLocale } from "next-intl";
 import type { HabitacionHospedaje } from "@/lib/types";
 import { traducirComodidadHabitacion } from "@/lib/constants/comodidadesHabitacion";
+import { formatApproxUsd, TASA_USD_COP_FALLBACK } from "@/lib/utils/trm";
 
 interface RoomCardProps {
   habitacion: HabitacionHospedaje;
@@ -98,7 +99,10 @@ export function RoomCard({
             <span className="font-sans text-xs font-bold text-terra">
               ${(precio_noche_cop ?? 0).toLocaleString("es-CO")}
             </span>
-            <span className="block text-[10px] text-stone font-normal leading-none mt-0.5">{tPerNight}</span>
+            <span className="block text-[10px] text-stone font-normal leading-none mt-0.5">
+              {tPerNight}
+              {(precio_noche_cop ?? 0) > 0 && ` · ${formatApproxUsd(precio_noche_cop, TASA_USD_COP_FALLBACK)}`}
+            </span>
           </div>
         </div>
         {Array.isArray(badges) && badges.length > 0 && (
@@ -230,6 +234,7 @@ export function RoomCard({
             </span>
             <span className="block text-[10px] text-stone font-normal leading-none mt-0.5">
               {tPerNight}
+              {(precio_noche_cop ?? 0) > 0 && ` · ${formatApproxUsd(precio_noche_cop, TASA_USD_COP_FALLBACK)}`}
             </span>
           </div>
         </div>
