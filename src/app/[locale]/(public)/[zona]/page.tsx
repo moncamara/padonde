@@ -11,14 +11,15 @@ import { QRScanTracker } from "@/components/layout/QRScanTracker";
 import { PullToRefreshTracker } from "@/components/layout/PullToRefreshTracker";
 import { ZonaPersistence } from "@/components/layout/ZonaPersistence";
 import { ProximoDestinoCard } from "@/components/events/ProximoDestinoCard";
-import { TouristStories } from "@/components/events/TouristStories";
+import { TouristStories, type FeaturedStoryGroup } from "@/components/events/TouristStories";
 import {
   getEventosByZona,
   getServiciosEsencialesByZona,
   getConfigTerritorialAsync,
   getStoriesConfigAsync,
 } from "@/lib/supabase/queries";
-import { getZona, whatsappLink, WHATSAPP_CONTACTO } from "@/constants";
+import { getCategoria, getZona, whatsappLink, WHATSAPP_CONTACTO } from "@/constants";
+import { esDestacadoVigente, esEventoVigente } from "@/lib/utils";
 import { esZonaEnPreview } from "@/lib/preview";
 import { getEventoTraducidoAsync } from "@/lib/translations/eventosTraducciones";
 import type { ZonaSlug } from "@/lib/types";
@@ -169,6 +170,38 @@ export default async function ZonaPage({ params }: ZonaPageProps) {
     ],
   };
 
+  // Construir historias agrupadas por comercio destacado o especial vigente (cada ficha con su propia galería)
+  const especialesSet = new Set(storiesConfig.eventosEspecialesIds || []);
+  const featuredStoryGroups: FeaturedStoryGroup[] = [];
+  for (const ev of eventos) {
+    if (!esEventoVigente(ev) || (!esDestacadoVigente(ev) && !especialesSet.has(ev.id))) {
+      continue;
+    }
+
+    const fotos = new Set<string>();
+    if (ev.imagen_url) fotos.add(ev.imagen_url);
+    if (Array.isArray(ev.metadata_hospedaje?.galeria_fotos)) {
+      for (const g of ev.metadata_hospedaje.galeria_fotos) {
+        if (typeof g === "string" && g.trim()) fotos.add(g.trim());
+      }
+    }
+
+    if (fotos.size === 0) continue;
+
+    const catInfo = getCategoria(ev.tipo);
+    const categoriaLabel =
+      (locale === "en" ? catInfo?.labelEn : catInfo?.label) || ev.tipo;
+
+    featuredStoryGroups.push({
+      id: ev.id,
+      href: `/${zonaSlug}/${ev.slug || ev.id}?utm_source=padonde&utm_medium=brujula_stories`,
+      negocioNombre: ev.negocio?.nombre || ev.titulo,
+      titulo: ev.titulo,
+      categoriaLabel,
+      fotos: Array.from(fotos),
+    });
+  }
+
   return (
     <main data-zona={zonaSlug} className="min-h-screen bg-cream page-enter">
       {/* Datos estructurados JSON-LD para Google Search */}
@@ -230,7 +263,11 @@ export default async function ZonaPage({ params }: ZonaPageProps) {
       </footer>
 
       {/* Historias Efímeras con Mascota Animada Brújula-Sol (Zero-Noise UX) */}
-      <TouristStories config={storiesConfig} />
+      <TouristStories
+        config={storiesConfig}
+        featuredGroups={featuredStoryGroups}
+        locale={locale}
+      />
 
       {/* Acceso directo PWA discreto (sólo en móviles) */}
       <InstallPrompt />

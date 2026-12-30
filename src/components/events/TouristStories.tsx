@@ -2,16 +2,30 @@
 
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { usePathname } from "next/navigation";
+import { Link } from "@/i18n/routing";
 import { trackEvent } from "@/lib/analytics";
 
 export interface StoriesConfig {
   activa: boolean;
   versionId: string;
   slides: string[];
+  mostrarDestacados?: boolean;
+  eventosEspecialesIds?: string[];
+}
+
+export interface FeaturedStoryGroup {
+  id: string;
+  href?: string;
+  negocioNombre: string;
+  titulo: string;
+  categoriaLabel: string;
+  fotos: string[];
 }
 
 interface TouristStoriesProps {
   config?: StoriesConfig | null;
+  featuredGroups?: FeaturedStoryGroup[];
+  locale?: string;
 }
 
 const SLIDE_DURATION_MS = 5000;
@@ -40,7 +54,11 @@ function clampPositionToViewport(x: number, y: number): { x: number; y: number }
   };
 }
 
-export function TouristStories({ config }: TouristStoriesProps) {
+export function TouristStories({
+  config,
+  featuredGroups = [],
+  locale = "es",
+}: TouristStoriesProps) {
   const pathname = usePathname();
   const isAdminRoute = Boolean(pathname?.includes("/admin"));
   const regionActiva = useMemo(() => {
@@ -48,23 +66,55 @@ export function TouristStories({ config }: TouristStoriesProps) {
     const segments = pathname.split("/").filter(Boolean);
     return segments[1] || "minca";
   }, [pathname]);
-  const activa = config ? Boolean(config.activa) : false;
+  const [testModeActive, setTestModeActive] = useState(false);
+  const showLaminas = config ? Boolean(config.activa) : false;
+  const showDestacados = config?.mostrarDestacados ?? true;
   const versionId = config?.versionId || "v1";
   const rawSlides =
     Array.isArray(config?.slides) && config!.slides.length > 0
       ? config!.slides
       : DEFAULT_DEMO_SLIDES;
 
-  // Filtrar valores vacíos y cualquier imagen demo heredada (/stories-demo/*)
-  const slides = rawSlides.filter(
-    (s) => Boolean(s) && !s.includes("/stories-demo/")
-  );
+  // Historias agrupadas: cada comercio destacado/especial es una historia con su propia galería de fotos
+  const storyGroups = useMemo<FeaturedStoryGroup[]>(() => {
+    const groups: FeaturedStoryGroup[] = [];
+
+    if (showDestacados || testModeActive) {
+      for (const fg of featuredGroups) {
+        const fotosLimpias = Array.from(new Set(fg.fotos.filter(Boolean)));
+        if (fotosLimpias.length === 0) continue;
+        groups.push({ ...fg, fotos: fotosLimpias });
+      }
+    }
+
+    if (showLaminas || testModeActive) {
+      const manuales = rawSlides.filter(
+        (s) => Boolean(s) && !s.includes("/stories-demo/")
+      );
+      if (manuales.length > 0) {
+        groups.push({
+          id: "padonde-historias",
+          negocioNombre: "PaDónde",
+          titulo: "Historias de la región",
+          categoriaLabel: "PaDónde",
+          fotos: Array.from(new Set(manuales)),
+        });
+      }
+    }
+
+    return groups;
+  }, [rawSlides, featuredGroups, showDestacados, showLaminas, testModeActive]);
+
+  const activa =
+    (showLaminas && rawSlides.some((s) => Boolean(s) && !s.includes("/stories-demo/"))) ||
+    (showDestacados && featuredGroups.length > 0);
 
   // Inicia en null hasta verificar localStorage / ?testStories=1 en cliente
   const [ocultoPorCaneca, setOcultoPorCaneca] = useState<boolean | null>(null);
   const [yaVisto, setYaVisto] = useState(false);
   const [abierto, setAbierto] = useState(false);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [groupIndex, setGroupIndex] = useState(0);
+  const [photoIndex, setPhotoIndex] = useState(0);
   const [progress, setProgress] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
@@ -106,20 +156,24 @@ export function TouristStories({ config }: TouristStoriesProps) {
   const storageKey = `padonde_story_seen_${versionId}`;
   const dismissedKey = `padonde_story_dismissed_${versionId}`;
 
-  const currentSlide = slides[currentIndex] || "";
+  const activeGroup = storyGroups[groupIndex] || storyGroups[0] || null;
+  const activePhotos = activeGroup?.fotos || [];
+  const currentSlide = activePhotos[photoIndex] || activePhotos[0] || "";
   const isCurrentVideo = abierto && esVideoSlide(currentSlide);
 
   // 1. Verificar en cliente si fue descartada en la caneca, si ya fue vista y si tiene coordenadas guardadas
   useEffect(() => {
-    if (!activa || slides.length === 0) {
-      setOcultoPorCaneca(true);
-      return;
-    }
     try {
       const params = new URLSearchParams(window.location.search);
       const isTestMode = params.get("testStories") === "1";
 
+      if ((!activa && !isTestMode) || storyGroups.length === 0) {
+        setOcultoPorCaneca(true);
+        return;
+      }
+
       if (isTestMode) {
+        setTestModeActive(true);
         setOcultoPorCaneca(false);
         setYaVisto(false);
       } else {
@@ -154,17 +208,18 @@ export function TouristStories({ config }: TouristStoriesProps) {
     };
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
-  }, [activa, slides.length, storageKey, dismissedKey]);
+  }, [activa, storyGroups.length, storageKey, dismissedKey]);
 
-  // 2. Precargar la siguiente lámina de imagen cuando el modal está abierto para transición sin parpadeo negro
+  // 2. Precargar la siguiente foto de la galería del comercio activo cuando el modal está abierto
   useEffect(() => {
     if (!abierto) return;
-    const nextSlide = slides[currentIndex + 1];
+    const nextSlide =
+      activePhotos[photoIndex + 1] || storyGroups[groupIndex + 1]?.fotos?.[0];
     if (nextSlide && !esVideoSlide(nextSlide)) {
       const img = new Image();
       img.src = nextSlide;
     }
-  }, [abierto, currentIndex, slides]);
+  }, [abierto, photoIndex, groupIndex, activePhotos, storyGroups]);
 
   // 3. Al cerrar o terminar las láminas: registrar que ya las vio pero MANTENER la Brújula-Sol disponible en pantalla
   const finalizarYCerrar = useCallback(() => {
@@ -191,18 +246,21 @@ export function TouristStories({ config }: TouristStoriesProps) {
     elapsedMsRef.current = 0;
     setProgress(0);
 
-    if (currentIndex < slides.length - 1) {
-      setCurrentIndex((idx) => Math.min(slides.length - 1, idx + 1));
+    if (photoIndex < activePhotos.length - 1) {
+      setPhotoIndex((idx) => idx + 1);
+    } else if (groupIndex < storyGroups.length - 1) {
+      setGroupIndex((g) => g + 1);
+      setPhotoIndex(0);
     } else {
       if (!isAdminRoute) {
         trackEvent("story_compass_complete", {
           version_id: versionId,
-          total_slides: slides.length,
+          total_slides: storyGroups.length,
         });
       }
       finalizarYCerrar();
     }
-  }, [currentIndex, slides.length, finalizarYCerrar, isAdminRoute, versionId]);
+  }, [photoIndex, activePhotos.length, groupIndex, storyGroups.length, finalizarYCerrar, isAdminRoute, versionId]);
 
   const retrocederOReiniciar = useCallback(() => {
     const now = Date.now();
@@ -211,8 +269,12 @@ export function TouristStories({ config }: TouristStoriesProps) {
     elapsedMsRef.current = 0;
     setProgress(0);
 
-    if (currentIndex > 0) {
-      setCurrentIndex((idx) => Math.max(0, idx - 1));
+    if (photoIndex > 0) {
+      setPhotoIndex((idx) => Math.max(0, idx - 1));
+    } else if (groupIndex > 0) {
+      const prevGroup = storyGroups[groupIndex - 1];
+      setGroupIndex((g) => Math.max(0, g - 1));
+      setPhotoIndex(Math.max(0, (prevGroup?.fotos.length || 1) - 1));
     } else {
       if (videoRef.current) {
         try {
@@ -223,7 +285,7 @@ export function TouristStories({ config }: TouristStoriesProps) {
         }
       }
     }
-  }, [currentIndex]);
+  }, [photoIndex, groupIndex, storyGroups]);
 
   // 4. Iniciar reproducción inmediata al entrar a un slide de video y pausar al salir
   useEffect(() => {
@@ -282,7 +344,7 @@ export function TouristStories({ config }: TouristStoriesProps) {
   useEffect(() => {
     elapsedMsRef.current = 0;
     setProgress(0);
-  }, [currentIndex, abierto]);
+  }, [groupIndex, photoIndex, abierto]);
 
   // 7. Bloquear scroll del body y navegación con teclado cuando el visor está abierto
   useEffect(() => {
@@ -319,15 +381,16 @@ export function TouristStories({ config }: TouristStoriesProps) {
     };
   }, [abierto, finalizarYCerrar, avanzarOSalir, retrocederOReiniciar]);
 
-  // Zero-Noise UX: nunca mostrar en rutas /admin, ni si está desactivada, sin láminas, o si el usuario la arrojó a la caneca
-  if (isAdminRoute || !activa || slides.length === 0 || ocultoPorCaneca !== false) {
+  // Zero-Noise UX: nunca mostrar en rutas /admin, ni si está desactivada (salvo ?testStories=1), sin láminas, o si el usuario la arrojó a la caneca
+  if (isAdminRoute || (!activa && !testModeActive) || storyGroups.length === 0 || ocultoPorCaneca !== false) {
     return null;
   }
 
   function handleAbrirStories() {
     lastNavRef.current = 0;
     elapsedMsRef.current = 0;
-    setCurrentIndex(0);
+    setGroupIndex(0);
+    setPhotoIndex(0);
     setProgress(0);
     setIsPaused(false);
     setAbierto(true);
@@ -614,6 +677,71 @@ export function TouristStories({ config }: TouristStoriesProps) {
           aria-label="Historias de PaDónde"
         >
           <div className="relative w-full h-full max-w-[430px] max-h-[92vh] sm:rounded-3xl overflow-hidden bg-black shadow-2xl flex flex-col">
+            {/* Barra superior de historia: segmentos de la galería de ESTA ficha + selector de comercios */}
+            <div className="absolute top-3 left-3.5 right-14 z-30 space-y-2.5">
+              {/* Segmentos de progreso por foto dentro de la ficha actual */}
+              <div className="flex items-center gap-1">
+                {activePhotos.map((_, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setPhotoIndex(idx);
+                    }}
+                    aria-label={`Foto ${idx + 1} de ${activePhotos.length}`}
+                    className="h-1 flex-1 rounded-full overflow-hidden bg-white/25 cursor-pointer"
+                  >
+                    <span
+                      className={`block h-full rounded-full transition-all duration-200 ${
+                        idx < photoIndex
+                          ? "w-full bg-white"
+                          : idx === photoIndex
+                          ? "w-full bg-[#D4AF37]"
+                          : "w-0 bg-transparent"
+                      }`}
+                    />
+                  </button>
+                ))}
+              </div>
+
+              {/* Selector de historias por comercio (diferencia una ficha de otra) */}
+              {storyGroups.length > 1 && (
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                  {storyGroups.map((grp, gIdx) => {
+                    const isCurrent = gIdx === groupIndex;
+                    return (
+                      <button
+                        key={grp.id}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setGroupIndex(gIdx);
+                          setPhotoIndex(0);
+                        }}
+                        className={`shrink-0 inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
+                          isCurrent
+                            ? "bg-[#D4AF37] text-[#0B1F16] border-[#D4AF37] shadow-sm"
+                            : "bg-black/55 text-white/85 border-white/20 hover:bg-black/75"
+                        }`}
+                      >
+                        <img
+                          src={grp.fotos[0]}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          className="w-4 h-4 rounded-full object-cover"
+                        />
+                        <span className="max-w-[110px] truncate">
+                          {grp.negocioNombre}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
             {/* Controles superiores limpios en esquina derecha: audio (en video) y botón cerrar ✕ */}
             <div className="absolute top-4 right-3.5 z-30 flex items-center justify-end gap-2">
               {isCurrentVideo && (
@@ -696,7 +824,7 @@ export function TouristStories({ config }: TouristStoriesProps) {
                 <img
                   key={currentSlide}
                   src={currentSlide}
-                  alt={`Historia PaDónde ${currentIndex + 1} de ${slides.length}`}
+                  alt={`${activeGroup?.negocioNombre || "PaDónde"} — foto ${photoIndex + 1} de ${activePhotos.length}`}
                   className="absolute inset-0 w-full h-full object-contain bg-black opacity-100 z-10 select-none pointer-events-none"
                   draggable={false}
                 />
@@ -718,16 +846,94 @@ export function TouristStories({ config }: TouristStoriesProps) {
                 />
               </div>
 
+              {/* Galería interna de miniaturas de ESTA ficha */}
+              {activePhotos.length > 1 && (
+                <div className="absolute bottom-[164px] left-3.5 right-3.5 z-30 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+                  {activePhotos.map((fotoUrl, pIdx) => (
+                    <button
+                      key={`${activeGroup?.id}-${pIdx}`}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPhotoIndex(pIdx);
+                      }}
+                      aria-label={`Ver foto ${pIdx + 1}`}
+                      className={`shrink-0 w-11 h-11 rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${
+                        pIdx === photoIndex
+                          ? "border-[#D4AF37] scale-105 shadow-md"
+                          : "border-white/30 opacity-65 hover:opacity-100"
+                      }`}
+                    >
+                      <img
+                        src={fotoUrl}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Tarjeta editorial clickeable del comercio destacado + botón Ver ficha */}
+              {activeGroup?.href && (
+                <Link
+                  href={activeGroup.href}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    trackEvent("click_historia_destacada", {
+                      aliado_nombre: activeGroup.negocioNombre || "Destacado",
+                      evento_id: activeGroup.id || "n/a",
+                      region_destino: regionActiva,
+                      locale,
+                    });
+                    finalizarYCerrar();
+                  }}
+                  className="absolute bottom-[84px] left-3.5 right-3.5 z-30 rounded-2xl bg-[#0B1F16]/90 backdrop-blur-md border border-[#D4AF37]/50 px-3.5 py-2.5 shadow-xl flex items-center justify-between gap-3 hover:border-[#D4AF37] active:scale-[0.99] transition-all no-underline"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
+                      <span>★</span>
+                      <span className="truncate">
+                        {activeGroup.categoriaLabel || "Destacado"} · {photoIndex + 1}/{activePhotos.length}
+                      </span>
+                    </div>
+                    <p className="font-serif text-sm font-bold text-[#FAF7F2] truncate mt-0.5">
+                      {activeGroup.negocioNombre}
+                    </p>
+                    <p className="text-[11px] text-[#FAF7F2]/80 truncate">
+                      {activeGroup.titulo}
+                    </p>
+                  </div>
+
+                  <span className="shrink-0 px-3 py-2 rounded-xl bg-[#D4AF37] text-[#0B1F16] text-xs font-bold shadow-sm">
+                    {locale === "en"
+                      ? "View →"
+                      : locale === "fr"
+                      ? "Voir →"
+                      : locale === "de"
+                      ? "Ansehen →"
+                      : "Ver ficha →"}
+                  </span>
+                </Link>
+              )}
+
               {/* Dial Orbital de Brújula en SVG vectorial puro (52x52px) en la base del visor */}
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  avanzarOSalir();
+                  if (groupIndex < storyGroups.length - 1) {
+                    setGroupIndex((g) => g + 1);
+                    setPhotoIndex(0);
+                  } else {
+                    finalizarYCerrar();
+                  }
                 }}
-                aria-label={`Rumbo ${currentIndex + 1} de ${slides.length}. Toca para avanzar`}
-                title={`Lámina ${currentIndex + 1} de ${slides.length} • Toca para girar al siguiente rumbo`}
-                className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 w-[52px] h-[52px] rounded-full bg-black/45 backdrop-blur-md border border-white/20 flex items-center justify-center cursor-pointer hover:scale-105 active:scale-95 transition-transform shadow-lg focus:outline-none"
+                aria-label={`Historia ${groupIndex + 1} de ${storyGroups.length}. Toca para ir al siguiente comercio`}
+                title={`Comercio ${groupIndex + 1} de ${storyGroups.length} • Toca para girar al siguiente`}
+                className="absolute bottom-5 left-1/2 -translate-x-1/2 z-30 w-[52px] h-[52px] rounded-full bg-black/45 backdrop-blur-md border border-white/20 flex items-center justify-center cursor-pointer hover:scale-105 active:scale-95 transition-transform shadow-lg focus:outline-none"
               >
                 <svg
                   viewBox="0 0 52 52"
@@ -786,14 +992,14 @@ export function TouristStories({ config }: TouristStoriesProps) {
                     W
                   </text>
 
-                  {/* Nodos orbitales en el perímetro por cada lámina cargada */}
-                  {slides.map((_, idx) => {
-                    const angleDeg = (idx * 360) / Math.max(1, slides.length);
+                  {/* Nodos orbitales en el perímetro por cada comercio/historia */}
+                  {storyGroups.map((_, idx) => {
+                    const angleDeg = (idx * 360) / Math.max(1, storyGroups.length);
                     const angleRad = ((angleDeg - 90) * Math.PI) / 180;
                     const cx = 26 + 19 * Math.cos(angleRad);
                     const cy = 26 + 19 * Math.sin(angleRad);
-                    const isActive = idx === currentIndex;
-                    const isPast = idx < currentIndex;
+                    const isActive = idx === groupIndex;
+                    const isPast = idx < groupIndex;
 
                     return (
                       <g key={idx}>
@@ -821,12 +1027,12 @@ export function TouristStories({ config }: TouristStoriesProps) {
                     );
                   })}
 
-                  {/* Aguja de brújula dorada con rotación suave hacia el ángulo de la lámina activa */}
+                  {/* Aguja de brújula dorada con rotación suave hacia el comercio activo */}
                   <g
                     className="transition-transform duration-500 ease-out"
                     style={{
                       transform: `rotate(${
-                        (currentIndex * 360) / Math.max(1, slides.length)
+                        (groupIndex * 360) / Math.max(1, storyGroups.length)
                       }deg)`,
                       transformOrigin: "26px 26px",
                     }}

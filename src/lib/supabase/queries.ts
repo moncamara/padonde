@@ -574,6 +574,8 @@ export async function getStoriesConfigAsync(): Promise<{
   activa: boolean;
   versionId: string;
   slides: string[];
+  mostrarDestacados: boolean;
+  eventosEspecialesIds: string[];
 }> {
   try {
     const supabase = getPublicSupabaseClient();
@@ -589,6 +591,12 @@ export async function getStoriesConfigAsync(): Promise<{
         activa: Boolean(val.activa),
         versionId: String(val.version_id || val.versionId || "v1"),
         slides: Array.isArray(val.slides) ? val.slides.filter(Boolean) : [],
+        mostrarDestacados: val.mostrar_destacados ?? val.mostrarDestacados ?? true,
+        eventosEspecialesIds: Array.isArray(val.eventos_especiales_ids)
+          ? val.eventos_especiales_ids.filter(Boolean)
+          : Array.isArray(val.eventosEspecialesIds)
+          ? val.eventosEspecialesIds.filter(Boolean)
+          : [],
       };
     }
   } catch {
@@ -596,14 +604,24 @@ export async function getStoriesConfigAsync(): Promise<{
   }
 
   try {
-    const fallback = (await import("@/constants/stories_brujula_sol.json")).default;
+    const fallback = (await import("@/constants/stories_brujula_sol.json")).default as Record<string, any>;
     return {
       activa: Boolean(fallback?.activa),
       versionId: String(fallback?.version_id || "demo-v1"),
       slides: Array.isArray(fallback?.slides) ? fallback.slides.filter(Boolean) : [],
+      mostrarDestacados: fallback?.mostrar_destacados ?? true,
+      eventosEspecialesIds: Array.isArray(fallback?.eventos_especiales_ids)
+        ? fallback.eventos_especiales_ids.filter(Boolean)
+        : [],
     };
   } catch {
-    return { activa: false, versionId: "v1", slides: [] };
+    return {
+      activa: false,
+      versionId: "v1",
+      slides: [],
+      mostrarDestacados: true,
+      eventosEspecialesIds: [],
+    };
   }
 }
 

@@ -4191,6 +4191,8 @@ export async function guardarConfigTerritorialAction(
 export interface GuardarStoriesBrujulaSolInput {
   activa: boolean;
   slides: string[];
+  mostrarDestacados?: boolean;
+  eventosEspecialesIds?: string[];
 }
 
 /**
@@ -4218,6 +4220,10 @@ export async function guardarStoriesBrujulaSolAction(
     const payload = {
       activa: Boolean(input.activa),
       slides: slidesLimpias,
+      mostrar_destacados: input.mostrarDestacados ?? true,
+      eventos_especiales_ids: Array.isArray(input.eventosEspecialesIds)
+        ? input.eventosEspecialesIds.filter(Boolean)
+        : [],
       version_id: nuevaVersionId,
     };
 
