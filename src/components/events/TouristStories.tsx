@@ -357,6 +357,21 @@ export function TouristStories({
     setProgress(0);
   }, [groupIndex, photoIndex, abierto]);
 
+  // Avance automático tipo historias (5s por foto; solo corre cuando el visor está abierto y no está en pausa)
+  useEffect(() => {
+    if (!abierto || isCurrentVideo || isPaused) return;
+    const timer = window.setInterval(() => {
+      elapsedMsRef.current += TICK_INTERVAL_MS;
+      const pct = Math.min(100, (elapsedMsRef.current / SLIDE_DURATION_MS) * 100);
+      setProgress(pct);
+      if (elapsedMsRef.current >= SLIDE_DURATION_MS) {
+        avanzarOSalir();
+      }
+    }, TICK_INTERVAL_MS);
+
+    return () => window.clearInterval(timer);
+  }, [abierto, isCurrentVideo, isPaused, groupIndex, photoIndex, avanzarOSalir]);
+
   useEffect(() => {
     if (!abierto || !activeGroup || isAdminRoute) return;
     trackEvent("story_commerce_view", {
@@ -716,13 +731,21 @@ export function TouristStories({
                     className="h-1 flex-1 rounded-full overflow-hidden bg-white/25 cursor-pointer"
                   >
                     <span
-                      className={`block h-full rounded-full transition-all duration-200 ${
+                      className={`block h-full rounded-full ${
                         idx < photoIndex
-                          ? "w-full bg-white"
+                          ? "bg-white"
                           : idx === photoIndex
-                          ? "w-full bg-[#D4AF37]"
-                          : "w-0 bg-transparent"
+                          ? "bg-[#D4AF37]"
+                          : "bg-transparent"
                       }`}
+                      style={{
+                        width:
+                          idx < photoIndex
+                            ? "100%"
+                            : idx === photoIndex
+                            ? `${progress}%`
+                            : "0%",
+                      }}
                     />
                   </button>
                 ))}
