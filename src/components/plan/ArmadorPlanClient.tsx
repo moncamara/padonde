@@ -858,8 +858,30 @@ export function ArmadorPlanClient({
       );
       const transportesAll = servZona.filter(servicioEsTransporte);
 
+      const eventoAceptaPresupuesto = (
+        e: EventoConNegocio,
+        nivel: NivelPresupuesto
+      ): boolean => {
+        const cfg = getArmadorConfigEvento(e);
+        if (Array.isArray(cfg?.presupuestos) && cfg.presupuestos.length > 0) {
+          return cfg.presupuestos.includes(nivel);
+        }
+        return inferirNivelPresupuestoEvento(e) === nivel;
+      };
+
+      const servicioAceptaPresupuesto = (
+        s: ServicioEsencial,
+        nivel: NivelPresupuesto
+      ): boolean => {
+        const cfg = getArmadorConfigServicio(s);
+        if (Array.isArray(cfg?.presupuestos) && cfg.presupuestos.length > 0) {
+          return cfg.presupuestos.includes(nivel);
+        }
+        return inferirPresupuestoServ(s) === nivel;
+      };
+
       const porPresupuesto = (lista: EventoConNegocio[]) => {
-        const exact = lista.filter((e) => inferirNivelPresupuestoEvento(e) === presupuesto);
+        const exact = lista.filter((e) => eventoAceptaPresupuesto(e, presupuesto));
         return soloVipSiExiste(exact.length > 0 ? exact : lista, esVipEvento);
       };
 
@@ -868,7 +890,9 @@ export function ArmadorPlanClient({
       const poolTardes = porPresupuesto(tardesAll);
       const poolNoches = porPresupuesto(nochesAll);
       const poolHospedajes = porPresupuesto(hospedajesAll);
-      const transportesTier = transportesAll.filter((s) => inferirPresupuestoServ(s) === presupuesto);
+      const transportesTier = transportesAll.filter((s) =>
+        servicioAceptaPresupuesto(s, presupuesto)
+      );
       const poolTransportes = soloVipSiExiste(
         transportesTier.length > 0 ? transportesTier : transportesAll,
         esVipServicio

@@ -313,6 +313,7 @@ export interface ArmadorConfig {
   participa: boolean;
   momentos?: ArmadorMomento[];
   presupuesto?: ArmadorNivelPresupuesto;
+  presupuestos?: ArmadorNivelPresupuesto[];
   ticket_persona?: number | null;
 }
 

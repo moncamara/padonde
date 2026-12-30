@@ -10,6 +10,7 @@ export interface ArmadorConfigState {
   participa: boolean;
   momentos: ArmadorMomento[];
   presupuesto: ArmadorNivelPresupuesto;
+  presupuestos: ArmadorNivelPresupuesto[];
   ticketPersona: string;
 }
 
@@ -35,18 +36,29 @@ export function armadorConfigFromMeta(
 ): ArmadorConfigState {
   const cfg = meta?.armador_config as ArmadorConfig | undefined;
   const ticketRaw = cfg?.ticket_persona;
+  const singlePresupuesto: ArmadorNivelPresupuesto =
+    cfg?.presupuesto === "economico" ||
+    cfg?.presupuesto === "confort" ||
+    cfg?.presupuesto === "premium"
+      ? cfg.presupuesto
+      : defaultPresupuesto;
+  const multiPresupuestos = Array.isArray(cfg?.presupuestos)
+    ? cfg.presupuestos.filter(
+        (p): p is ArmadorNivelPresupuesto =>
+          p === "economico" || p === "confort" || p === "premium"
+      )
+    : [];
+  const presupuestos =
+    multiPresupuestos.length > 0 ? multiPresupuestos : [singlePresupuesto];
+
   return {
     participa: Boolean(cfg?.participa === true),
     momentos:
       Array.isArray(cfg?.momentos) && cfg.momentos.length > 0
         ? cfg.momentos
         : defaultMomentos,
-    presupuesto:
-      cfg?.presupuesto === "economico" ||
-      cfg?.presupuesto === "confort" ||
-      cfg?.presupuesto === "premium"
-        ? cfg.presupuesto
-        : defaultPresupuesto,
+    presupuesto: presupuestos[0],
+    presupuestos,
     ticketPersona:
       typeof ticketRaw === "number" && ticketRaw > 0 ? String(ticketRaw) : "",
   };
@@ -54,10 +66,15 @@ export function armadorConfigFromMeta(
 
 export function armadorStateToPayload(state: ArmadorConfigState): ArmadorConfig {
   const parsedTicket = Number(state.ticketPersona.trim());
+  const presupuestos =
+    Array.isArray(state.presupuestos) && state.presupuestos.length > 0
+      ? state.presupuestos
+      : [state.presupuesto || "confort"];
   return {
     participa: Boolean(state.participa),
     momentos: state.momentos,
-    presupuesto: state.presupuesto,
+    presupuesto: presupuestos[0],
+    presupuestos,
     ticket_persona:
       !Number.isNaN(parsedTicket) && parsedTicket > 0
         ? Math.round(parsedTicket)
@@ -84,6 +101,24 @@ export function ArmadorConfigFieldset({
       ? value.momentos.filter((x) => x !== m)
       : [...value.momentos, m];
     onChange({ ...value, momentos: nextMomentos });
+  };
+
+  const togglePresupuesto = (p: ArmadorNivelPresupuesto) => {
+    const current =
+      Array.isArray(value.presupuestos) && value.presupuestos.length > 0
+        ? value.presupuestos
+        : [value.presupuesto];
+    const exists = current.includes(p);
+    // Evita dejar 0 niveles seleccionados
+    if (exists && current.length === 1) return;
+    const nextPresupuestos = exists
+      ? current.filter((x) => x !== p)
+      : [...current, p];
+    onChange({
+      ...value,
+      presupuestos: nextPresupuestos,
+      presupuesto: nextPresupuestos[0],
+    });
   };
 
   return (
@@ -120,7 +155,25 @@ export function ArmadorConfigFieldset({
             <div className="flex flex-wrap gap-1.5">
               {MOMENTOS_OPCIONES.map((opt) => {
                 const active = value.momentos.includes(opt.id);
-                return (
+                const togglePresupuesto = (p: ArmadorNivelPresupuesto) => {
+    const current =
+      Array.isArray(value.presupuestos) && value.presupuestos.length > 0
+        ? value.presupuestos
+        : [value.presupuesto];
+    const exists = current.includes(p);
+    // Evita dejar 0 niveles seleccionados
+    if (exists && current.length === 1) return;
+    const nextPresupuestos = exists
+      ? current.filter((x) => x !== p)
+      : [...current, p];
+    onChange({
+      ...value,
+      presupuestos: nextPresupuestos,
+      presupuesto: nextPresupuestos[0],
+    });
+  };
+
+  return (
                   <button
                     key={opt.id}
                     type="button"
@@ -140,25 +193,32 @@ export function ArmadorConfigFieldset({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] font-semibold text-forest mb-1">
-                Nivel de Presupuesto:
+              <label className="block text-[11px] font-semibold text-forest mb-1.5">
+                Niveles de Presupuesto (1 o varios):
               </label>
-              <select
-                value={value.presupuesto}
-                onChange={(e) =>
-                  onChange({
-                    ...value,
-                    presupuesto: e.target.value as ArmadorNivelPresupuesto,
-                  })
-                }
-                className="w-full p-2 text-xs bg-white rounded-xl border border-slate-300 text-forest outline-none focus:ring-1 focus:ring-forest"
-              >
-                {PRESUPUESTO_OPCIONES.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.label}
-                  </option>
-                ))}
-              </select>
+              <div className="flex flex-wrap gap-1.5">
+                {PRESUPUESTO_OPCIONES.map((p) => {
+                  const currentList =
+                    Array.isArray(value.presupuestos) && value.presupuestos.length > 0
+                      ? value.presupuestos
+                      : [value.presupuesto];
+                  const active = currentList.includes(p.id);
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => togglePresupuesto(p.id)}
+                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
+                        active
+                          ? "bg-forest text-white border-forest"
+                          : "bg-white text-stone-dark border-stone-200 hover:border-forest/40"
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div>
